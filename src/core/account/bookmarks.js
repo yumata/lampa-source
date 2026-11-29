@@ -352,6 +352,37 @@ function clear(where){
 }
 
 /**
+ * Корзина очищенной истории в CUB: «Очистить историю» не удаляет историю сразу, её можно вернуть в течение trash.days дней
+ * @return {Promise} - {history — просмотров, bookmarks — закладок «История», expires — до какого времени (мс), days}
+ */
+function trash(){
+    return Api.load('history/trash').then((result)=>result.trash || {})
+}
+
+/**
+ * Вернуть очищенную историю: просмотры и закладки «История». Закладки приходят из bookmarks/changelog
+ * @return {Promise} - {restored — просмотров, bookmarks — закладок}
+ */
+function restore(){
+    // большая история возвращается дольше обычных 8 секунд
+    return Api.load('history/restore', {timeout: 30000}, {}).then((result)=>{
+        return new Promise((resolve)=>{
+            update(()=>{
+                // Оповещаем другие устройства и перерисовываем открытые экраны
+                Socket.send('bookmarks',{})
+
+                Lampa.Listener.send('state:changed', {
+                    target: 'favorite',
+                    reason: 'read'
+                })
+
+                resolve(result)
+            })
+        })
+    })
+}
+
+/**
  * Получить закладки по типу
  * @param {object} params - {type}
  * @return {array} - [card, ...]
@@ -514,6 +545,8 @@ export default {
     push,
     update,
     clear,
+    trash,
+    restore,
     get,
     all,
     sync,
