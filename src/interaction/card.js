@@ -240,7 +240,7 @@ function Card(data, params = {}){
                     let hash = Utils.hash([ep.season_number, ep.season_number > 10 ? ':' : '',ep.episode_number,data.original_title].join(''))
                     let view = Timeline.view(hash, Timeline.link(data, ep.season_number, ep.episode_number))
 
-                    if(view.percent) viewed = {ep, view}
+                    if (view.percent && view.updated >= (viewed?.view.updated || 0)) viewed = {ep, view}
                 })
 
                 if(!viewed && data.original_name){
