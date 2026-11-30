@@ -25,6 +25,7 @@ let card_fields = [
     'first_air_date',
     'origin_country',
     'status',
+	'runtime',
     'pg',
     'release_quality',
     'imdb_rating',
