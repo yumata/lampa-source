@@ -197,6 +197,7 @@ function init(){
         work.flow_switched = e.url
         work.url = e.url
 
+        Panel.setSubs([])
         Video.url(Torserver.toPlayUrl(e.url), true)
 
         Timeline.resetContinue()
