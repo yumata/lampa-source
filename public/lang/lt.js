@@ -1440,7 +1440,7 @@ export default {
     friends_recommend_reason_repeat: 'per pastaras 30 dienų šią rekomendaciją jau gavo',
     friends_recommend_reason_not_friend: 'nėra jūsų draugas',
     friends_count: 'draugas|draugai|draugų',
-    content_rows_order: 'Pagrindinio ekrano eilučių tvarka',
-    content_rows_order_empty: 'Pirmiausia atidarykite pagrindinį ekraną, kad pamatytumėte jo eilutes',
-    content_rows_order_saved: 'Eilučių tvarka išsaugota',
+    content_rows_order: 'Pagrindinio ekrano kanalų tvarka',
+    content_rows_order_empty: 'Pirmiausia atidarykite pagrindinį ekraną, kad pamatytumėte jo kanalus',
+    content_rows_order_saved: 'Kanalų tvarka išsaugota',
 };
