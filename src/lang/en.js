@@ -1548,4 +1548,7 @@ export default {
     friends_recommend_reason_repeat: 'already got this recommendation in the last 30 days',
     friends_recommend_reason_not_friend: 'not in your friends',
     friends_count: 'friend|friends',
+    content_rows_order: 'Main screen row order',
+    content_rows_order_empty: 'Open the main screen first to see its rows',
+    content_rows_order_saved: 'Row order saved',
 }
