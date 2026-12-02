@@ -422,10 +422,59 @@ function runWebOSPlayer(params){
 
 
 /**
+ * SenPlayer /play: position в секундах (6.1.0+), name и sub (5.9.0+).
+ * 0 не шлём, чтобы плеер не сбрасывал свой resume.
+ * https://docs.qq.com/markdown/DQWJpWUpRRnRNRnF4
+ */
+function senplayerResumeSeconds(data){
+    let tl = data && data.timeline
+
+    if(!tl) return 0
+
+    let time = Math.floor(Number(tl.time) || 0)
+
+    if(time > 1) return time
+
+    let duration = Number(tl.duration) || 0
+    let percent  = Number(tl.percent) || 0
+
+    if(duration > 0 && percent > 0){
+        let ratio = percent > 1 ? percent / 100 : percent
+
+        return Math.floor(duration * ratio)
+    }
+
+    return 0
+}
+
+function senplayerPlayUrl(data){
+    let scheme = Platform.is('apple_tv') ? 'SenPlayer' : 'senplayer'
+    let query = 'url=' + encodeURIComponent(Torserver.toPlayUrl(data.url))
+    let position = senplayerResumeSeconds(data)
+
+    if(position > 0) query += '&position=' + position
+
+    let raw = Utils.clearHtmlTags(data.path || data.title || '').trim()
+    let name = raw.split('/').pop()
+
+    if(name) query += '&name=' + encodeURIComponent(name)
+
+    let sub = data.subtitles && data.subtitles[0] && data.subtitles[0].url
+
+    if(sub) query += '&sub=' + encodeURIComponent(String(sub).replace('&preload', '&play'))
+
+    return scheme + '://x-callback-url/play?' + query
+}
+
+/**
  * Получить ссылку на внешний плеер
  */
 function externalPlayer(player_need, data, players, infuseCallbacks){
     let player   = Storage.field(player_need)
+
+    // Шаблон ниже передаёт только url. position, name и sub собираются здесь.
+    if(player == 'senplayer') return senplayerPlayUrl(data)
+
     let url      = encodeURIComponent(Torserver.toPlayUrl(data.url))
     let _url     = encodeURI(Torserver.toPlayUrl(data.url))
     let furl     = Torserver.toPlayUrl(data.url)
