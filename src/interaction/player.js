@@ -605,6 +605,7 @@ function start(data, need, inner){
             iina:   'iina://weblink?url=${url}',
             nplayer:'nplayer-${_url}',
             infuse: 'infuse://x-callback-url/play?url=${url}',
+            vidhub: 'open-vidhub://x-callback-url/play?url=${url}',
             senplayer: 'senplayer://x-callback-url/play?url=${url}'
         }, null, launchInner)
     }
