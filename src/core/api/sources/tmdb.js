@@ -465,6 +465,18 @@ function main(params = {}, oncomplete, onerror){
         }
     ]
 
+    // Names let the user reorder these rows on the main screen.
+    ;[
+        ['tmdb_now_watch', 'title_now_watch'],
+        ['tmdb_trend_day', 'title_trend_day'],
+        ['tmdb_trend_week', 'title_trend_week'],
+        ['tmdb_upcoming', 'title_upcoming'],
+        ['tmdb_popular_movie', 'title_popular_movie'],
+        ['tmdb_popular_tv', 'title_popular_tv'],
+        ['tmdb_top_movie', 'title_top_movie'],
+        ['tmdb_top_tv', 'title_top_tv']
+    ].forEach((row, i)=>ContentRows.named(row[0], Lang.translate(row[1]), parts_data[i]))
+
     ContentRows.call('main', params, parts_data)
 
     let start_shuffle = parts_data.length + 2
