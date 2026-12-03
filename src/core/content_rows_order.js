@@ -125,7 +125,36 @@ function merge(previous = {}, edited, off){
     }
 }
 
+/**
+ * Where a row that came after the screen was built goes among the parts of that screen.
+ * A part is a loader function until the screen takes it; then `part_taken` is set on it,
+ * and a loaded part is replaced by `{part_loaded: true, row_name}`.
+ * @param {Array} calls - parts of the screen
+ * @param {string[]} before - rows shown above the new one
+ * @param {string[]} after - rows shown below the new one
+ * @returns {{index:number, now:boolean}} index of the new parts; `now` when a part at or
+ *   after it is already taken, so the row must be loaded at once and put on the screen
+ */
+function latePlace(calls, before, after){
+    let index = -1
+
+    calls.forEach((item, i)=>{
+        if(item && before.indexOf(item.row_name) >= 0) index = i + 1
+    })
+
+    if(index < 0){
+        index = calls.findIndex(item=>item && after.indexOf(item.row_name) >= 0)
+
+        if(index < 0) index = calls.length
+    }
+
+    let now = calls.slice(index).some(item=>item && (item.part_loaded || item.part_taken))
+
+    return {index, now}
+}
+
 export default {
+    latePlace,
     place,
     orderNames,
     rowsOf,
