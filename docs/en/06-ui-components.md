@@ -181,6 +181,9 @@ The controller keeps a window stack:
 - `Modal.open()` over an open modal hides the lower one; `Modal.close()` brings it back together with focus.
 - `Select.show()` over an open select remembers the parent. Back returns to the parent with the previously
   focused item; selecting an item closes the whole branch.
+- A select with `nohide: true` stays open after an item is selected. To go back to the parent from its `onSelect`,
+  call `Select.close()` (same as Back: `onBack` is called and can redraw the parent). Calling `show()` of the parent instead
+  opens the parent on top of this select, and Back then returns to this select again.
 - If right after closing a window you call `toggle('content')` (or the controller the window was opened from)
   while the window it was opened from is still open below, focus returns to that window instead. The other windows stay open.
   If the window was not opened from the window below (e.g. a select from the player with a modal underneath), your `toggle` wins.

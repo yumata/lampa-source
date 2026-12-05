@@ -13,6 +13,323 @@ function toDb(float){
     return db
 }
 
+// Полоса речи для центра (M): три peaking-фильтра дают почти ровный провал 300–3500 Гц,
+// бас (<150 Гц) и верх (>6 кГц) почти не трогаются. k — доля от силы подавления.
+let voice_bands = [
+    {freq: 400,  q: 1.4, k: 1},
+    {freq: 1000, q: 1.4, k: 0.85},
+    {freq: 2500, q: 1.4, k: 1}
+]
+
+// cut — усиление фильтров (дБ), side — во сколько раз поднять стороны (S)
+let voice_steps = {
+    low:    {cut: -4,  side: 1.25},
+    medium: {cut: -7,  side: 1.5},
+    hight:  {cut: -11, side: 1.8}
+}
+
+function gainNode(value){
+    let node = context.createGain()
+
+    node.gain.value = value
+
+    return node
+}
+
+/**
+ * Подавление голосов на стерео (mid/side).
+ * M = (L+R)/2 — центр, где голоса и закадровый перевод; S = (L-R)/2 — то, что разнесено по сторонам.
+ * M приглушаем только в полосе речи, S поднимаем, собираем обратно: L' = M'+S', R' = M'-S'.
+ */
+function VoiceChain(){
+    let nodes = []
+
+    function add(node){
+        nodes.push(node)
+
+        return node
+    }
+
+    // Вход сводим в стерео: 5.1 — по правилам speakers (центр поровну в L и R), моно — L = R
+    let input = add(gainNode(1))
+
+    try{
+        input.channelCount          = 2
+        input.channelCountMode      = 'explicit'
+        input.channelInterpretation = 'speakers'
+    }
+    catch(e){}
+
+    let splitter = add(context.createChannelSplitter(2))
+    let merger   = add(context.createChannelMerger(2))
+    let mid      = add(gainNode(0.5))
+    let side     = add(gainNode(0.5))
+    let invert_r = add(gainNode(-1))
+    let invert_s = add(gainNode(-1))
+    let out_l    = add(gainNode(1))
+    let out_r    = add(gainNode(1))
+
+    // На очень старых движках AudioParam обрезался до 0..1 — без отрицательного усиления mid/side не собрать
+    if(invert_r.gain.value !== -1) throw new Error('negative gain not supported')
+
+    let filters = voice_bands.map((band)=>{
+        let filter = add(context.createBiquadFilter())
+
+        try{
+            filter.type = 'peaking'
+        }
+        catch(e){}
+
+        // Старый webkitAudioContext: тип фильтра — числовая константа
+        if(filter.type !== 'peaking'){
+            if(typeof filter.PEAKING == 'number') filter.type = filter.PEAKING
+            else throw new Error('peaking filter not supported')
+        }
+
+        filter.frequency.value = band.freq
+        filter.Q.value         = band.q
+        filter.gain.value      = 0
+
+        return filter
+    })
+
+    input.connect(splitter)
+
+    // M = 0.5 * (L + R)
+    splitter.connect(mid, 0)
+    splitter.connect(mid, 1)
+
+    // S = 0.5 * (L - R)
+    splitter.connect(side, 0)
+    splitter.connect(invert_r, 1)
+    invert_r.connect(side)
+
+    let last = mid
+
+    filters.forEach((filter)=>{
+        last.connect(filter)
+
+        last = filter
+    })
+
+    // L' = M' + S', R' = M' - S'
+    last.connect(out_l)
+    last.connect(out_r)
+
+    side.connect(out_l)
+    side.connect(invert_s)
+    invert_s.connect(out_r)
+
+    out_l.connect(merger, 0, 0)
+    out_r.connect(merger, 0, 1)
+
+    // Ограничитель: поднятые стороны не должны хрипеть на громких сценах.
+    // Компрессор по спецификации всегда добавляет makeup gain — он зависит только от параметров
+    // (одно ядро в Chrome / Firefox / Safari). При этих параметрах это +1.2 дБ ко всему звуку даже без сжатия
+    // (замерено), и пик снова уходит за 0 дБ — поэтому после ограничителя убираем его обратно (trim = -1.2 дБ).
+    // Поменяли параметры ограничителя — перемерь makeup и поправь trim.
+    let output = merger
+
+    if(typeof context.createDynamicsCompressor == 'function'){
+        let limiter = add(context.createDynamicsCompressor())
+        let trim    = add(gainNode(0.871))
+
+        limiter.threshold.value = -3
+        limiter.knee.value      = 3
+        limiter.ratio.value     = 20
+        limiter.attack.value    = 0.003
+        limiter.release.value   = 0.25
+
+        merger.connect(limiter)
+
+        limiter.connect(trim)
+
+        output = trim
+    }
+
+    output.connect(context.destination)
+
+    // Измеритель для полоски: M до фильтров и S после усиления. Сколько убрали из M — считаем по АЧХ фильтров,
+    // чтобы не держать третий анализатор. Анализатор без выхода всё равно обрабатывает звук (automatic pull)
+    let meter_mid  = add(context.createAnalyser())
+    let meter_side = add(context.createAnalyser())
+
+    meter_mid.fftSize  = 2048
+    meter_side.fftSize = 2048
+
+    mid.connect(meter_mid)
+    side.connect(meter_side)
+
+    let meter_hz    = context.sampleRate / meter_mid.fftSize
+    let meter_bins  = meter_mid.frequencyBinCount
+    let meter_start = Math.max(1, Math.round(250 / meter_hz))
+    let meter_end   = Math.min(meter_bins - 1, Math.round(4000 / meter_hz))
+    let meter_size  = meter_end - meter_start + 1
+
+    let data_mid   = new Float32Array(meter_bins)
+    let data_side  = new Float32Array(meter_bins)
+    let band_freq  = new Float32Array(meter_size)
+    let band_mag   = new Float32Array(meter_size)
+    let band_phase = new Float32Array(meter_size)
+    let band_power = new Float32Array(meter_size) // |H(f)|² фильтров M — во сколько раз падает мощность
+    let side_power = 1                            // во сколько раз поднята мощность S
+    let meter      = {down: 0, up: 0}
+
+    for(let i = 0; i < meter_size; i++) band_freq[i] = (meter_start + i) * meter_hz
+
+    function response(step){
+        let fallback = filters.some(filter=>typeof filter.getFrequencyResponse !== 'function')
+
+        for(let i = 0; i < meter_size; i++) band_power[i] = fallback ? Math.pow(10, step.cut / 10) : 1
+
+        if(fallback) return
+
+        filters.forEach((filter)=>{
+            filter.getFrequencyResponse(band_freq, band_mag, band_phase)
+
+            for(let i = 0; i < meter_size; i++) band_power[i] *= band_mag[i] * band_mag[i]
+        })
+    }
+
+    this.input = input
+
+    this.strength = (name)=>{
+        let step = voice_steps[name] || voice_steps.medium
+
+        filters.forEach((filter, i)=>{
+            filter.gain.value = step.cut * voice_bands[i].k
+        })
+
+        side.gain.value = 0.5 * step.side
+
+        side_power = step.side * step.side
+
+        response(step)
+    }
+
+    /**
+     * Насколько изменён звук в полосе речи относительно входа: down — доля, убранная из голоса (центра),
+     * up — доля, добавленная окружению (сторонам). Только голос — down на всю силу, только стороны — up, тишина — ноль.
+     */
+    this.meter = ()=>{
+        meter_mid.getFloatFrequencyData(data_mid)
+        meter_side.getFloatFrequencyData(data_side)
+
+        let mid_in  = 0
+        let mid_out = 0
+        let side_out = 0
+
+        for(let i = 0; i < meter_size; i++){
+            let power = Math.pow(10, data_mid[meter_start + i] / 10)
+
+            mid_in   += power
+            mid_out  += power * band_power[i]
+            side_out += Math.pow(10, data_side[meter_start + i] / 10)
+        }
+
+        let side_in = side_out / side_power
+        let total   = mid_in + side_in
+
+        // Тишина (ниже -100 дБ на полосу) — показывать нечего
+        if(!(total > 1e-10)){
+            meter.down = 0
+            meter.up   = 0
+        }
+        else{
+            meter.down = 1 - Math.sqrt(Math.max(0, total - (mid_in - mid_out)) / total)
+            meter.up   = Math.sqrt((total + (side_out - side_in)) / total) - 1
+        }
+
+        return meter
+    }
+
+    this.destroy = ()=>{
+        nodes.forEach((node)=>{
+            node.disconnect()
+        })
+    }
+}
+
+// Порог выше уровня диалогов (в фильмах около -27..-24 дБ): сжимаются взрывы и громкая музыка.
+// trim снимает встроенный makeup gain компрессора (замерено: +5.31 / +9.11 / +12.39 дБ) и оставляет
+// звук ниже порога громче на 0 / +2 / +4 дБ. Поменяли threshold / ratio / knee — перемерь makeup и пересчитай trim.
+// boost — сколько в итоге добавлено звуку ниже порога (дБ), для полоски.
+let loud_steps = {
+    low:    {threshold: -24, ratio: 2,  trim: 0.5426, boost: 0}, // -5.31 дБ
+    medium: {threshold: -26, ratio: 4,  trim: 0.4411, boost: 2}, // -7.11 дБ
+    hight:  {threshold: -28, ratio: 10, trim: 0.3806, boost: 4}  // -8.39 дБ
+}
+
+/**
+ * Подавление громких звуков (ночной режим): компрессор + trim
+ */
+function LoudChain(){
+    if(typeof context.createDynamicsCompressor !== 'function') throw new Error('compressor not supported')
+
+    let compressor = context.createDynamicsCompressor()
+    let trim       = gainNode(1)
+
+    compressor.knee.value    = 12
+    compressor.attack.value  = 0.005
+    compressor.release.value = 0.4
+
+    compressor.connect(trim)
+
+    trim.connect(context.destination)
+
+    let boost = 0
+    let meter = {down: 0, up: 0}
+
+    this.input = compressor
+
+    this.strength = (name)=>{
+        let step = loud_steps[name] || loud_steps.medium
+
+        compressor.threshold.value = step.threshold
+        compressor.ratio.value     = step.ratio
+
+        trim.gain.value = step.trim
+
+        boost = step.boost
+    }
+
+    /**
+     * Итоговое изменение громкости: сжатие компрессора (reduction, дБ, <= 0) плюс подъём тихого.
+     * reduction в старом webkit — AudioParam, в новых движках — число; нет его — показываем только подъём
+     */
+    this.meter = ()=>{
+        let reduction = compressor.reduction
+
+        if(reduction && typeof reduction == 'object') reduction = reduction.value
+
+        reduction = parseFloat(reduction) || 0
+
+        let gain = Math.pow(10, (reduction + boost) / 20)
+
+        meter.down = 1 - gain
+        meter.up   = gain - 1
+
+        return meter
+    }
+
+    this.destroy = ()=>{
+        compressor.disconnect()
+        trim.disconnect()
+    }
+}
+
+// Присеты со своей цепочкой: как создать и где хранится сила
+let presets = {
+    voice: {
+        create: ()=> new VoiceChain(),
+        storage: 'player_normalization_voice'
+    },
+    loud: {
+        create: ()=> new LoudChain(),
+        storage: 'player_normalization_loud'
+    }
+}
+
 function Source(video){
 	let source   = context.createMediaElementSource(video)
     let analyser = context.createAnalyser()
@@ -82,10 +399,100 @@ function Source(video){
     //подключаем к выходу
     volume.connect(context.destination)
 
+    let preset = 'normal'
+    let chains = {}  // созданные цепочки присетов; null — не поддерживается
+    let chain  = null // активная цепочка, null — обычная нормализация
+    let step   = ''
+    let bar_down = 0  // сглаженная полоска присета
+    let bar_up   = 0
+
+    /**
+     * Полоска справа: красная вниз от середины — звук убавлен, синяя вверх — прибавлен (доли 0..1 от половины высоты)
+     */
+    function drawBar(down, up){
+        let half = draw_canvas.height / 2
+
+        down = Math.min(1, Math.max(0, down))
+        up   = Math.min(1, Math.max(0, up))
+
+        draw_context.clearRect(0, 0, draw_canvas.width, draw_canvas.height)
+
+        draw_context.fillStyle = 'rgba(251,91,91,1)'
+
+        draw_context.fillRect(0, half, draw_canvas.width, half * down)
+
+        draw_context.fillStyle = 'rgba(91,213,251,1)'
+
+        draw_context.fillRect(0, half - (half * up), draw_canvas.width, half * up)
+    }
+
+    /**
+     * Переключить присет: обычная нормализация (volume → выход) или цепочка присета (volume → chain.input).
+     * Цепочка создаётся при первом включении и живёт до закрытия плеера.
+     */
+    function applyPreset(name){
+        preset = name
+
+        let config = presets[name]
+
+        if(config && typeof chains[name] == 'undefined'){
+            try{
+                chains[name] = config.create()
+            }
+            catch(e){
+                chains[name] = null
+
+                console.log('Player','normalization ' + name + ' preset error:', e.message)
+            }
+        }
+
+        chain = config ? chains[name] : null
+        step  = ''
+
+        bar_down = 0
+        bar_up   = 0
+
+        volume.disconnect()
+
+        draw_context.clearRect(0, 0, draw_canvas.width, draw_canvas.height)
+
+        volume.connect(chain ? chain.input : context.destination)
+    }
+
     $('body').append(draw_html)
-	
+
     function update(){
         if(!destroy) requestAnimationFrame(update)
+
+        let preset_st = Storage.get('player_normalization_preset','normal')
+
+        if(preset_st !== preset) applyPreset(preset_st)
+
+        if(chain){
+            let st_st = Storage.get(presets[preset].storage,'medium')
+
+            if(st_st !== step){
+                step = st_st
+
+                chain.strength(st_st)
+            }
+
+            // Обычная нормализация в режимах присетов выключена: она смотрит на полосу речи и убавляла бы весь звук
+            // (с голосами — вместе с окружением, с компрессором — сжимала бы дважды)
+            if(volume.gain.value !== 1) volume.gain.value = 1
+
+            // Анализ только когда полоска видна
+            if(display){
+                let meter = chain.meter()
+
+                bar_down = smooth(bar_down, meter.down, 20)
+                bar_up   = smooth(bar_up, meter.up, 20)
+
+                drawBar(bar_down, bar_up)
+            }
+
+            return
+        }
 
         analyser.getByteFrequencyData(frequencyData)
 
@@ -109,21 +516,7 @@ function Source(video){
 
         volume.gain.value = tp_st == 'all' ? vol : tp_st == 'up' ? Math.max(1, vol) : Math.min(1, vol)
         
-        if(display){
-            draw_context.clearRect(0, 0, draw_canvas.width, draw_canvas.height)
-
-            let down = Math.min(1, Math.max(0, 1 - volume.gain.value))
-            let up   = Math.min(1, Math.max(0, volume.gain.value - 1))
-            let half = draw_canvas.height / 2
-
-            draw_context.fillStyle = 'rgba(251,91,91,1)'
-
-            draw_context.fillRect(0, half, draw_canvas.width, half * down)
-
-            draw_context.fillStyle = 'rgba(91,213,251,1)'
-
-            draw_context.fillRect(0, half - (half * up), draw_canvas.width, half * up)
-        }
+        if(display) drawBar(1 - volume.gain.value, volume.gain.value - 1)
     }
 
     update()
@@ -138,6 +531,13 @@ function Source(video){
         volume.disconnect()
         analyser.disconnect()
         source.disconnect()
+
+        for(let name in chains){
+            if(chains[name]) chains[name].destroy()
+        }
+
+        chains = {}
+        chain  = null
 
         destroy = true
 

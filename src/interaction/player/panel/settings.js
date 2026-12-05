@@ -46,27 +46,47 @@ function show(){
             separator: true
         })
 
-        items.push({
-            title: Lang.translate('player_normalization_power_title'),
-            subtitle: Lang.translate('player_normalization_step_' + Storage.get('player_normalization_power','hight')),
-            method: 'normalization_power'
-        })
+        let preset = Storage.get('player_normalization_preset','normal')
 
         items.push({
-            title: Lang.translate('player_normalization_smooth_title'),
-            subtitle: Lang.translate('player_normalization_step_' + Storage.get('player_normalization_smooth','medium')),
-            method: 'normalization_smooth'
+            title: Lang.translate('player_normalization_preset_title'),
+            subtitle: Lang.translate('player_normalization_preset_' + preset),
+            method: 'normalization_preset'
         })
 
-        items.push({
-            title: Lang.translate('player_normalization_type_title'),
-            subtitle: Lang.translate('player_normalization_type_' + Storage.get('player_normalization_type','all')),
-            method: 'normalization_type'
-        })
+        if(preset == 'voice' || preset == 'loud'){
+            items.push({
+                title: Lang.translate('player_normalization_' + preset + '_title'),
+                subtitle: Lang.translate('player_normalization_step_' + Storage.get('player_normalization_' + preset,'medium')),
+                method: 'normalization_strength'
+            })
+        }
+        else{
+            items.push({
+                title: Lang.translate('player_normalization_power_title'),
+                subtitle: Lang.translate('player_normalization_step_' + Storage.get('player_normalization_power','hight')),
+                method: 'normalization_power'
+            })
+
+            items.push({
+                title: Lang.translate('player_normalization_smooth_title'),
+                subtitle: Lang.translate('player_normalization_step_' + Storage.get('player_normalization_smooth','medium')),
+                method: 'normalization_smooth'
+            })
+
+            items.push({
+                title: Lang.translate('player_normalization_type_title'),
+                subtitle: Lang.translate('player_normalization_type_' + Storage.get('player_normalization_type','all')),
+                method: 'normalization_type'
+            })
+        }
     }
 
     if(last_action){
-        items.find(a => a.method == last_action).selected = true
+        // Пункта может не быть: после смены присета набор настроек нормализации другой
+        let last_item = items.find(a => a.method == last_action)
+
+        if(last_item) last_item.selected = true
     }
 
     Select.show({
@@ -81,6 +101,8 @@ function show(){
             if(a.method == 'normalization_power') selectNormalizationStep('power','hight')
             if(a.method == 'normalization_smooth') selectNormalizationStep('smooth','medium')
             if(a.method == 'normalization_type') selectNormalizationType()
+            if(a.method == 'normalization_preset') selectNormalizationPreset()
+            if(a.method == 'normalization_strength') selectNormalizationStrength()
             if(a.method == 'segments') selectSegments()
             if(a.method == 'subs') selectSubs()
             if(a.method == 'share'){
@@ -168,7 +190,8 @@ function selectSubs(){
 
                     listener.send('subs',{type: a.name, value: b.value})
 
-                    selectSubs()
+                    // Как «Назад»: onBack перерисует родителя. Новый show() положил бы его в стек поверх этого окна
+                    Select.close()
                 }
             })
         }
@@ -209,7 +232,7 @@ function selectSegments(){
 
                     listener.send('segments',{type: a.name, value: b.value})
 
-                    selectSegments()
+                    Select.close()
                 }
             })
         }
@@ -235,7 +258,76 @@ function selectNormalizationType(){
 
             listener.send('normalization',{type: 'type', value: a.value})
 
-            show()
+            Select.close()
+        }
+    })
+}
+
+function selectNormalizationPreset(){
+    let select = Storage.get('player_normalization_preset','normal')
+
+    let items = [
+        {
+            title: Lang.translate('player_normalization_preset_normal'),
+            subtitle: Lang.translate('player_normalization_preset_normal_descr'),
+            value: 'normal',
+            selected: select == 'normal'
+        },
+        {
+            title: Lang.translate('player_normalization_preset_voice'),
+            subtitle: Lang.translate('player_normalization_preset_voice_descr'),
+            value: 'voice',
+            selected: select == 'voice'
+        },
+        {
+            title: Lang.translate('player_normalization_preset_loud'),
+            subtitle: Lang.translate('player_normalization_preset_loud_descr'),
+            value: 'loud',
+            selected: select == 'loud'
+        }
+    ]
+
+    Select.show({
+        title: Lang.translate('player_normalization_preset_title'),
+        items: items,
+        nohide: true,
+        onBack: show,
+        onSelect: (a) => {
+            Storage.set('player_normalization_preset', a.value)
+
+            listener.send('normalization',{type: 'preset', value: a.value})
+
+            Select.close()
+        }
+    })
+}
+
+/**
+ * Сила текущего присета нормализации (voice / loud), хранится в player_normalization_{присет}
+ */
+function selectNormalizationStrength(){
+    let preset = Storage.get('player_normalization_preset','normal')
+    let select = Storage.get('player_normalization_' + preset,'medium')
+
+    let items = ['low','medium','hight'].map(value => {
+        return {
+            title: Lang.translate('player_normalization_step_' + value),
+            value: value,
+            selected: select == value
+        }
+    })
+
+    Select.show({
+        title: Lang.translate('player_normalization_' + preset + '_title'),
+        items: items,
+        nohide: true,
+        onBack: show,
+        onSelect: (a) => {
+            Storage.set('player_normalization_' + preset, a.value)
+
+            listener.send('normalization',{type: preset, value: a.value})
+
+            Select.close()
         }
     })
 }
@@ -260,7 +352,7 @@ function selectNormalizationStep(type, def){
 
             listener.send('normalization',{type: type, value: a.value})
 
-            show()
+            Select.close()
         }
     })
 }
@@ -393,7 +485,7 @@ function selectSpeed(){
 
             listener.send('speed',{speed: a.value})
 
-            show()
+            Select.close()
         },
         onBack: show
     })
