@@ -65,6 +65,44 @@ export default {
         }
     },
 
+    /**
+     * Puts lines between the lines already shown: above the first line of a row named in
+     * `after`, or at the end. The focused line stays where it is on the screen.
+     */
+    onInsertLines: function(data, after){
+        if(this.destroyed || !data || !data.length) return
+
+        let index = this.items.findIndex(item=>item.data && after.indexOf(item.data.row_name) >= 0)
+
+        if(index < 0) index = this.items.length
+
+        let reference = this.items[index]
+        let start     = this.items.length
+
+        this.fragment = document.createDocumentFragment()
+
+        data.forEach(this.emit.bind(this, 'createAndAppend'))
+
+        let added = this.items.splice(start)
+
+        if(!added.length) return
+
+        this.items.splice.apply(this.items, [index, 0].concat(added))
+
+        let node = reference && reference.render(true)
+
+        if(node && node.parentNode) node.parentNode.insertBefore(this.fragment, node)
+        else this.scroll.append(this.fragment)
+
+        if(start && index <= this.active){
+            this.active += added.length
+
+            this.scroll.immediate(this.items[this.active].render(true))
+        }
+
+        Layer.visible(this.scroll.render(true))
+    },
+
     onResize: function(){
         if(this.items[this.active]) this.scroll.update(this.items[this.active].render(true))
     },

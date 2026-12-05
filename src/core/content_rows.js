@@ -7,6 +7,7 @@ import Controller from '../core/controller'
 import Noty from '../interaction/noty'
 import Permit from '../core/account/permit'
 import Order from './content_rows_order'
+import Progress from '../utils/progress'
 
 let rows = []
 let component = 'content_rows'
@@ -16,6 +17,10 @@ let order_key = 'content_rows_main_order'
 // Rows of the last main screen in their default order, for the editor
 let known_key = 'content_rows_main_known'
 let order_changed = false
+
+// The main screen being shown: rows added after it was built are put on it.
+// {params, calls, defaults, view, waiting}
+let session = null
 
 function init(){
     Settings.addComponent({
@@ -108,11 +113,15 @@ function knownRows(){
  * Applies the user's order to the main screen and remembers its rows for the editor
  */
 function applyOrder(calls){
+    rememberKnown(calls)
+
+    Order.arrange(calls, orderSettings(profile()))
+}
+
+function rememberKnown(calls){
     let found = Order.rowsOf(calls)
 
     if(found.length && JSON.stringify(found) !== JSON.stringify(knownRows())) Storage.set(known_key, found)
-
-    Order.arrange(calls, orderSettings(profile()))
 }
 
 const icon_up = `<svg width="22" height="14" viewBox="0 0 22 14" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -230,6 +239,8 @@ function add(row){
             if(!row.name || !row.title){
                 console.warn('Content row must have name and title', row)
             }
+
+            if(session) late(row)
         }
     }
     else {
@@ -245,37 +256,44 @@ function remove(row){
     }
 }
 
+function onScreen(row, screen){
+    return row.screen ? (Arrays.isArray(row.screen) ? row.screen.indexOf(screen) >= 0 : row.screen == screen) : false
+}
+
+function enabled(row){
+    return Storage.get(component + '_' + (row.name || 'unknown'), 'true')
+}
+
+/**
+ * Lines of a row for a screen, each marked with the row name
+ */
+function linesOf(row, params, screen){
+    let result = row.call(params, screen)
+    let list   = Arrays.isArray(result) ? result : [result]
+
+    return list.filter(item=>typeof item == 'function' || Arrays.isObject(item)).map(item=>tag(item, row))
+}
+
 function call(screen, params, calls){
     let stop = ['genres', 'keywords']
 
     if(stop.find(a=>params[a])) return
 
-    rows.filter(row=>{
-        return row.screen ? (Arrays.isArray(row.screen) ? row.screen.indexOf(screen) >= 0 : row.screen == screen) : false
-    }).filter(row=>{
-        return Storage.get(component + '_' + (row.name || 'unknown'), 'true')
-    }).forEach((row)=>{
-        let result = row.call(params, screen)
-
-        if(Arrays.isArray(result)){
-            result.forEach((callback, i)=>{
-                if(typeof callback == 'function'){
-                    Arrays.insert(calls, (row.index || 0) + i, tag(callback, row))
-                }
-                else if(Arrays.isObject(callback)){
-                    Arrays.insert(calls, (row.index || 0) + i, tag(callback, row))
-                }
-            })
-        }
-        else if(Arrays.isObject(result)){
-            Arrays.insert(calls, row.index || 0, tag(result, row))
-        }
-        else if(typeof result == 'function'){
-            Arrays.insert(calls, row.index || 0, tag(result, row))
-        }
+    rows.filter(row=>onScreen(row, screen)).filter(enabled).forEach((row)=>{
+        linesOf(row, params, screen).forEach((line, i)=>{
+            Arrays.insert(calls, (row.index || 0) + i, line)
+        })
     })
 
     if(screen == 'main'){
+        session = {
+            params,
+            calls,
+            defaults: calls.map(item=>({row_name: item && item.row_name, row_title: item && item.row_title})),
+            view: null,
+            waiting: []
+        }
+
         try{
             applyOrder(calls)
         }
@@ -283,6 +301,95 @@ function call(screen, params, calls){
             console.error('ContentRows', 'order error:', e.message)
         }
     }
+}
+
+/**
+ * A row added after the main screen was built (an extension that loaded late) joins it
+ * in its place: a row still waiting below the screen is loaded with the next parts,
+ * otherwise it is loaded now and its lines are put between the lines already shown.
+ */
+function late(row){
+    if(!onScreen(row, 'main') || !enabled(row)) return
+
+    let current = session
+    let lines   = []
+
+    try{
+        lines = linesOf(row, current.params, 'main')
+    }
+    catch(e){
+        console.error('ContentRows', 'late row error:', e.message)
+    }
+
+    if(!lines.length) return
+
+    lines.forEach((line, i)=>{
+        Arrays.insert(current.defaults, Math.min((row.index || 0) + i, current.defaults.length), {row_name: line.row_name, row_title: line.row_title})
+    })
+
+    rememberKnown(current.defaults)
+
+    let settings = orderSettings(profile())
+    let hidden   = settings.hidden || []
+
+    if(row.name && hidden.indexOf(row.name) >= 0) return
+
+    let names  = Order.orderNames(Order.rowsOf(current.defaults).map(item=>item.name), settings.order).filter(name=>hidden.indexOf(name) == -1)
+    let at     = row.name ? names.indexOf(row.name) : -1
+    let before = at >= 0 ? names.slice(0, at) : []
+    let after  = at >= 0 ? names.slice(at + 1) : []
+    let place  = Order.latePlace(current.calls, before, after)
+
+    if(!place.now){
+        lines.forEach((line, i)=>{
+            line.row_late = true
+
+            Arrays.insert(current.calls, place.index + i, line)
+        })
+
+        return
+    }
+
+    let progress = new Progress()
+
+    progress.append(lines.map(line=>typeof line == 'function' ? line : (done)=>done(line)))
+
+    progress.start((result)=>{
+        let data = []
+
+        result.forEach((item, i)=>{
+            if(item && typeof item == 'object' && item.results && item.results.length){
+                if(lines[i].row_name) item.row_name = lines[i].row_name
+
+                data.push(item)
+            }
+        })
+
+        if(!data.length || session !== current) return
+
+        if(current.view) current.view(data, after)
+        else current.waiting.push([data, after])
+    })
+}
+
+/**
+ * The main screen built from these params is shown: late rows go to `view(lines, after)`,
+ * where `after` are the names of the rows the lines go above
+ */
+function attach(params, view){
+    if(!session || session.params !== params) return
+
+    session.view = view
+
+    let waiting = session.waiting
+
+    session.waiting = []
+
+    waiting.forEach(args=>view(args[0], args[1]))
+}
+
+function detach(params){
+    if(session && session.params === params) session = null
 }
 
 /**
@@ -318,5 +425,7 @@ export default {
     add,
     remove,
     call,
-    named
+    named,
+    attach,
+    detach
 }

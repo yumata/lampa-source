@@ -97,3 +97,112 @@ describe('ContentRows on the main screen', ()=>{
         ContentRows.remove(ext)
     })
 })
+
+describe('Rows added after the main screen was built', ()=>{
+    const loaded = (name)=>({part_loaded: true, row_name: name})
+    const taken  = (name)=>Object.assign(row(name), {part_taken: true})
+    const data   = (name)=>({title: name, results: [{id: 1}]})
+    const late   = (name, index, extra = {})=>Object.assign({name, title: 'Late ' + name, screen: ['main'], index, call: ()=>(call)=>call(data(name))}, extra)
+
+    beforeEach(()=>{
+        for(let k in store) delete store[k]
+        permit.access = false
+        permit.profile = {}
+    })
+
+    test('place: after the rows above it, loaded at once when the screen is already past it', ()=>{
+        expect(Order.latePlace([loaded('a'), row('b'), row('c')], ['a'], ['b', 'c'])).toEqual({index: 1, now: false})
+        expect(Order.latePlace([loaded('a'), loaded('b'), row('c')], ['a'], ['b', 'c'])).toEqual({index: 1, now: true})
+        expect(Order.latePlace([taken('a'), taken('b'), row('c')], ['a'], ['b', 'c'])).toEqual({index: 1, now: true})
+        expect(Order.latePlace([loaded('x'), row('b')], [], ['b'])).toEqual({index: 1, now: false})
+        expect(Order.latePlace([loaded('b')], [], ['b'])).toEqual({index: 0, now: true})
+        expect(Order.latePlace([loaded('a')], ['a'], [])).toEqual({index: 1, now: false})
+    })
+
+    test('a late row below the shown lines waits for the next parts in its place', ()=>{
+        let params = {}
+        let calls  = [row('a'), row('b'), row('c'), row('d')]
+
+        ContentRows.call('main', params, calls)
+
+        calls[0] = loaded('a')
+        calls[1] = loaded('b')
+
+        let ext = late('ext', 3)
+
+        ContentRows.add(ext)
+
+        expect(names(calls)).toEqual(['a', 'b', 'c', 'ext', 'd'])
+        expect(store.content_rows_main_known.map(r=>r.name)).toEqual(['a', 'b', 'c', 'ext', 'd'])
+
+        ContentRows.remove(ext)
+        ContentRows.detach(params)
+    })
+
+    test('a late row between shown lines is loaded and put above the next row, in the saved order', async ()=>{
+        let params = {}
+        let calls  = [row('a'), row('b'), row('c')]
+
+        store.content_rows_main_order = {default: {order: ['ext', 'b', 'a', 'c']}}
+
+        ContentRows.call('main', params, calls)
+
+        expect(names(calls)).toEqual(['b', 'a', 'c'])
+
+        calls.forEach((c, i)=>calls[i] = loaded(c.row_name))
+
+        let ext  = late('ext', 0)
+        let view = vi.fn()
+
+        // The screen is still loading: the lines wait until it is built
+        ContentRows.add(ext)
+
+        await Promise.resolve()
+
+        ContentRows.attach(params, view)
+
+        expect(view).toHaveBeenCalledTimes(1)
+        expect(view.mock.calls[0][0].map(d=>d.row_name)).toEqual(['ext'])
+        expect(view.mock.calls[0][1]).toEqual(['b', 'a', 'c'])
+        expect(names(calls)).toEqual(['b', 'a', 'c'])
+
+        let more = late('more', 2)
+
+        ContentRows.add(more)
+
+        expect(view).toHaveBeenCalledTimes(2)
+        expect(view.mock.calls[1][1]).toEqual(['c'])
+
+        ContentRows.remove(ext)
+        ContentRows.remove(more)
+        ContentRows.detach(params)
+    })
+
+    test('hidden, disabled or other-screen late rows are not added, nor after the screen is gone', ()=>{
+        let params = {}
+        let calls  = [row('a'), row('b')]
+
+        store.content_rows_main_order = {default: {hidden: ['off']}}
+        store.content_rows_disabled_row = false
+
+        ContentRows.call('main', params, calls)
+
+        let rows = [late('off', 1), Object.assign(late('disabled_row', 1)), late('cat', 1, {screen: ['category']})]
+
+        store.content_rows_disabled_row = false
+
+        rows.forEach(r=>ContentRows.add(r))
+
+        expect(names(calls)).toEqual(['a', 'b'])
+
+        ContentRows.detach(params)
+
+        let gone = late('gone', 1)
+
+        ContentRows.add(gone)
+
+        expect(names(calls)).toEqual(['a', 'b'])
+
+        rows.concat(gone).forEach(r=>ContentRows.remove(r))
+    })
+})

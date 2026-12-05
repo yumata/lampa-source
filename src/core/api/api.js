@@ -276,6 +276,22 @@ function relise(params, oncomplete, onerror){
     }, onerror)
 }
 
+/**
+ * Shuffles the parts from `shift`. Rows added to the screen later (ContentRows, `row_late`)
+ * move the start, so the rows above it are not shuffled.
+ */
+function shuffleParts(parts, shift){
+    let start = shift
+    let late  = -1
+
+    while(late !== 0){
+        late   = parts.slice(0, start).filter(p=>p && p.row_late).length - (start - shift)
+        start += late
+    }
+
+    Arrays.shuffleArrayFromIndex(parts, start)
+}
+
 function partKeywords(parts, type, shift = 0, filter = [], req_params = {}){
     if(shift == 0) shift = parts.length
 
@@ -288,7 +304,7 @@ function partKeywords(parts, type, shift = 0, filter = [], req_params = {}){
             parts.push(partKeyword(keyword, type, req_params))
         })
 
-        Arrays.shuffleArrayFromIndex(parts, shift)
+        shuffleParts(parts, shift)
     }
 }
 
@@ -367,7 +383,7 @@ function partPersons(parts, parts_limit, type, shift = 0){
                 parts.push(event)
             })
 
-            Arrays.shuffleArrayFromIndex(parts, shift)
+            shuffleParts(parts, shift)
         },call, {life: 60 * 24 * 3})
     }
 }
@@ -381,19 +397,27 @@ function partPersons(parts, parts_limit, type, shift = 0){
  * @return {void}
  */
 function partNext(parts, parts_limit, partLoaded, partEmpty){
-    let pieces = parts.filter(p=>typeof p == 'function').slice(0,0 + parts_limit)
+    let pieces = parts.filter(p=>typeof p == 'function' && !p.part_taken).slice(0,0 + parts_limit)
 
     if(pieces.length){
         let progress = new Progress()
 
+        // Rows added later (ContentRows) need to know which parts the screen has taken
+        pieces.forEach(piece=>piece.part_taken = true)
+
         progress.append(pieces)
 
         progress.start((result)=>{
-            let data = result.filter(r=>r && r.results && r.results.length)
-
             for(let i = 0; i < pieces.length; i++){
-                parts[parts.indexOf(pieces[i])] = false
+                let name = pieces[i].row_name
+
+                // The line keeps its row name, so a late row can be put next to it
+                if(name && result[i] && typeof result[i] == 'object') result[i].row_name = name
+
+                parts[parts.indexOf(pieces[i])] = {part_loaded: true, row_name: name}
             }
+
+            let data = result.filter(r=>r && r.results && r.results.length)
 
             if(data.length){
                 if(data.length < 3){
