@@ -2,8 +2,21 @@ import Storage from '../../../core/storage/storage'
 
 let context
 
-function smooth(a,b,s,c){
-    return a + ((b - a) * (s*0.02))
+let frame_ms   = 1000 / 60 // кадр, под который подобраны коэффициенты сглаживания
+let analyse_ms = 30        // анализ не чаще ~30 раз в секунду: БПФ в основном потоке, на слабой приставке это заметно
+
+function now(){
+    return window.performance && performance.now ? performance.now() : Date.now()
+}
+
+/**
+ * Плавное приближение a к b. s*0.02 — доля пути за кадр 60 к/с (16.7 мс); dt — сколько прошло на самом деле.
+ * Считаем по времени, а не по кадрам: на слабой приставке (15–20 к/с) нормализация реагирует так же быстро, как на мощной
+ */
+function smooth(a,b,s,dt){
+    let part = Math.min(1, s * 0.02)
+
+    return a + (b - a) * (1 - Math.pow(1 - part, (dt || frame_ms) / frame_ms))
 }
 
 function toDb(float){
@@ -362,6 +375,9 @@ function Source(video){
         }
     }
 
+    // Сглаживание спектра применяется на каждый вызов: было 0.8 на кадр 60 к/с, вызовов теперь меньше — пересчитываем на тот же интервал
+    analyser.smoothingTimeConstant = Math.pow(0.8, analyse_ms / frame_ms)
+
     let frequencyData = new Uint8Array(analyser.frequencyBinCount)
 
     let midFreqRange  = { start: 1300, end: 4000 } // Средние частоты
@@ -405,6 +421,24 @@ function Source(video){
     let step   = ''
     let bar_down = 0  // сглаженная полоска присета
     let bar_up   = 0
+    let bar_down_px = 0 // нарисованная полоска в пикселях — без изменений не перерисовываем
+    let bar_up_px   = 0
+    let last_time   = 0
+
+    // Усиление меняем плавно в аудиопотоке (setTargetAtTime): запись gain.value каждый кадр — ступенька,
+    // в Chrome с 66 версии без сглаживания, это слышно как треск («молния»), на медленной приставке ступеньки крупнее.
+    // В старых движках (нет baseLatency) .value сглаживается самим движком, а события автоматизации там могут копиться — оставляем .value
+    let gain_ramp   = typeof volume.gain.setTargetAtTime == 'function' && typeof context.baseLatency == 'number'
+    let gain_target = 1
+
+    function setGain(value, force){
+        if(!force && Math.abs(value - gain_target) < 0.002) return
+
+        gain_target = value
+
+        if(gain_ramp) volume.gain.setTargetAtTime(value, context.currentTime, 0.025)
+        else volume.gain.value = value
+    }
 
     /**
      * Полоска справа: красная вниз от середины — звук убавлен, синяя вверх — прибавлен (доли 0..1 от половины высоты)
@@ -412,18 +446,30 @@ function Source(video){
     function drawBar(down, up){
         let half = draw_canvas.height / 2
 
-        down = Math.min(1, Math.max(0, down))
-        up   = Math.min(1, Math.max(0, up))
+        down = Math.round(half * Math.min(1, Math.max(0, down)))
+        up   = Math.round(half * Math.min(1, Math.max(0, up)))
+
+        if(down === bar_down_px && up === bar_up_px) return
+
+        bar_down_px = down
+        bar_up_px   = up
 
         draw_context.clearRect(0, 0, draw_canvas.width, draw_canvas.height)
 
         draw_context.fillStyle = 'rgba(251,91,91,1)'
 
-        draw_context.fillRect(0, half, draw_canvas.width, half * down)
+        draw_context.fillRect(0, half, draw_canvas.width, down)
 
         draw_context.fillStyle = 'rgba(91,213,251,1)'
 
-        draw_context.fillRect(0, half - (half * up), draw_canvas.width, half * up)
+        draw_context.fillRect(0, half - up, draw_canvas.width, up)
+    }
+
+    function clearBar(){
+        bar_down_px = 0
+        bar_up_px   = 0
+
+        draw_context.clearRect(0, 0, draw_canvas.width, draw_canvas.height)
     }
 
     /**
@@ -454,7 +500,11 @@ function Source(video){
 
         volume.disconnect()
 
-        draw_context.clearRect(0, 0, draw_canvas.width, draw_canvas.height)
+        clearBar()
+
+        // Обычная нормализация в режимах присетов выключена: она смотрит на полосу речи и убавляла бы весь звук
+        // (с голосами — вместе с окружением, с компрессором — сжимала бы дважды)
+        if(chain) setGain(1, true)
 
         volume.connect(chain ? chain.input : context.destination)
     }
@@ -463,6 +513,16 @@ function Source(video){
 
     function update(){
         if(!destroy) requestAnimationFrame(update)
+
+        let time = now()
+        let dt   = time - last_time
+
+        if(dt < analyse_ms) return
+
+        last_time = time
+
+        // После паузы вкладки / долгого кадра не прыгаем на весь путь сразу
+        dt = Math.min(dt, 250)
 
         let preset_st = Storage.get('player_normalization_preset','normal')
 
@@ -477,16 +537,12 @@ function Source(video){
                 chain.strength(st_st)
             }
 
-            // Обычная нормализация в режимах присетов выключена: она смотрит на полосу речи и убавляла бы весь звук
-            // (с голосами — вместе с окружением, с компрессором — сжимала бы дважды)
-            if(volume.gain.value !== 1) volume.gain.value = 1
-
             // Анализ только когда полоска видна
             if(display){
                 let meter = chain.meter()
 
-                bar_down = smooth(bar_down, meter.down, 20)
-                bar_up   = smooth(bar_up, meter.up, 20)
+                bar_down = smooth(bar_down, meter.down, 20, dt)
+                bar_up   = smooth(bar_up, meter.up, 20, dt)
 
                 drawBar(bar_down, bar_up)
             }
@@ -510,13 +566,13 @@ function Source(video){
 
         let gain = Math.max(0.0, Math.min(2, (db_mid + db_high) / 2 / -24))
 
-        analyser.gain_smooth = sm_st == 'none' ? gain : smooth(analyser.gain_smooth, gain, sm_st == 'hight' ? 45 : sm_st == 'medium' ? 20 : 5)
+        analyser.gain_smooth = sm_st == 'none' ? gain : smooth(analyser.gain_smooth, gain, sm_st == 'hight' ? 45 : sm_st == 'medium' ? 20 : 5, dt)
 
         let vol = pw_st == 'none' ? 1 : (1 + (analyser.gain_smooth - 1) * pw_am)
 
-        volume.gain.value = tp_st == 'all' ? vol : tp_st == 'up' ? Math.max(1, vol) : Math.min(1, vol)
-        
-        if(display) drawBar(1 - volume.gain.value, volume.gain.value - 1)
+        setGain(tp_st == 'all' ? vol : tp_st == 'up' ? Math.max(1, vol) : Math.min(1, vol))
+
+        if(display) drawBar(1 - gain_target, gain_target - 1)
     }
 
     update()
@@ -549,8 +605,18 @@ function Normalization(params = {}){
     if(!context){
         let classContext = window.AudioContext || window.webkitAudioContext
 
-        context = new classContext()
-    } 
+        // 'playback' — аудиобуфер побольше (в Chrome ~20 мс вместо минимального аппаратного): слабые приставки
+        // успевают его заполнять, без этого звук рвётся и трещит. Для видео лишние ~10–20 мс задержки незаметны.
+        // Старый webkitAudioContext с аргументом пытается создать офлайн-контекст и бросает ошибку — тогда без параметров
+        try{
+            context = new classContext({latencyHint: 'playback'})
+        }
+        catch(e){}
+
+        if(!context || typeof context.createMediaElementSource !== 'function') context = new classContext()
+
+        console.log('Player','normalization latency', context.baseLatency, 'sample rate', context.sampleRate)
+    }
 
     let source
 
