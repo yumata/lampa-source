@@ -707,7 +707,7 @@ function start(data, need, inner){
             listener.send('external',data)
         })
     }
-    else if(Platform.desktop() && Storage.field(player_need) == 'other'){
+    else if(Platform.desktop() && Storage.field(player_need) == 'other' || launch_player == 'other'){
         const path = Storage.field('player_nw_path')
         const supportedTypes = Object.values(ExternalPlayer.PLAYER_TYPES)
         const detectedType = supportedTypes.find(type => path.toLowerCase().indexOf(type) !== -1)

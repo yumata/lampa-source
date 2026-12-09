@@ -566,6 +566,11 @@ function list(items, params){
                 title: Lang.translate('player_lauch') + ' - Lampa',
                 player: 'lampa'
             })
+            
+            menu.push({
+                title: Lang.translate('player_lauch') + ' - ' + Lang.translate('settings_param_player_outside'),
+                player: 'other'
+            })
 
             menu.push({
                 title: Lang.translate('copy_link'),
