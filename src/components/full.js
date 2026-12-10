@@ -155,7 +155,13 @@ function component(object){
 
                     if(comeing.length) cameout = cameout.concat(comeing.slice(0, 1))
 
-                    cameout.forEach(episode=>episode.original_name = data.movie.original_name || data.movie.name)
+                    cameout.forEach(episode=>{
+                        episode.original_name = data.movie.original_name || data.movie.name
+
+                        // карточка — для привязки тайм-кода (Timeline.link): отметка серии тогда доходит до CUB.
+                        // Только с original_name: хеш серии считается по card.original_name и должен остаться прежним
+                        if(data.movie.original_name) episode.card = data.movie
+                    })
 
                     this.rows.push(['episodes', {
                         movie: data.movie,

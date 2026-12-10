@@ -4,6 +4,7 @@ import Select from '../select'
 import Lang from '../../core/lang'
 import Utils from '../../utils/utils'
 import Player from '../player'
+import Achievements from '../../core/account/achievements'
 
 let work = null
 let timer_ask = null
@@ -29,7 +30,16 @@ function init(){
             work.timeline.continued = true
         }
         else{
+            let before = work.timeline.percent || 0
+
             work.timeline.percent  = Math.round(e.current / e.duration * 100)
+
+            // досмотр с субтитрами (достижение «Читатель»): переход через 90% при показанных субтитрах, один раз за запуск
+            if(before < 90 && work.timeline.percent >= 90 && !work.achievement_subs && Video.subsShown()){
+                work.achievement_subs = true
+
+                Achievements.event('subtitles')
+            }
             work.timeline.time     = e.current
             work.timeline.duration = e.duration
         }

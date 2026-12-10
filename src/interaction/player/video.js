@@ -21,6 +21,7 @@ import Player from '../player'
 import Segments from './segments'
 import Bell from '../bell'
 import {preferredSubtitle} from './track_info'
+import Achievements from '../../core/account/achievements'
 
 let listener = Subscribe()
 let html
@@ -41,6 +42,7 @@ let need_scale
 let need_scale_last
 let need_speed
 let normalization
+let subs_shown = false // субтитры показаны (subsview) — для достижения «Читатель»
 
 let hls_subs_cues         = {}
 let hls_subs_active_track = -1
@@ -132,6 +134,8 @@ function init(){
     Segments.listener.follow('skip', (e) => {
         if(Storage.get('player_segments_' + e.type, 'auto') == 'auto'){
             video.currentTime = Math.min(video.duration, e.segment.end)
+
+            Achievements.event('skip')
 
             Bell.push({text: Lang.translate('player_segments_skiped'), icon: Template.string('icon_viewed')})
         }
@@ -499,6 +503,8 @@ function loaded(){
  * @param {boolean} status
  */
 function subsview(status){
+    subs_shown = Boolean(status)
+
     html.find('.player-video__subtitles').toggleClass('hide', !Boolean(status))
 }
 
@@ -540,6 +546,8 @@ function create(){
 
                 normalization = new Normalization()
                 normalization.attach(video)
+
+                Achievements.event('normalization')
             }
             catch(e){
                 console.log('Player','normalization error:', e.stack)
@@ -1008,6 +1016,7 @@ export default {
     size,
     speed,
     subsview,
+    subsShown: ()=> subs_shown,
     to,
     suspend,
     resume,

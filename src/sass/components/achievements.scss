@@ -1,0 +1,647 @@
+// Достижения (components/achievements.js): сводка, группы, плитки в два-три столбца (flex, без grid — старые ТВ), окно подробностей
+.achievements{
+    padding-bottom: 2em;
+
+    &--screen{
+        padding: 1.5em $offset 3em $offset;
+    }
+
+    // вкладка в профиле друга: отступы как у ленты (friend-profile__list)
+    .friend-profile__content > &{
+        padding: 0 $offset 2em $offset;
+    }
+
+    &__summary{
+        margin-bottom: 1.5em;
+
+        &-text{
+            font-size: 1.4em;
+            font-weight: 600;
+            margin-bottom: 0.6em;
+        }
+
+        &-bar{
+            height: 0.4em;
+            border-radius: 0.2em;
+            background-color: rgba(255,255,255,0.1);
+            overflow: hidden;
+            max-width: 30em;
+        }
+
+        &-fill{
+            height: 100%;
+            background-color: #fff;
+            border-radius: 0.2em;
+        }
+    }
+
+    &__group{
+        margin-bottom: 1.5em;
+
+        &-title{
+            font-size: 1.2em;
+            opacity: 0.6;
+            margin-bottom: 0.8em;
+        }
+    }
+
+    &__grid{
+        display: flex;
+        flex-wrap: wrap;
+        margin: 0 -0.5em;
+    }
+
+    &__empty{
+        font-size: 1.2em;
+        opacity: 0.7;
+        line-height: 1.4;
+        padding: 2em 0;
+    }
+}
+
+// Шапка своего экрана: текст | прогресс | кубок; на узком экране прогресс уходит под текст
+.achievements-hero{
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 2em;
+    padding: 1.6em 2em;
+    border-radius: 1.5em;
+    background-color: #1d1b20;
+    background-image: radial-gradient(circle at 88% 50%, rgba(255,150,60,0.28), rgba(255,150,60,0) 22em), radial-gradient(circle at 70% 120%, rgba(140,80,220,0.3), rgba(140,80,220,0) 24em), linear-gradient(90deg, #1f1f22 0%, #1f1d24 55%, #2c2036 100%);
+    overflow: hidden;
+
+    &__body{
+        position: relative;
+        flex: 1 1 40%;
+        min-width: 0;
+        padding-right: 2em;
+    }
+
+    &__label{
+        display: flex;
+        align-items: center;
+        font-size: 0.95em;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        opacity: 0.7;
+
+        > svg{
+            width: 1.1em;
+            height: 1.1em;
+            margin-right: 0.5em;
+            flex-shrink: 0;
+        }
+    }
+
+    &__title{
+        margin-top: 0.4em;
+        font-size: 2.1em;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    &__descr{
+        margin-top: 0.5em;
+        font-size: 1.05em;
+        line-height: 1.4;
+        opacity: 0.6;
+    }
+
+    &__progress{
+        position: relative;
+        flex: 1 1 35%;
+        min-width: 0;
+    }
+
+    &__count{
+        font-size: 1.5em;
+        font-weight: 700;
+        margin-bottom: 0.7em;
+    }
+
+    &__line{
+        display: flex;
+        align-items: center;
+        padding: 0.5em 0.7em 0.5em 0.6em;
+        border-radius: 1em;
+        background-color: rgba(0,0,0,0.3);
+        border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    &__bar{
+        flex-grow: 1;
+        height: 0.9em;
+        border-radius: 0.45em;
+        background-color: rgba(255,255,255,0.08);
+        overflow: hidden;
+    }
+
+    // точка на конце полосы видна и при 1 из 200
+    &__fill{
+        height: 100%;
+        min-width: 0.9em;
+        border-radius: 0.45em;
+        background-color: #ff8a3d;
+        background-image: linear-gradient(90deg, #ff6a2b, #ffb15c);
+        box-shadow: 0 0 0.6em rgba(255,138,61,0.7);
+    }
+
+    &__total{
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+        margin-left: 1em;
+        font-weight: 600;
+        white-space: nowrap;
+
+        > svg{
+            width: 1.1em;
+            height: 1.1em;
+            margin-left: 0.5em;
+            color: #ffc04d;
+        }
+    }
+
+    &__art{
+        flex-shrink: 0;
+        width: 11em;
+        height: 9em;
+        margin: -1.6em -1em -1.6em 1em;
+        // свечение — градиентом CSS: спрайт скрыт display: none, градиенты внутри символа не рисуются
+        background-image: radial-gradient(circle, rgba(255,190,90,0.55) 0, rgba(255,150,60,0.18) 38%, rgba(255,150,60,0) 68%);
+
+        > svg{
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    @media screen and (max-width: $media_md) {
+        flex-wrap: wrap;
+        padding: 1.3em;
+
+        &__body{
+            flex: 1 1 0;
+            padding-right: 0;
+        }
+
+        &__label{
+            display: inline-flex;
+            padding: 0.35em 0.7em;
+            border-radius: 0.5em;
+            background-color: rgba(255,255,255,0.08);
+        }
+
+        &__title{
+            font-size: 1.7em;
+        }
+
+        &__art{
+            width: 8em;
+            height: 8em;
+            margin: -0.5em -0.5em -0.5em 0.5em;
+        }
+
+        // прогресс во всю ширину под текстом, в своей плашке: «Открыто N из M» слева, «N / M» справа, полоса ниже
+        &__progress{
+            order: 3;
+            flex: 1 1 100%;
+            margin-top: 1.2em;
+            padding: 1em;
+            border-radius: 1em;
+            background-color: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        &__count{
+            font-size: 1.05em;
+            font-weight: 600;
+            padding-right: 6em;
+        }
+
+        &__line{
+            padding: 0;
+            background-color: transparent;
+            border: 0;
+        }
+
+        &__bar{
+            height: 0.6em;
+        }
+
+        &__total{
+            position: absolute;
+            top: 1em;
+            right: 1em;
+            margin-left: 0;
+            font-size: 1.05em;
+        }
+    }
+}
+
+.achievement{
+    display: flex;
+    align-items: center;
+    width: 50%;
+    box-sizing: border-box;
+    padding: 1em;
+    border: 0.5em solid transparent;
+    background-clip: padding-box;
+    background-color: rgba(255,255,255,0.05);
+    border-radius: 1.5em;
+
+    .achievements--screen &{
+        width: 33.33%;
+
+        @media screen and (max-width: $media_md) {
+            width: 50%;
+        }
+    }
+
+    @media screen and (max-width: $media_sm) {
+        width: 100% !important;
+    }
+
+    &__icon{
+        flex-shrink: 0;
+        width: 4em;
+        height: 4em;
+        margin-right: 1em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        > img{
+            display: block;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        &.loaded > img{
+            opacity: 1;
+        }
+
+        > svg{
+            width: 2.2em;
+            height: 2.2em;
+            opacity: 0.6;
+        }
+    }
+
+    &__body{
+        flex-grow: 1;
+        min-width: 0;
+    }
+
+    &__title{
+        font-size: 1.2em;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    &__descr{
+        margin-top: 0.3em;
+        font-size: 0.95em;
+        line-height: 1.35;
+        opacity: 0.7;
+    }
+
+    &__status{
+        margin-top: 0.4em;
+        font-size: 0.9em;
+        opacity: 0.6;
+    }
+
+    &__bar{
+        margin-top: 0.5em;
+        height: 0.3em;
+        border-radius: 0.15em;
+        background-color: rgba(255,255,255,0.12);
+        overflow: hidden;
+
+        &-fill{
+            height: 100%;
+            background-color: #fff;
+        }
+    }
+
+    // ещё не получено: значка не видно, на его месте пустой круг пунктиром (как на сайте CUB)
+    &--locked &__icon{
+        box-sizing: border-box;
+        border: 0.15em dashed rgba(255,255,255,0.45);
+        border-radius: 50%;
+
+        > img,
+        > svg{
+            visibility: hidden;
+        }
+    }
+
+    &--locked &__title{
+        opacity: 0.7;
+    }
+
+    &.focus{
+        background-color: #fff;
+        color: #000;
+
+        &.achievement--locked .achievement__icon{
+            border-color: rgba(0,0,0,0.35);
+        }
+
+        .achievement__bar{
+            background-color: rgba(0,0,0,0.12);
+
+            &-fill{
+                background-color: #000;
+            }
+        }
+    }
+}
+
+// Окно подробностей (Modal без заголовка): значок | название, описание, прогресс; ниже — шкала уровней
+.achievement-details{
+    padding: 0.5em 0 1em 0;
+
+    &__head{
+        display: flex;
+        align-items: flex-start;
+    }
+
+    &__icon{
+        flex-shrink: 0;
+        width: 6em;
+        height: 6em;
+        margin-right: 2em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        > img{
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        > svg{
+            width: 3em;
+            height: 3em;
+            opacity: 0.6;
+        }
+    }
+
+    &--locked &__icon{
+        box-sizing: border-box;
+        border: 0.15em dashed rgba(255,255,255,0.45);
+        border-radius: 50%;
+
+        > img,
+        > svg{
+            visibility: hidden;
+        }
+    }
+
+    &__info{
+        flex-grow: 1;
+        min-width: 0;
+        padding-top: 0.5em;
+    }
+
+    &__title{
+        font-size: 2.2em;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    &__descr{
+        margin-top: 0.4em;
+        font-size: 1.15em;
+        line-height: 1.4;
+        opacity: 0.6;
+    }
+
+    &__row{
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 1.2em;
+    }
+
+    &__label{
+        font-size: 1.15em;
+        font-weight: 600;
+        margin-right: 0.8em;
+    }
+
+    &__hint{
+        padding: 0.3em 0.8em;
+        border-radius: 1em;
+        border: 1px solid rgba(255,255,255,0.15);
+        background-color: rgba(255,255,255,0.06);
+        font-size: 0.9em;
+        opacity: 0.8;
+    }
+
+    &__count{
+        margin-left: auto;
+        padding-left: 1em;
+        font-size: 1.15em;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    &__bar{
+        position: relative;
+        margin-top: 0.8em;
+        height: 0.5em;
+        border-radius: 0.25em;
+        background-color: rgba(255,255,255,0.1);
+    }
+
+    // полоса с точкой на конце, как в шапке экрана
+    &__fill{
+        position: relative;
+        height: 100%;
+        min-width: 0.5em;
+        border-radius: 0.25em;
+        background-color: #ff8a3d;
+        background-image: linear-gradient(90deg, #ff6a2b, #ffc56a);
+        box-shadow: 0 0 0.6em rgba(255,138,61,0.6);
+
+        &:after{
+            content: '';
+            position: absolute;
+            right: -0.45em;
+            top: 50%;
+            width: 0.9em;
+            height: 0.9em;
+            margin-top: -0.65em;
+            border-radius: 50%;
+            border: 0.2em solid #ffd27a;
+            background-color: #ffb24a;
+            box-shadow: 0 0 0.8em rgba(255,178,74,0.9);
+        }
+    }
+
+    &--done &__fill:after{
+        display: none;
+    }
+
+    &__levels{
+        margin-top: 2em;
+        padding: 2.2em 1.5em 1.4em 1.5em;
+        border-radius: 1.2em;
+        border: 1px solid rgba(255,255,255,0.1);
+        background-color: rgba(255,255,255,0.04);
+    }
+
+    &__subtitle{
+        font-size: 1.25em;
+        font-weight: 600;
+        margin-bottom: 1em;
+        display: none;
+    }
+
+    &__steps{
+        display: flex;
+    }
+
+    // шаг шкалы: кружок с порогом и подпись; линия к предыдущему шагу — :before
+    &__step{
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        text-align: center;
+
+        &:before{
+            content: '';
+            position: absolute;
+            top: 1.05em;
+            left: -50%;
+            right: 50%;
+            height: 0.2em;
+            margin-top: -0.1em;
+            background-color: rgba(255,255,255,0.12);
+        }
+
+        &:first-child:before{
+            display: none;
+        }
+
+        &--done:before{
+            background-color: #ff8a3d;
+        }
+
+        &--progress:before{
+            background-color: #ff8a3d;
+            background-image: linear-gradient(90deg, #ff8a3d, #ffc56a);
+        }
+    }
+
+    &__node{
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.1em;
+        height: 2.1em;
+        box-sizing: border-box;
+        padding: 0 0.7em;
+        border-radius: 1.05em;
+        border: 0.15em solid transparent;
+        background-color: #2c2c30;
+        font-weight: 600;
+        color: rgba(255,255,255,0.6);
+        z-index: 1;
+
+        > svg{
+            width: 0.8em;
+            height: 0.7em;
+            margin-left: 0.4em;
+        }
+    }
+
+    &__step--done &__node{
+        background-color: #ff8a3d;
+        color: #2a1405;
+    }
+
+    &__step--current &__node{
+        border-color: #ffd27a;
+        box-shadow: 0 0 0 0.2em rgba(255,138,61,0.35), 0 0 1em rgba(255,138,61,0.5);
+    }
+
+    &__step--progress &__node{
+        border-color: #ff9a45;
+        background-color: #3a2618;
+        color: #fff;
+        box-shadow: 0 0 0.8em rgba(255,138,61,0.35);
+    }
+
+    &__step-title{
+        margin-top: 0.6em;
+        padding: 0 0.2em;
+        font-size: 0.95em;
+        line-height: 1.3;
+        opacity: 0.5;
+    }
+
+    &__step--done &__step-title,
+    &__step--progress &__step-title{
+        opacity: 1;
+    }
+
+    @media screen and (max-width: $media_md) {
+        &__icon{
+            width: 4.5em;
+            height: 4.5em;
+            margin-right: 1.2em;
+        }
+
+        &__title{
+            font-size: 1.6em;
+        }
+
+        &__hint{
+            order: 3;
+            margin-top: 0.6em;
+        }
+
+        &__levels{
+            padding: 1em 0.6em;
+        }
+
+        &__node{
+            min-width: 1.9em;
+            height: 1.9em;
+            padding: 0 0.4em;
+            font-size: 0.85em;
+
+            > svg{
+                display: none;
+            }
+        }
+
+        &__step:before{
+            top: 0.95em;
+        }
+
+        &__step-title{
+            font-size: 0.75em;
+        }
+    }
+}
+
+// Событие достижения в ленте друга (friend.js): вместо постера — квадратный значок
+.friend-feed__poster--achievement{
+    height: 4em;
+    background-color: transparent;
+
+    > img{
+        object-fit: contain;
+    }
+}

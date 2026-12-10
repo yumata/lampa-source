@@ -194,6 +194,35 @@ let html = `
         <rect width="28.7098" height="5.9619" rx="2.98095" transform="matrix(0.707107 0.707107 0.707107 -0.707107 0.101807 20.7075)" fill="currentColor"></rect>
     </symbol>
 
+    <symbol id="sprite-achievements" viewBox="0 0 39 39" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10.5 2.5H28.5V14C28.5 18.9706 24.4706 23 19.5 23C14.5294 23 10.5 18.9706 10.5 14V2.5Z" stroke="currentColor" stroke-width="3"/>
+        <path d="M10.5 6.5H6C4.61929 6.5 3.5 7.61929 3.5 9V10C3.5 13.5899 6.41015 16.5 10 16.5H11" stroke="currentColor" stroke-width="3"/>
+        <path d="M28.5 6.5H33C34.3807 6.5 35.5 7.61929 35.5 9V10C35.5 13.5899 32.5899 16.5 29 16.5H28" stroke="currentColor" stroke-width="3"/>
+        <rect x="17.9917" y="22" width="3.0166" height="11" rx="1.5083" fill="currentColor"/>
+        <rect x="10.5" y="33.5" width="18" height="3.0166" rx="1.5083" fill="currentColor"/>
+    </symbol>
+
+    <symbol id="sprite-achievements-hero" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M60 52H45C41 52 38 55 38 59C38 80 50 92 66 95" stroke="#F2A92A" stroke-width="7" stroke-linecap="round"/>
+        <path d="M140 52H155C159 52 162 55 162 59C162 80 150 92 134 95" stroke="#E3921F" stroke-width="7" stroke-linecap="round"/>
+        <path d="M58 38H142V70C142 106 123 126 100 129C77 126 58 106 58 70Z" fill="#F9BD3A"/>
+        <path d="M100 38H142V70C142 106 123 126 100 129Z" fill="#EEA02A"/>
+        <path d="M66 44H76V72C76 94 84 110 94 120C78 114 66 98 66 72Z" fill="#FFE38C"/>
+        <path d="M100 62L103.8 72.7L115.2 73.1L106.2 80L109.4 90.9L100 84.5L90.6 90.9L93.8 80L84.8 73.1L96.2 72.7Z" fill="#FFF6D0"/>
+        <rect x="92" y="127" width="16" height="16" fill="#E89A24"/>
+        <rect x="76" y="141" width="48" height="8" rx="3" fill="#F4AE30"/>
+        <rect x="64" y="148" width="72" height="24" rx="5" fill="#9A5016"/>
+        <rect x="82" y="155" width="36" height="10" rx="2" fill="#D08A2C"/>
+        <path transform="translate(30 36) scale(1.1)" d="M0 -10C1 -2 2 -1 10 0C2 1 1 2 0 10C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -10Z" fill="#FFE7A3"/>
+        <path transform="translate(172 30) scale(0.8)" d="M0 -10C1 -2 2 -1 10 0C2 1 1 2 0 10C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -10Z" fill="#FFE7A3"/>
+        <path transform="translate(168 120) scale(1.2)" d="M0 -10C1 -2 2 -1 10 0C2 1 1 2 0 10C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -10Z" fill="#FFE7A3"/>
+        <path transform="translate(26 128) scale(0.7)" d="M0 -10C1 -2 2 -1 10 0C2 1 1 2 0 10C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -10Z" fill="#FFE7A3"/>
+        <path transform="translate(150 178) scale(0.5)" d="M0 -10C1 -2 2 -1 10 0C2 1 1 2 0 10C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -10Z" fill="#FFE7A3"/>
+        <circle cx="52" cy="168" r="2" fill="#FFE7A3"/>
+        <circle cx="186" cy="80" r="1.6" fill="#FFE7A3"/>
+        <circle cx="14" cy="84" r="1.4" fill="#FFE7A3"/>
+    </symbol>
+
     <symbol id="sprite-star" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M8.39409 0.192139L10.99 5.30994L16.7882 6.20387L12.5475 10.4277L13.5819 15.9311L8.39409 13.2425L3.20626 15.9311L4.24065 10.4277L0 6.20387L5.79819 5.30994L8.39409 0.192139Z" fill="currentColor"></path>
     </symbol>

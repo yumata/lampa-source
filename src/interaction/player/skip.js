@@ -6,6 +6,7 @@ import Segments from './segments'
 import Storage from '../../core/storage/storage'
 import Player from '../player'
 import Panel from './panel'
+import Achievements from '../../core/account/achievements'
 
 let skip_button
 let skip_line
@@ -195,6 +196,8 @@ function skipDo(){
 
     if(skip_current){
         skip_current.segment.skiped = true
+
+        Achievements.event('skip')
 
         if(skip_is_end){
             hide()

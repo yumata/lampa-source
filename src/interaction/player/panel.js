@@ -10,6 +10,7 @@ import Video from './video'
 import TV from './iptv'
 import Footer from './footer'
 import Playlist from './playlist'
+import Achievements from '../../core/account/achievements'
 import Segments from './panel/segments'
 import Settings from './panel/settings'
 import IptvPanel from './panel/iptv'
@@ -306,6 +307,9 @@ function init(){
         Video.speed(e.speed)
 
         Storage.set('player_speed', e.speed)
+
+        // достижение «Ускоритель» — выбрана скорость, отличная от обычной
+        if(e.speed !== 'default' && parseFloat(e.speed) !== 1) Achievements.event('speed')
     })
 
     listener.follow('rprev',()=>{

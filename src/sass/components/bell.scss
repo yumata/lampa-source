@@ -44,6 +44,18 @@
             width: 2em;
             height: 2em;
             margin-right: 1.3em;
+
+            > img{
+                display: block;
+                width: 100%;
+                height: 100%;
+            }
+        }
+
+        // новое достижение: значок с CUB крупнее обычной иконки
+        &--achievement &-icon{
+            width: 3em;
+            height: 3em;
         }
     
         &-text{

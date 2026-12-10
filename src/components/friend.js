@@ -15,11 +15,13 @@ import TMDB from '../core/api/sources/tmdb'
 import Account from '../core/account/account'
 import Friends from '../core/account/friends'
 import Storage from '../core/storage/storage'
+import AchievementsView from './achievements'
+import Manifest from '../core/manifest'
 
-let TABS      = ['feed', 'bookmarks', 'history']
+let TABS      = ['feed', 'bookmarks', 'history', 'achievements']
 let BOOKMARKS = ['look', 'scheduled', 'book', 'like', 'wath', 'viewed', 'continued', 'thrown'] // порядок как в «Избранном»
 let PERMS     = [['p_book', 'friends_tab_bookmarks'], ['p_history', 'friends_tab_history'], ['p_activity', 'friends_tab_feed'], ['p_recommends', 'friends_perm_recommends'], ['p_stats', 'friends_perm_stats']]
-let ICONS     = {watched: 'sprite-viewed', bookmark: 'sprite-book', like: 'sprite-like', comment: 'sprite-comment', collection: 'sprite-collection'}
+let ICONS     = {watched: 'sprite-viewed', bookmark: 'sprite-book', like: 'sprite-like', comment: 'sprite-comment', collection: 'sprite-collection', achievement: 'sprite-star'}
 
 /**
  * Профиль друга: слева — карточка друга, «Сейчас смотрит», «Открыто другу» (что я открыл другу);
@@ -238,7 +240,7 @@ function Friend(object){
         view = {name, token: ++token, page: 1, next: '', loading: false, done: false, items: [], cards: [], type: ''}
 
         // sections.feed нет у сервера до правки friends/user — тогда ленту решает сам friends/feed (p_activity)
-        let open = name == 'feed' ? sections.feed !== false : name == 'bookmarks' ? sections.bookmarks : sections.history
+        let open = name == 'feed' ? sections.feed !== false : name == 'bookmarks' ? sections.bookmarks : name == 'achievements' ? sections.stats : sections.history
 
         if(!open) this.closed()
         else if(name == 'bookmarks') this.bookmarks()
@@ -332,7 +334,8 @@ function Friend(object){
         }
 
         if(name == 'feed'){
-            Account.Api.load('friends/feed?friend_id=' + id + (state.next ? '&before=' + encodeURIComponent(state.next) : '')).then((result)=>{
+            // achievements=1 — умеем показывать события достижений (без него сервер их не отдаёт)
+            Account.Api.load('friends/feed?friend_id=' + id + '&achievements=1&lang=' + encodeURIComponent(Storage.get('language', 'ru')) + (state.next ? '&before=' + encodeURIComponent(state.next) : '')).then((result)=>{
                 if(state !== view || destroyed) return
 
                 done()
@@ -348,6 +351,40 @@ function Friend(object){
 
                 if(!state.items.length) this.empty('friends_empty_feed')
             }).catch(error)
+        }
+        else if(name == 'achievements'){
+            // одна страница: все достижения сразу
+            Account.Achievements.friend(id, (result)=>{
+                if(state !== view || destroyed) return
+
+                done()
+
+                state.done = true
+
+                let built = AchievementsView.build(result, {
+                    onFocus: (node)=>{
+                        last = node
+
+                        scroll.update($(node), true)
+                    },
+                    onBack: ()=>{
+                        Controller.toggle('content')
+                    }
+                })
+
+                content.append(built.html)
+
+                this.append(built.items)
+            }, (e)=>{
+                // закрыл статистику после открытия профиля — как закрытый раздел
+                if(e && (e.code == 403 || e.decode_code == 403) && state === view && !destroyed){
+                    done()
+
+                    return this.closed()
+                }
+
+                error(e)
+            })
         }
         else if(name == 'history'){
             Account.Api.watchHistory({friend_id: id, page: state.page, group: 'card'}, (data)=>{
@@ -575,6 +612,26 @@ function Friend(object){
                 item.find('.friend-feed__meta').text(Lang.translate('friends_feed_collection_meta'))
                 item.find('.friend-feed__poster').addClass('friend-feed__poster--collection').append('<svg><use xlink:href="#sprite-collection"></use></svg>')
             }
+            else if(event.type == 'achievement' && this.achievements(event).length){
+                let list = this.achievements(event)
+                let first = list[0]
+
+                item.find('.friend-feed__title').text(list.map((a)=>a.title || a.code).join(', '))
+                item.find('.friend-feed__meta').text(Lang.translate('friends_tab_achievements'))
+
+                // значок первого достижения; не загрузился — звезда
+                item.find('.friend-feed__poster').addClass('friend-feed__poster--achievement').each(function(){
+                    let poster = $(this)
+
+                    if(!first.icon) return poster.empty().append('<svg><use xlink:href="#sprite-star"></use></svg>')
+
+                    Utils.imgLoad(poster.find('img'), Utils.protocol() + Manifest.cub_domain + first.icon, ()=>{
+                        poster.addClass('loaded')
+                    }, ()=>{
+                        poster.empty().append('<svg><use xlink:href="#sprite-star"></use></svg>')
+                    })
+                })
+            }
             else item.find('.friend-feed__target').remove()
 
             item.on('hover:focus', ()=>{
@@ -585,6 +642,8 @@ function Friend(object){
                 if(card) Background.change(Utils.cardImgBackground(card))
             }).on('hover:enter', ()=>{
                 if(card) Router.call('full', card)
+                // достижение — на вкладку достижений друга, если он её открыл
+                else if(event.type == 'achievement' && sections.stats) this.open('achievements')
             })
 
             box.append(item)
@@ -602,6 +661,7 @@ function Friend(object){
         if(event.type == 'bookmark') return Lang.translate(event.bookmark == 'like' ? 'friends_feed_like' : 'friends_feed_bookmark')
         if(event.type == 'comment') return Lang.translate('friends_feed_comment')
         if(event.type == 'collection') return Lang.translate('friends_feed_collection')
+        if(event.type == 'achievement') return Lang.translate(this.achievements(event).length > 1 ? 'friends_feed_achievements' : 'friends_feed_achievement')
 
         return ''
     }
@@ -624,7 +684,24 @@ function Friend(object){
         if(event.type == 'comment') return {icon: ICONS.comment, text: ''}
         if(event.type == 'collection') return {icon: ICONS.collection, text: ''}
 
+        if(event.type == 'achievement'){
+            let list = this.achievements(event)
+            let one  = list.length == 1 ? list[0] : null
+
+            // одна многоуровневая — её уровень; названия всех — справа в карточке события
+            if(one && parseInt(one.max) > 1) return {icon: ICONS.achievement, text: text('achievements_level', {level: parseInt(one.level) || 1, max: parseInt(one.max)})}
+
+            return {icon: ICONS.achievement, text: ''}
+        }
+
         return {icon: ICONS.watched, text: ''}
+    }
+
+    // Достижения события ленты: склеенные за 6 часов (achievements) или одна (achievement)
+    this.achievements = function(event){
+        let list = Array.isArray(event.achievements) ? event.achievements : event.achievement ? [event.achievement] : []
+
+        return list.filter((a)=>a && a.code)
     }
 
     // Серии [{season, episode}] → «S01 E1–3, 5», несколько сезонов — «S01–S02 · 12»

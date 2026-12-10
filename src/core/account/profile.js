@@ -16,6 +16,7 @@ import Lang from '../lang'
 import Advert from './modal'
 import Input from '../../interaction/settings/input'
 import Bell from '../../interaction/bell'
+import Activity from '../../interaction/activity/activity'
 
 let profile_icon
 
@@ -177,7 +178,25 @@ function select(callback){
                     }
                 }
                 
-                select = [additional].concat(list)
+                // достижения текущего профиля — отдельный экран; выбор профиля при этом не меняется
+                let achievements = {
+                    title: Lang.translate('achievements_open'),
+                    subtitle: account.profile.name || '',
+                    template: 'selectbox_icon',
+                    icon: '<svg class="size-medium"><use xlink:href="#sprite-star"></use></svg>',
+                    onSelect: ()=>{
+                        Controller.toContent()
+
+                        Activity.push({
+                            url: '',
+                            title: Lang.translate('achievements_title'),
+                            component: 'achievements',
+                            page: 1
+                        })
+                    }
+                }
+
+                select = [additional].concat(list, [achievements])
 
                 Select.show({
                     title: Lang.translate('account_profiles'),

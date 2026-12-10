@@ -159,6 +159,9 @@ function update(params){
 
     let road = viewed[params.hash]
 
+    // прогресс до обновления — чтобы поймать переход через 90%; в старом формате запись — просто процент
+    let before = typeof road == 'number' ? road : road ? road.percent || 0 : 0
+
     if(typeof road == 'undefined' || typeof road == 'number'){
         road = {
             duration: 0,
@@ -223,6 +226,9 @@ function update(params){
     })
 
     if(!params.received && Account.hasPremium()) Socket.send('timeline',{params})
+
+    // досмотр: тайм-код этого устройства перешёл через 90% (плеер или отметка серии). Без Premium сервер иначе о нём не узнает — Achievements.finish сам проверит
+    if(!params.received && before < 90 && params.percent >= 90 && road.card) Account.Achievements.finish(road.card, road.season, road.episode)
 }
 
 /**

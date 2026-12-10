@@ -87,6 +87,9 @@ function component(object){
                         // Передаем название сериала для таймкода
                         episode.original_name = object.card.original_name
 
+                        // карточка — для привязки тайм-кода (Timeline.link), хеш серии от неё не меняется
+                        if(object.card.original_name) episode.card = object.card
+
                         episode.params = {
                             createInstance: ()=> new Episode(episode),
                             module: EpisodeModule.toggle(EpisodeModule.MASK.base, 'Line'),

@@ -5,6 +5,7 @@ import Api from '../../../core/api/api'
 import Storage from '../../../core/storage/storage'
 import Lang from '../../../core/lang'
 import Manifest from '../../../core/manifest'
+import Achievements from '../../../core/account/achievements'
 
 export default {
     onCreate: function(){
@@ -101,6 +102,8 @@ export default {
                         type: a.type
                     },()=>{
                         vote(a.type, true)
+
+                        Achievements.event('reaction')
 
                         let find = reactions_data.result.find(r=>r.type == a.type)
 
