@@ -377,7 +377,9 @@ function list(items, params){
 		}
 
 		if(Storage.field('torrserver_tracktimecode') && serverView && serverView.timecode > 0){
-			view.time = serverView.timecode
+			let old_time = view.time
+
+			view.time = Math.round(serverView.timecode)
 
 			if(view.duration > 0){
 				view.percent = Math.min(
@@ -386,7 +388,8 @@ function list(items, params){
 			    )
 			}
 
-			Timeline.update(view)
+			// update only if the timecode differs from the local one
+			if(old_time !== view.time) Timeline.update(view)
 		}
 
         let item
@@ -430,7 +433,9 @@ function list(items, params){
 					}
 
 					if(Storage.field('torrserver_tracktimecode') && serverView && serverView.timecode > 0){
-						view.time = serverView.timecode
+						let old_time = view.time
+
+						view.time = Math.round(serverView.timecode)
 
 						if(view.duration > 0){
 							view.percent = Math.min(
@@ -439,7 +444,7 @@ function list(items, params){
 							)
 						}
 
-						Timeline.update(view)
+						if(old_time !== view.time) Timeline.update(view)
 					}
 
                     element.title    = info.episode + ' / ' +episode.name
