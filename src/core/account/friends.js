@@ -277,7 +277,7 @@ function friendItem(friend){
 
             item.find('.selectbox-friend__name').text(friend.name || '')
 
-            Utils.imgLoad(item.find('.selectbox-friend__image'), avatar(friend.icon), ()=>{}, (img)=>{
+            Utils.imgLoad(item.find('.selectbox-friend__image').css('border-radius', '100%'), avatar(friend.icon), ()=>{}, (img)=>{
                 img.src = './img/img_load.svg'
             })
 
@@ -475,7 +475,7 @@ function showRequests(incoming, enabled){
             title: escapeHtml(request.name || ''),
             subtitle: Lang.translate('friends_wants'),
             template: 'selectbox_icon',
-            icon: '<img class="size-medium" src="' + avatar(request.icon) + '" />',
+            icon: '<img class="size-medium" src="' + avatar(request.icon) + '" style="border-radius: 100%;" />',
             request: request,
             onDraw: (item)=>{
                 // Select делает первую букву заглавной — ник показываем как есть

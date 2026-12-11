@@ -367,6 +367,10 @@ function Friend(object){
 
                         scroll.update($(node), true)
                     },
+                    onHover: (node)=>{
+                        // мышь / касание: после окна подробностей и смены вкладки фокус вернётся сюда
+                        last = node
+                    },
                     onBack: ()=>{
                         Controller.toggle('content')
                     }

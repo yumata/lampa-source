@@ -208,7 +208,8 @@ function tile(item, emit){
     node.on('hover:focus', ()=>{
         emit.onFocus(node[0])
     }).on('hover:hover hover:touch', ()=>{
-        emit.onHover(node[0])
+        // build() общий: не все экраны передают onHover
+        if(emit.onHover) emit.onHover(node[0])
     }).on('hover:enter', ()=>{
         details(item, emit.onBack)
     })
