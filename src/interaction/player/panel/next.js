@@ -13,8 +13,23 @@ function init(){
 
         let next = e.playlist[e.position + 1]
 
-        if(next) draw(next)
+        if(next && isEpisode(next)) draw(next)
     })
+}
+
+/**
+ * Элемент плейлиста — серия сериала (передан сезон или номер серии).
+ * Без них это просто список видео (трейлеры и т.п.), и «Следующая серия» не к месту.
+ * @param {Object} item
+ * @returns {boolean}
+ */
+function isEpisode(item){
+    let tl = item.timeline || {}
+
+    let season  = parseInt(typeof item.season  !== 'undefined' ? item.season  : tl.season)
+    let episode = parseInt(typeof item.episode !== 'undefined' ? item.episode : tl.episode)
+
+    return season > 0 || episode > 0
 }
 
 /**
