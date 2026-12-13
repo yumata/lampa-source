@@ -68,7 +68,7 @@ function init(){
 function updateTimeEnd(){
     let video = Video.video()
 
-    if(Panel.visibleStatus() && video && video.duration){
+    if(Panel.visibleStatus() && video && video.duration && isFinite(video.duration)){
         elems.timeend.text(Lang.translate('player_time_end') + ' ' + Utils.parseTime(new Date(Date.now() + (video.duration - video.currentTime) * 1000)).time)
     }
     else{
