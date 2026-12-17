@@ -99,7 +99,9 @@ class PlaylistItem{
                         title: Lampa.Lang.translate('iptv_playlist_add_set_' + a.value),
                         free: true,
                         nosave: true,
-                        value: this.playlist[a.value]
+                        value: this.playlist[a.value],
+                        confirmOnly: true,
+                        onCancel: ()=>Lampa.Controller.toggle('content')
                     },(value)=>{
                         if(value){
                             let list = Lampa.Storage.get('iptv_playlist_custom','[]')

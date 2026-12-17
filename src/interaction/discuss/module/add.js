@@ -102,6 +102,10 @@ export default {
                         textarea: true,
                         align: Platform.screen('mobile') ? 'top' : 'center',
                         keyboard: 'integrate',
+                        confirmOnly: true,
+                        onCancel: ()=>{
+                            rules_html.remove()
+                        }
                     },(new_value)=>{
                         rules_html.remove()
 

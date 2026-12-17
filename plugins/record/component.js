@@ -164,7 +164,8 @@ function Component(){
                 free: true,
                 nosave: true,
                 nomic: true,
-                value: ''
+                value: '',
+                confirmOnly: true
             },(url)=>{
                 if(url){
                     Favorites.add({
@@ -194,7 +195,8 @@ function Component(){
                 free: true,
                 nosave: true,
                 nomic: true,
-                value: ''
+                value: '',
+                confirmOnly: true
             },(val)=>{
                 if(val){
                     val = val.toLowerCase()
@@ -370,7 +372,9 @@ function Component(){
                                 free: true,
                                 nosave: true,
                                 nomic: true,
-                                value: station[a.change] || ''
+                                value: station[a.change] || '',
+                                confirmOnly: true,
+                                onCancel: ()=>Lampa.Controller.toggle('content')
                             },(val)=>{
                                 if(val){
                                     station[a.change] = val
