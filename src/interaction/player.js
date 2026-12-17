@@ -636,6 +636,7 @@ function start(data, need, inner){
             vlc:        'vlc://${furl}',
             nplayer:    'nplayer-${furl}',
             infuse:     'infuse://x-callback-url/play?url=${url}',
+            movento:    'movento://x-callback-url/play?url=${url}',
             senplayer:  'senplayer://x-callback-url/play?url=${url}',
             vidhub:     'open-vidhub://x-callback-url/play?url=${url}',
             svplayer:   'svplayer://x-callback-url/stream?url=${url}',
@@ -654,6 +655,7 @@ function start(data, need, inner){
             iina:   'iina://weblink?url=${url}',
             nplayer:'nplayer-${_url}',
             infuse: 'infuse://x-callback-url/play?url=${url}',
+            movento: 'movento://x-callback-url/play?url=${url}',
             vidhub: 'open-vidhub://x-callback-url/play?url=${url}',
             senplayer: 'senplayer://x-callback-url/play?url=${url}'
         }, null, launchInner)
@@ -664,6 +666,7 @@ function start(data, need, inner){
         launchExternalPlayer(data, player_need, {
             vlc:        'vlc-x-callback://x-callback-url/stream?url=${url}',
             infuse:     `infuse://x-callback-url/play?x-success=${apple_tv_client}://infuseDidFinish&x-error=${apple_tv_client}://infuseDidFail&url=\${url}&playlist=\${playlist}`,
+            movento:    'movento://x-callback-url/play?url=${url}',
             senplayer:  'SenPlayer://x-callback-url/play?url=${url}',
             vidhub:     'open-vidhub://x-callback-url/play?url=${url}',
             svplayer:   'svplayer://x-callback-url/stream?url=${url}',
