@@ -492,7 +492,7 @@ function list(items, params){
 
         item[0].visibility = 'hidden'
 
-        views[element.id] = {view: view, duration: view.duration, server: serverView ? serverView.timecode || 0 : 0}
+        views[element.id] = {view: view, duration: view.duration, server: serverView ? serverView.timecode || 0 : 0, element: element}
 
         if(view.percent > 0) scroll_to_element = item
 
@@ -670,7 +670,7 @@ function list(items, params){
         document.removeEventListener('visibilitychange', viewed_listener)
 
         viewed_listener = ()=>{
-            if(!document.hidden) refreshViewed(views)
+            if(!document.hidden) refreshViewed(views, params)
         }
 
         document.addEventListener('visibilitychange', viewed_listener)
@@ -679,11 +679,13 @@ function list(items, params){
     if(scroll_to_element) Controller.collectionFocus(scroll_to_element,Modal.scroll().render())
 }
 
-function refreshViewed(views){
+function refreshViewed(views, params){
     if(!Storage.field('torrserver_tracktimecode') || !SERVER.hash) return
 
     Torserver.viewed(SERVER.hash, (viewed)=>{
-        ;(viewed || []).forEach((sv)=>{
+        let last
+
+        ;(viewed || []).slice().sort((a, b)=>a.file_index - b.file_index).forEach((sv)=>{
             let item = views[sv.file_index]
             let time = sv.timecode || 0
 
@@ -700,7 +702,12 @@ function refreshViewed(views){
             if(view.duration > 0) view.percent = Math.min(100, Math.round(view.time / view.duration * 100))
 
             Timeline.update(view)
+
+            // the last played episode is the one with the highest file index among the updated ones
+            if(!last || item.element.id > last.id) last = item.element
         })
+
+        if(last) Lampa.Listener.send('torrent_file',{type:'onviewed',element:last,params})
     }, ()=>{})
 }
 

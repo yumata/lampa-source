@@ -14,7 +14,7 @@ function Listener(movie){
     }
 
     function open(e){
-        if(e.type == 'onenter'){
+        if(e.type == 'onenter' || e.type == 'onviewed'){
             let open_movie = e.params.movie || {}
 
             if(open_movie.id == movie.id) _self.listener.send('open', e)
