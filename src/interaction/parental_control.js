@@ -454,7 +454,9 @@ function pinFree(title, call){
         value: '',
         layout: 'nums',
         keyboard: 'lampa',
-        password: true
+        password: true,
+        confirmOnly: true,
+        onCancel: ()=>call('')
     },call)
 }
 

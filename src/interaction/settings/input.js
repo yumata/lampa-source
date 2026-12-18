@@ -12,8 +12,10 @@ let html,keyboard,input,opened_from,input_value = ''
 
 /**
  * Заустить редактор
- * @param {{title:string, value:string, free:boolean, nosave:boolean}} params 
- * @param {function} call 
+ * @param {{title:string, value:string, free:boolean, nosave:boolean}} params
+ * @param {boolean} [params.confirmOnly=false] - передавать значение только при подтверждении
+ * @param {function} [params.onCancel] - вызывается при отмене ввода в режиме confirmOnly
+ * @param {function} call - получает значение при подтверждении или при закрытии без confirmOnly
  */
 function edit(params, call){
     opened_from = Controller.enabled().name
@@ -133,9 +135,16 @@ function edit(params, call){
     })
 
     keyboard.listener.follow('back',()=>{
-        back()
+        if(params.confirmOnly === true){
+            back(opened_from == 'select' ? 'settings_component' : opened_from)
 
-        call(input_value)
+            if(params.onCancel) params.onCancel()
+        }
+        else{
+            back()
+
+            call(input_value)
+        }
     })
 
     keyboard.create()
@@ -152,13 +161,13 @@ function edit(params, call){
 /**
  * Назад
  */
-function back(){
+function back(fallback = 'settings_component'){
     destroy()
 
     // Ввод из открытого окна (например, модалки плагина) возвращает фокус в окно, а не в настройки
     let top = Controller.windowTop()
 
-    Controller.toggle(top && top.name == opened_from ? top.name : 'settings_component')
+    Controller.toggle(top && top.name == opened_from ? top.name : fallback)
 }
 
 /**

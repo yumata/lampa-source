@@ -341,6 +341,7 @@ function bind(elems, elems_html){
                 elem: elem,
                 name: name,
                 nomic: true,
+                confirmOnly: true,
                 value: elem.data('string') ? Storage.value(name, defaults[name]) : Storage.get(name,defaults[name]) + ''
             },(new_value)=>{
                 Storage.set(name,new_value)
@@ -362,6 +363,7 @@ function bind(elems, elems_html){
         if(type == 'add'){
             Input.edit({
                 value: '',
+                confirmOnly: true
             },(new_value)=>{
                 if(new_value && Storage.add(name, new_value)){
                     displayAddItem(elem, new_value)

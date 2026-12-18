@@ -62,7 +62,8 @@ class Add{
             value: '',
             free: true,
             nosave: true,
-            nomic: true
+            nomic: true,
+            confirmOnly: true
         },(new_value)=>{
             this.onAdd(new_value)
         })

@@ -49,7 +49,8 @@ class Playlist{
                 title: Lampa.Lang.translate('iptv_playlist_add_set_url'),
                 free: true,
                 nosave: true,
-                value: ''
+                value: '',
+                confirmOnly: true
             },(value)=>{
                 if(value){
                     let data = {

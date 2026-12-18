@@ -233,7 +233,7 @@ function Keyboard(params = {}){
                 })
 
                 buttons.find('.simple-keyboard-buttons__cancel').on('click',()=>{
-                    this.value('')
+                    if(params.confirmOnly !== true) this.value('')
 
                     Controller.back()
                 })

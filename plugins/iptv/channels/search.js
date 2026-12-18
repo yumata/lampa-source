@@ -7,7 +7,8 @@ class Search{
         Lampa.Input.edit({
             value: last_query,
             free: true,
-            nosave: true
+            nosave: true,
+            confirmOnly: true
         },(new_value)=>{
             last_query = new_value
 

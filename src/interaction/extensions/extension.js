@@ -113,7 +113,9 @@ class Extension extends Item {
                         value: this.data[a.change] || '',
                         free: true,
                         nosave: true,
-                        nomic: true
+                        nomic: true,
+                        confirmOnly: true,
+                        onCancel: back
                     },(new_value)=>{
                         if(new_value){
                             this.data[a.change] = new_value
