@@ -63,6 +63,7 @@ if (!window.my_plugin_ready) startMyPlugin()
 | `Lampa.Activity` | Навигация — push/pop экранов |
 | `Lampa.Component` | Регистрация компонентов по имени |
 | `Lampa.Reguest` | Обёртка над HTTP (использовать через `new`) |
+| `Lampa.Account.pluginToken` | [Пропуск CUB](04-storage-network.md#пропуск-cub-для-своего-сервера) для сервера плагина |
 | `Lampa.Select` | UI выпадающего списка (bottom-sheet) |
 | `Lampa.Modal` | UI модального окна |
 | `Lampa.Noty` | Всплывающее уведомление |

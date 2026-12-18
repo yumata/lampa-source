@@ -176,4 +176,43 @@ network.latest()    // returns the jQuery XHR object of the last request
 
 ---
 
+## CUB Pass for Your Own Server
+
+`Lampa.Account.pluginToken(aud, refresh?)` returns a Promise with a short-lived pass (JWT). Your plugin's server uses it to check that a request comes from a user signed in to CUB and to rate-limit each user. The pass contains no email, name or account token.
+
+```js
+let network = new Lampa.Reguest()
+
+function request(path, success, error, again) {
+    // not available in older Lampa versions
+    if (!Lampa.Account.pluginToken) return error()
+
+    Lampa.Account.pluginToken('api.example.com', again).then((token) => {
+        network.silent('https://api.example.com' + path, success, (e) => {
+            // the server rejected the pass — retry once with a new one
+            if (e.status == 401 && !again) request(path, success, error, true)
+            else error(e)
+        }, false, {
+            headers: { Authorization: 'Bearer ' + token }
+        })
+    }, error)
+}
+```
+
+| Parameter | Description |
+|---|---|
+| `aud` | Your server's domain without protocol, port or path. The pass is valid only for it |
+| `refresh` | `true` — get a new pass even if the current one is still valid |
+
+- Call the method before every request: Lampa keeps the pass in memory and renews it for you.
+- On failure you get an object with `decode_code`: `403` or `700` — not signed in to CUB, `400` — invalid domain, `429` — too many requests.
+- Do not block the screen while waiting: if CUB is unreachable, Lampa tries its mirrors first, so the error may take a while.
+- Your server must allow the `Authorization` header in CORS.
+
+> ❌ Never send `Lampa.Account.Permit.token` to your server — it gives full access to the user's account.
+
+See the [CUB documentation](https://cub.red/developer#guides/plugin_token) (in Russian) for server-side verification with a ready-made example.
+
+---
+
 [← Events](03-events.md) · [Index](README.md) · **Next: [Templates & Localization →](05-templates-lang.md)**

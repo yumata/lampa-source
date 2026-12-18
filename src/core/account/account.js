@@ -14,6 +14,7 @@ import Panel from './panel'
 import Device from './device'
 import Api from './api'
 import Modal from './modal'
+import PluginToken from './plugin_token'
 import Timer from '../timer'
 
 let network = new Reguest()
@@ -123,6 +124,8 @@ let Account = {
 
     listener: Listener,
     network,
+
+    pluginToken: PluginToken.get,
 
     init,
     task,

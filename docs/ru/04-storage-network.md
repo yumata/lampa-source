@@ -167,4 +167,43 @@ network.latest()    // вернуть объект jQuery XHR последнег
 
 ---
 
+## Пропуск CUB для своего сервера
+
+`Lampa.Account.pluginToken(aud, refresh?)` возвращает Promise с короткоживущим пропуском (JWT). По нему сервер плагина проверяет, что запрос пришёл от пользователя, вошедшего в CUB, и ограничивает частоту для каждого. Почты, имени и токена аккаунта в пропуске нет.
+
+```js
+let network = new Lampa.Reguest()
+
+function request(path, success, error, again) {
+    // в старых версиях Lampa метода нет
+    if (!Lampa.Account.pluginToken) return error()
+
+    Lampa.Account.pluginToken('api.example.com', again).then((token) => {
+        network.silent('https://api.example.com' + path, success, (e) => {
+            // сервер не принял пропуск — один раз пробуем с новым
+            if (e.status == 401 && !again) request(path, success, error, true)
+            else error(e)
+        }, false, {
+            headers: { Authorization: 'Bearer ' + token }
+        })
+    }, error)
+}
+```
+
+| Параметр | Описание |
+|---|---|
+| `aud` | Домен вашего сервера без протокола, порта и пути. Пропуск действует только для него |
+| `refresh` | `true` — взять новый пропуск, даже если прежний ещё действует |
+
+- Вызывайте метод перед каждым запросом: Lampa хранит пропуск в памяти и сама его обновляет.
+- При ошибке приходит объект с `decode_code`: `403` или `700` — нет входа в CUB, `400` — неверный домен, `429` — слишком часто.
+- Не блокируйте экран в ожидании: если CUB недоступен, Lampa перебирает зеркала, и ошибка приходит не сразу.
+- Сервер должен разрешить заголовок `Authorization` в CORS.
+
+> ❌ Никогда не отправляйте на свой сервер `Lampa.Account.Permit.token` — это полный доступ к аккаунту пользователя.
+
+Как проверить пропуск на сервере, с готовым примером — в [документации CUB](https://cub.red/developer#guides/plugin_token).
+
+---
+
 [← Система событий](03-events.md) · [Содержание](README.md) · **Далее: [Шаблоны и локализация →](05-templates-lang.md)**

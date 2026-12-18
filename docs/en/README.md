@@ -63,6 +63,7 @@ if (!window.my_plugin_ready) startMyPlugin()
 | `Lampa.Activity` | Push / pop navigation screens |
 | `Lampa.Component` | Register page components by name |
 | `Lampa.Reguest` | HTTP request wrapper (use `new`) |
+| `Lampa.Account.pluginToken` | [CUB pass](04-storage-network.md#cub-pass-for-your-own-server) for your plugin's server |
 | `Lampa.Select` | Bottom-sheet picker UI |
 | `Lampa.Modal` | Modal overlay UI |
 | `Lampa.Noty` | Toast notification |
