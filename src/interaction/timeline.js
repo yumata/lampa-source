@@ -157,6 +157,9 @@ function update(params){
     // Пишем в params, а не только в road, потому что ниже в сокет уходит именно params.
     if(!params.received) params.updated = Date.now()
 
+	// Episodes saved within a one-minute window are stamped in the order of season/episode
+	if(!params.received && params.card && typeof params.episode !== 'undefined') params.updated = Math.floor(params.updated / 60000) * 60000 + (params.season || 0) * 1000 + params.episode
+
     let road = viewed[params.hash]
 
     // прогресс до обновления — чтобы поймать переход через 90%; в старом формате запись — просто процент
