@@ -833,6 +833,7 @@ select('prowlarr_url_two','','');
 select('prowlarr_key_two','','');
 select('torrserver_url','','')
 select('torrserver_url_two','','')
+select('torrent_server_other','','')
 select('torrserver_login','','')
 select('torrserver_password','','')
 select('parser_website_url','','')
