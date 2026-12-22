@@ -1,94 +1,144 @@
 import Subscribe from '../../utils/subscribe'
-import Scroll from '../../interaction/scroll'
 import Controller from '../../core/controller'
 import Storage from '../../core/storage/storage'
 import Arrays from '../../utils/arrays'
 import Lang from '../../core/lang'
+import Select from '../select'
+import Display from '../keyboard/display'
+import {nearest} from '../keyboard/navigation'
 
-function History(){
-    let scroll,
+// Сколько последних запросов помещается в строку и сколько показывать в списке
+let IN_LINE = 2
+let IN_LIST = 50
+
+/**
+ * История поиска в строке ввода: пара последних запросов и кнопка полного списка
+ * @param {object} [params]
+ * @param {jQuery} [params.append] - блок, кнопки которого участвуют в навигации по строке
+ */
+function History(params = {}){
+    let html = $('<div class="search-history"></div>'),
         last,
         keys = []
 
     this.listener = Subscribe()
 
     this.create = function(){
-        scroll = new Scroll({
-            over: true,
-            mask:false,
-            horizontal: true
-        })
-
-        scroll.onWheel = (step)=>{
-            this.toggle()
-
-            Controller.enabled().controller[step > 0 ? 'right' : 'left']()
-        }
-
-        scroll.onScroll = (step)=>{}
-
         keys = Storage.get('search_history','[]')
 
-        keys.map(v=>v).reverse().slice(0,15).forEach(key => {
-            this.append(key)
-        })
-
-        if(!keys.length) scroll.append($('<div class="selector search-history-empty">'+Lang.translate('search_empty')+'</div>'))
+        this.draw()
     }
 
-    this.append = function(value){
-        let key = $('<div class="search-history-key selector"><div><span>'+value+'</span></div></div>')
+    this.recent = function(count){
+        return keys.slice(-count).reverse()
+    }
 
-        key.on('hover:enter',()=>{
-            this.listener.send('enter', {value: value})
-        }).on('hover:focus',(e)=>{
-            last = e.target
+    this.draw = function(){
+        last = false
 
-            scroll.update($(e.target), true)
-        }).on('hover:long',()=>{
-            let selc = scroll.render().find('.selector')
+        html.empty()
 
-            Arrays.remove(keys,value)
+        if(!keys.length) return
 
-            Storage.set('search_history',keys)
+        this.recent(IN_LINE).forEach(value=>{
+            let key = $('<div class="search-history-key selector"></div>').text(value)
 
-            Storage.remove('search_history',value)
+            key.on('hover:enter',()=>{
+                this.listener.send('enter', {value})
+            }).on('hover:long',()=>{
+                this.remove(value)
 
-            let index = selc.index(key)
+                this.draw()
 
-            if(index > 0) last = selc.eq(index - 1)[0]
-            else if(selc[index + 1]) last = selc.eq(index + 1)[0]
+                this.back()
+            })
 
-            key.remove()
-
-            if(selc.length - 1 <= 0) last = false
-
-            Controller.collectionFocus(last, scroll.render())
+            html.append(key)
         })
 
-        scroll.append(key)
+        html.append($('<div class="search-history-list selector">' + Display.icons.list + '</div>').on('hover:enter', this.list.bind(this)))
+
+        html.find('.selector').on('hover:focus',(e)=>{
+            last = e.target
+        })
+    }
+
+    /**
+     * Полный список. Долгое нажатие удаляет запрос
+     */
+    this.list = function(){
+        let changed = false
+
+        Select.show({
+            title: Lang.translate('search_recent'),
+            items: this.recent(IN_LIST).map(value=>{
+                return {
+                    title: value.replace(/&/g,'&amp;').replace(/</g,'&lt;'),
+                    value
+                }
+            }),
+            onSelect: (item)=>{
+                if(changed) this.draw()
+
+                this.back()
+
+                this.listener.send('enter', {value: item.value})
+            },
+            onLong: (item, elem)=>{
+                changed = true
+
+                this.remove(item.value)
+
+                $(elem).css({opacity: 0.4})
+            },
+            onBack: ()=>{
+                if(changed) this.draw()
+
+                this.back()
+            }
+        })
+    }
+
+    /**
+     * Вернуть фокус в строку, а если в ней ничего не осталось — отдать дальше
+     */
+    this.back = function(){
+        if(this.available()) this.toggle()
+        else this.listener.send('down')
+    }
+
+    this.remove = function(value){
+        Arrays.remove(keys, value)
+
+        Storage.set('search_history',keys)
+
+        Storage.remove('search_history',value)
     }
 
     this.add = function(value){
-        let inx = keys.indexOf(value)
+        Arrays.remove(keys, value)
 
-        if(inx == -1){
-            keys.push(value)
-        }
-        else{
-            Arrays.remove(keys, value)
-
-            keys.push(value)
-        }
+        keys.push(value)
 
         Storage.set('search_history',keys)
     }
 
-    this.toggle = function(){
+    /**
+     * @param {number} [x] - встать на кнопку, ближайшую по горизонтали к этой точке
+     */
+    this.toggle = function(x){
         Controller.add('search_history',{
             toggle: ()=>{
-                Controller.collectionSet(scroll.render())
-                Controller.collectionFocus(last, scroll.render())
+                // Запросы на узком экране скрыты, поэтому берём только видимое
+                let buttons = html.find('.selector').add(params.append ? params.append.find('.selector') : []).toArray().filter(elem=>elem.offsetParent !== null)
+
+                if(typeof x == 'number') last = buttons[nearest(buttons.map(elem=>elem.getBoundingClientRect()), x)]
+                else if(!last) last = html.find('.selector').toArray().filter(elem=>elem.offsetParent !== null)[0] || buttons[0]
+
+                x = false
+
+                Controller.collectionSet(html, params.append || false, true)
+                Controller.collectionFocus(last, html)
             },
             update: ()=>{},
             up: ()=>{
@@ -100,31 +150,44 @@ function History(){
             right: ()=>{
                 Navigator.move('right')
             },
+            left: ()=>{
+                if(Navigator.canmove('left')) Navigator.move('left')
+                else this.listener.send('left')
+            },
             back: ()=>{
                 this.listener.send('back')
-            },
-            left: ()=>{
-                Navigator.move('left')
             }
         })
 
         Controller.toggle('search_history')
     }
 
+    /**
+     * Есть ли сохранённые запросы
+     * @return {boolean}
+     */
     this.any = function(){
-        return keys.length
+        return keys.length > 0
+    }
+
+    /**
+     * Есть ли в строке хоть одна кнопка
+     * @return {boolean}
+     */
+    this.available = function(){
+        return this.any() || Boolean(params.append && params.append.find('.selector').length)
     }
 
     this.render = function(){
-        return scroll.render()
+        return html
     }
 
     this.destroy = function(){
-        scroll.destroy()
+        html.remove()
 
         this.listener.destroy()
 
-        keys = null
+        keys = []
         last = null
     }
 }

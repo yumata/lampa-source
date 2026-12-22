@@ -3,7 +3,6 @@ import History from './history'
 import Template from '../template'
 import Controller from '../../core/controller'
 import Keyboard from '../keyboard/keyboard'
-import Storage from '../../core/storage/storage'
 import Lang from '../../core/lang'
 import Scroll from '../scroll'
 import Arrays from '../../utils/arrays'
@@ -11,6 +10,7 @@ import Layer from '../../core/layer'
 import HeadBackward from '../head/backward'
 import Head from '../head/head'
 import Subscribe from '../../utils/subscribe'
+import Bar from '../keyboard/bar'
 
 
 
@@ -59,7 +59,7 @@ function toggle(){
 }
 
 function scrollTo(element){
-    scroll.update(element ? element : search.find('.search__input'),true)
+    scroll.update(element ? element : search.find('.search__bar'),true)
 }
 
 function create(){
@@ -81,9 +81,10 @@ function create(){
         Layer.visible(scroll.render(true))
     }
 
-    if(Storage.field('keyboard_type') !== 'lampa') search.find('.search__input').hide()
-
     createKeyboard()
+
+    Bar.create(search, keyboard)
+
     createHistory()
     createSources()
 
@@ -100,7 +101,8 @@ function createSources(){
     sources.listener.follow('back',destroy)
 
     sources.listener.follow('up',()=>{
-        if(history.any()) history.toggle()
+        // Системное поле ввода сразу открывает клавиатуру телевизора, поэтому сначала — запросы
+        if(keyboard.system() && history.any()) history.toggle()
         else keyboard.toggle()
 
         scrollTo()
@@ -121,15 +123,20 @@ function createSources(){
 }
 
 function createHistory(){
-    history = new History()
+    history = new History({
+        // Кнопка голоса в той же строке, стрелками на неё переходят вместе с запросами
+        append: search.find('.search__voice')
+    })
+
     history.create()
 
     history.listener.follow('down',()=>{
-        sources.toggle(true)
+        if(keyboard.system()) sources.toggle(true)
+        else keyboard.toggle()
     })
 
-    history.listener.follow('up',()=>{
-        keyboard.toggle()
+    history.listener.follow('left',()=>{
+        if(keyboard.system()) keyboard.toggle()
     })
 
     history.listener.follow('enter',(event)=>{
@@ -153,21 +160,25 @@ function createKeyboard(){
     keyboard.listener.follow('change',(event)=>{
         input = event.value
 
-        if(input){
-            search.find('.search__input').toggleClass('filled', true).html(input.replace(/\s/g,'&nbsp;'))
+        Bar.text(search, input)
 
-            sources.search(input)
-        }
-        else{
-            search.find('.search__input').toggleClass('filled', false).text(Lang.translate('search_input') + '...')
-
-            sources.search('')
-        }
+        sources.search(input)
     })
 
     keyboard.listener.follow('down',()=>{
-        if(history.any()) history.toggle()
-        else sources.toggle()
+        sources.toggle(true)
+    })
+
+    keyboard.listener.follow('up',()=>{
+        if(keyboard.system() || !history.available()) return
+
+        let rect = Navigator.getFocusedElement().getBoundingClientRect()
+
+        history.toggle(rect.left + rect.width / 2)
+    })
+
+    keyboard.listener.follow('right',()=>{
+        if(keyboard.system() && history.any()) history.toggle()
     })
 
     keyboard.listener.follow('hover',()=>{

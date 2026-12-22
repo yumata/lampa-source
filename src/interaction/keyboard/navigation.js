@@ -65,4 +65,6 @@ function Navigation(){
     }
 }
 
+export {nearest}
+
 export default Navigation

@@ -6,9 +6,9 @@ import Storage from '../../core/storage/storage'
 import Arrays from '../../utils/arrays'
 import Noty from '../noty'
 import Lang from '../../core/lang'
-import Utils from '../../utils/utils'
+import Bar from '../keyboard/bar'
 
-let html,keyboard,input,opened_from,input_value = ''
+let html,keyboard,opened_from,input_value = ''
 
 /**
  * Заустить редактор
@@ -21,10 +21,6 @@ function edit(params, call){
     opened_from = Controller.enabled().name
 
     html = Template.get('settings_input')
-
-    input = html.find('.settings-input__input')
-
-    if((params.keyboard || Storage.field('keyboard_type')) !== 'lampa') input.hide()
 
     $('body').addClass('keyboard-input--visible').append(html)
 
@@ -39,9 +35,7 @@ function edit(params, call){
     keyboard.listener.follow('change',(event)=>{
         input_value = event.value.trim()
 
-        input.toggleClass('filled', Boolean(event.value))
-
-        input.html(pass(Utils.inputDisplay(event.value)))
+        Bar.text(html, pass(event.value))
     })
 
     keyboard.listener.follow('enter',(event)=>{
@@ -134,6 +128,8 @@ function edit(params, call){
         })
     })
 
+    keyboard.listener.follow('up',()=>Bar.toggle(html, keyboard))
+
     keyboard.listener.follow('back',()=>{
         if(params.confirmOnly === true){
             back(opened_from == 'select' ? 'settings_component' : opened_from)
@@ -148,6 +144,9 @@ function edit(params, call){
     })
 
     keyboard.create()
+
+    // Пароль и PIN голосом не вводят, а лупа здесь не к месту — это не поиск
+    Bar.create(html, keyboard, {voice: !params.password, find: false})
 
     keyboard.value(params.value)
 
@@ -182,7 +181,6 @@ function destroy(){
 
     html = null
     keyboard = null
-    input = null
 }
 
 export default {

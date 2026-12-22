@@ -132,7 +132,7 @@ export default {
                     let helper = $('<div class="discuss-rules-helper hide"></div>')
 
                     if(keypad.find('.simple-keyboard-input').length){
-                        keypad.after(helper)
+                        keypad.closest('.search__bar').after(helper)
 
                         keyboard.listener.follow('change',(event)=>{
                             let code = filter(event.value.trim())

@@ -1,113 +1,122 @@
+// Зазор между клавишами. Клавиша шириной в N колонок получает долю N и основу в N-1 зазоров:
+// так колонки совпадают во всех рядах при любом числе клавиш, без CSS Grid, которого нет на старых телевизорах
+$key_gap: 0.4em;
+$key_focus: #ffb666;
+
 .simple-keyboard{
     background: transparent;
     padding: 0;
     font-family: inherit;
-    color: #9e9e9e;
+    color: #fff;
+    overflow: visible;
 
-    .hg-row {
+    .hg-row{
         display: flex;
+
+        &:not(:last-child){
+            margin-bottom: $key_gap;
+        }
     }
 
-    .hg-row .hg-button-container {
-        display: flex;
-    }
-    .hg-layout-numeric .hg-button {
-        align-items: center;
-        display: flex;
-        justify-content: center
-    }
-
-    .hg-button{
+    .hg-row .hg-button{
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-grow: 1;
-        box-shadow: none;
+        flex: 1 1 0%;
+        min-width: 0;
+        max-width: none !important; // стиль библиотеки ограничивает клавишу «@» 60 пикселями
+        height: 3.4em;
+        margin: 0;
+        padding: 0;
         border: 0;
-        font-size: 2em;
-        height: auto;
-        width: auto;
+        border-radius: 0.4em;
+        box-shadow: none;
+        font-size: 1em;
         line-height: 1.2;
-        background: rgba(221,221,221,0.06);
+        background: rgba(255,255,255,0.1);
         color: #fff;
 
+        &:not(:last-child){
+            margin-right: $key_gap;
+        }
+
+        > span{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            max-width: 100%;
+            font-size: 1.5em;
+            white-space: nowrap;
+        }
+
+        &.hg-functionBtn{
+            background: rgba(255,255,255,0.2);
+
+            > span{
+                font-size: 1.3em;
+            }
+        }
+
+        b{
+            font-weight: inherit;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        svg{
+            width: 1.2em;
+            height: 1.2em;
+            flex-shrink: 0;
+
+            + b{
+                margin-left: 0.5em;
+            }
+        }
+
         &.hg-activeButton,
-        &.focus,
         &:hover{
-            background: rgba(221,221,221,0.3);
-            color: #fff;
+            background: rgba(255,255,255,0.3);
+        }
+
+        &.focus{
+            background: #fff;
+            color: #1c2327;
         }
 
         @media screen and (max-width: $media_sm) {
-            font-size: 1.5em;
-            padding: 5px 0;
+            height: 2.8em;
+
+            > span{
+                font-size: 1.3em;
+            }
+
+            &.hg-functionBtn > span{
+                font-size: 1em;
+            }
         }
     }
 
-    .hg-button[data-skbtn="{BKSP}"]:after,
-    .hg-button[data-skbtn="{ENTER}"]:after,
-    .hg-button[data-skbtn="{SHIFT}"]:after,
-    .hg-button[data-skbtn="{LANG}"]:after,
-    .hg-button[data-skbtn="{SPACE}"]:after{
-        content: '';
-        display: block;
-        background-size: contain;
-        background-repeat: no-repeat;
-        background-position: 50% 50%;
-        height: 1em;
-        width: 1em;
-    }
-
-    .hg-button[data-skbtn="{BKSP}"]:after{
-        background-image: url(../img/icons/keyboard/bksp.svg);
-    }
-    .hg-button[data-skbtn="{SIM}"]:after{
-        background-image: url(../img/icons/keyboard/sym.svg);
-        width: 1.2em;
-    }
-    .hg-button[data-skbtn="{ENTER}"]:after{
-        background-image: url(../img/icons/keyboard/enter.svg);
-    }
-    .hg-button[data-skbtn="{SHIFT}"]:after{
-        background-image: url(../img/icons/keyboard/up.svg);
-        background-size: 80%;
-    }
-    .hg-button[data-skbtn="{SPACE}"]:after{
-        background-image: url(../img/icons/keyboard/space.svg);
-        width: 1.4em;
-        margin-top: 0.4em;
-        height: 0.6em;
-    }
-    .hg-button[data-skbtn="{LANG}"]:after{
-        background-image: url(../img/icons/keyboard/lang.svg);
-        width: 0.9em;
-    }
-
-    .hg-button[data-skbtn="{BKSP}"] span,
-    .hg-button[data-skbtn="{ENTER}"] span,
-    .hg-button[data-skbtn="{SHIFT}"] span,
-    .hg-button[data-skbtn="{LANG}"] span,
-    .hg-button[data-skbtn="{SPACE}"] span{
-        width: 0;
-        height: 0;
-        display: block;
-    }
-
-    &[shifted="true"] .hg-button[data-skbtn="{SHIFT}"]{
-        transform: scaleY(-1);
-    }
-
-    .hg-button[data-skbtn="{MIC}"]{
-        color: #fff;
-
-        svg{
-            width: 0.9em;
-            height: 1em;
+    @for $span from 2 through 17{
+        .hg-row .hg-span-#{$span}{
+            flex: $span 1 ($key_gap * ($span - 1));
         }
     }
 
-    .hg-button svg{
-        flex-shrink: 0;
+    // В уточнении регистр не важен, Shift там нет — буквы показаны заглавными, как на обычной клавиатуре
+    &.hg-style-clarify .hg-standardBtn{
+        text-transform: uppercase;
+    }
+
+    &[shifted="true"] .hg-button-SHIFT svg{
+        fill: currentColor;
+    }
+
+    &[record="true"] .hg-row .hg-button-MIC{
+        color: #ff4545;
+    }
+
+    &[nomic="true"] .hg-button-MIC{
+        opacity: 0.3;
     }
 
     &-input{
@@ -132,7 +141,6 @@
     &-buttons{
         display: flex;
         align-items: center;
-        padding-top: 1.5em;
         font-size: 1.1em;
 
         > div + div{
@@ -167,11 +175,11 @@
     &-mic{
         width: 2.8em;
         height: 2.8em;
-        margin-right: 1em;
+        margin-right: 0.8em;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 100%;
+        border-radius: 0.4em;
         flex-shrink: 0;
 
         > svg{
@@ -180,8 +188,8 @@
         }
 
         &.focus{
-            background: #ffffff;
-            color: #0e0e0e;
+            background: #fff;
+            color: #1c2327;
         }
 
         &.record{
@@ -195,12 +203,6 @@
         align-items: center;
         color: #fff;
         position: relative;
-
-        .simple-keyboard-buttons{
-            position: absolute;
-            top: 100%;
-            left: 3.4em;
-        }
     }
 
     &--with-textarea{
@@ -211,9 +213,7 @@
             resize: none;
             overflow-y: hidden;
             line-height: 1.4;
-            border: 1px solid rgba(221, 221, 221, 0.21);
-            border-radius: 0.3em;
-            padding: 0.2em 0.4em;
+            padding: 0.4em 0;
         }
     }
 }

@@ -14,28 +14,28 @@
     align-items: center;
     justify-content: center;
 
-    .search__input{
-        padding-left: 0;
-        width: 50%;
-
-        &.filled::after{
-            content: "";
-            display: inline-block;
-            border-right: 0.15em solid #fff;
-            height: 1em;
-            margin: -1em 0;
-            margin-left: 0.1em;
-
-            animation: animation-search-input-line 0.8s infinite
-        }
+    &__bar{
+        width: 60%;
+        margin: 0 0 1em;
+        flex-shrink: 0;
 
         @media screen and (max-width: $media_md) {
             width: 100%;
         }
     }
 
-    &__keypad{
-        width: 50%;
+    > .simple-keyboard-buttons{
+        width: 60%;
+
+        @media screen and (max-width: $media_md) {
+            width: 100%;
+        }
+    }
+
+    > .search-box__keypad{
+        width: 60%;
+        padding: 0;
+        margin: 0;
 
         @media screen and (max-width: $media_md) {
             width: 100%;
@@ -44,11 +44,5 @@
 
     &--focus{
         justify-content: flex-start;
-    }
-}
-
-body.system--keyboard .search-box{
-    .simple-keyboard-input{
-        border-bottom: 2px solid rgb(255,255,255,0.15);
     }
 }

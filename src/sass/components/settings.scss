@@ -199,29 +199,21 @@
             }
         }
 
-        &__input{
-            font-size: 2.1em;
-            margin-bottom: 1em;
-            min-height: 2.3em;
-            border-bottom: 2px solid rgba(221, 221, 221, 0.06);
-            padding: 0.6em 0;
+        // выше специфичность, чем у .search__bar и .search__keypad: их отступы — для экрана поиска
+        .settings-input__bar{
+            margin: 0 0 1em;
+            flex-shrink: 0;
+        }
 
-            &.filled::after{
-                content: "";
-                display: inline-block;
-                border-right: 0.15em solid #fff;
-                height: 1em;
-                margin: -1em 0;
-                margin-left: 0.1em;
-    
-                animation: animation-search-input-line 0.8s infinite
-            }
+        .settings-input__keypad{
+            padding: 0;
+            margin: 0;
         }
 
         &__links{
             margin-top: 1em;
             background: rgba(221, 221, 221, 0.06);
-            border-radius: 10em;
+            border-radius: 0.3em;
             padding: 0.7em 1em;
             font-size: 1.2em;
             text-align: center;

@@ -7,6 +7,7 @@ import Storage from '../../core/storage/storage'
 import Keypad from '../../core/keypad'
 import Lang from '../../core/lang'
 import Layers from './layers'
+import Display from './display'
 import Navigation from './navigation'
 import Arrays from '../../utils/arrays'
 import Select from '../select'
@@ -191,30 +192,9 @@ function Keyboard(params = {}){
             let keyboard = $('.simple-keyboard')
 
             if(!is_electron && !Platform.is('orsay') && !Platform.is('apple_tv') && (window.SpeechRecognition || window.webkitSpeechRecognition) && !params.nomic && Platform.screen('tv')){
-                let mic = $(`<div class="selector simple-keyboard-mic">
-                    <svg viewBox="0 0 24 31" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="5" width="14" height="23" rx="7" fill="currentColor"/>
-                        <path d="M3.39272 18.4429C3.08504 17.6737 2.21209 17.2996 1.44291 17.6073C0.673739 17.915 0.299615 18.7879 0.607285 19.5571L3.39272 18.4429ZM23.3927 19.5571C23.7004 18.7879 23.3263 17.915 22.5571 17.6073C21.7879 17.2996 20.915 17.6737 20.6073 18.4429L23.3927 19.5571ZM0.607285 19.5571C2.85606 25.179 7.44515 27.5 12 27.5V24.5C8.55485 24.5 5.14394 22.821 3.39272 18.4429L0.607285 19.5571ZM12 27.5C16.5549 27.5 21.1439 25.179 23.3927 19.5571L20.6073 18.4429C18.8561 22.821 15.4451 24.5 12 24.5V27.5Z" fill="currentColor"/>
-                        <rect x="10" y="25" width="4" height="6" rx="2" fill="currentColor"/>
-                    </svg>
-                </div>`)
+                let mic = $('<div class="selector simple-keyboard-mic">' + Display.icons.mic + '</div>')
 
-                mic.on('hover:enter',()=>{
-                    if(Platform.is('android')){
-                        Android.voiceStart()
-
-                        window.voiceResult = this.value.bind(this)
-                    }
-                    else if(recognition){
-                        try{
-                            if(recognition.record) recognition.stop()
-                            else recognition.start()
-                        }
-                        catch(e){
-                            recognition.stop()
-                        }
-                    }
-                })
+                mic.on('hover:enter', this.voice.bind(this))
 
                 keyboard.addClass('simple-keyboard--with-mic').append(mic)
             }
@@ -242,7 +222,8 @@ function Keyboard(params = {}){
             }
         }
         else{
-            let layout = typeof params.layout == 'string' ? Layers.get(params.layout) : params.layout || Layers.get('default')
+            // Копия: слои ниже меняются и дополняются, а исходные раскладки общие для всех клавиатур
+            let layout = Arrays.clone(typeof params.layout == 'string' ? Layers.get(params.layout) : params.layout || Layers.get('default'))
             let press  = Date.now()
 
             if(is_electron){
@@ -251,24 +232,18 @@ function Keyboard(params = {}){
                 })
             }
 
+            let lang  = Storage.get('keyboard_default_lang', Storage.get('language','ru'))
+            let code  = lang == 'ru' ? 'default' : layout[lang] ? lang : layout.en ? 'en' : 'default'
+            let start = Layers.name(layout, code, Storage.get('keyboard_order', '') == 'abc')
+
             _keyboard = new _keyClass({
-                display: {
-                    '{BKSP}': '&nbsp;',
-                    '{ENTER}': '&nbsp;',
-                    '{SHIFT}': '&nbsp;',
-                    '{SPACE}': '&nbsp;',
-                    '{LANG}': '&nbsp;',
-                    '{ABC}': 'Aa',
-                    '{SIM}': '#+',
-                    '{SEARCH}': Lang.translate('search'),
-                    '{MIC}': `<svg viewBox="0 0 24 31" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="5" width="14" height="23" rx="7" fill="currentColor"/>
-                        <path d="M3.39272 18.4429C3.08504 17.6737 2.21209 17.2996 1.44291 17.6073C0.673739 17.915 0.299615 18.7879 0.607285 19.5571L3.39272 18.4429ZM23.3927 19.5571C23.7004 18.7879 23.3263 17.915 22.5571 17.6073C21.7879 17.2996 20.915 17.6737 20.6073 18.4429L23.3927 19.5571ZM0.607285 19.5571C2.85606 25.179 7.44515 27.5 12 27.5V24.5C8.55485 24.5 5.14394 22.821 3.39272 18.4429L0.607285 19.5571ZM12 27.5C16.5549 27.5 21.1439 25.179 23.3927 19.5571L20.6073 18.4429C18.8561 22.821 15.4451 24.5 12 24.5V27.5Z" fill="currentColor"/>
-                        <rect x="10" y="25" width="4" height="6" rx="2" fill="currentColor"/>
-                        </svg>`
-                },
+                display: this._display(layout, start),
 
                 layout: layout,
+
+                layoutName: start,
+
+                onRender: this._grid,
 
                 onChange: (value)=>{
                     this.listener.send('change', {value: value})
@@ -278,29 +253,12 @@ function Keyboard(params = {}){
 
                     press = Date.now()
 
-                    if (button === "{SHIFT}" || button === "{SIM}" || button === "{ABC}") this._handle(button)
-                    else if(button === '{MIC}'){
-                        if(is_electron) return
-
-                        if(Platform.is('android')){
-                            Android.voiceStart()
-
-                            window.voiceResult = this.value.bind(this)
-                        }
-                        else if(recognition){
-                            try{
-                                if(recognition.record) recognition.stop()
-                                else recognition.start()
-                            }
-                            catch(e){
-                                recognition.stop()
-                            }
-                        }
-                    }
+                    if (button === "{SHIFT}" || button === "{SIM}" || button === "{ABC}" || button === "{ORDER}") this._handle(button)
+                    else if(button === '{MIC}') this.voice()
                     else if(button === '{LANG}'){
                         let codes = Lang.codes()
                         let items = []
-                        let select_code = _keyboard.options.layoutName.split('-')[0]
+                        let select_code = Layers.parse(_keyboard.options.layoutName).code
 
                         items.push({
                             title: codes.ru,
@@ -327,22 +285,15 @@ function Keyboard(params = {}){
 
                                     Storage.set('keyboard_default_lang', item.value)
 
-                                    let shifted    = _keyboard.options.layoutName.split('-')[1] == 'shift'
-                                    let new_layout = item.value + (shifted ? '-shift' : '')
+                                    let shifted = Layers.parse(_keyboard.options.layoutName).shift
 
-                                    this.shifted(!shifted, new_layout, item.value)
+                                    this._show(Layers.name(layout, item.value, Storage.get('keyboard_order', '') == 'abc', shifted))
 
-                                    _keyboard.setOptions({
-                                        layoutName: new_layout
-                                    })
-                            
                                     last = false
 
                                     _keyboard.options.lastLayerSelect = _keyboard.options.layoutName
                             
                                     Controller.toggle('keybord')
-
-                                    $('.simple-keyboard').attr('shifted',Boolean(shifted))
 
                                     Controller.collectionFocus($('.simple-keyboard [data-skbtn="{LANG}"]')[0], $('.simple-keyboard'))
                                 },
@@ -365,17 +316,47 @@ function Keyboard(params = {}){
                     }
                 }
             })
-
-            let lang = Storage.get('keyboard_default_lang', Storage.get('language','ru')) 
-
-            _keyboard.setOptions({
-                layoutName: lang == 'ru' ? 'default' : Arrays.getKeys(layout).indexOf(lang) >= 0 ? lang : layout.en ? 'en' : 'default',
-            })
-
-            $('.simple-keyboard').addClass('hg-style-' + (params.layout || 'default'))
         }
 
         this.speechRecognition()
+    }
+
+    /**
+     * Системный ввод (обычное поле) вместо клавиш lampa
+     * @return {boolean}
+     */
+    this.system = function(){
+        return simple
+    }
+
+    /**
+     * Доступен ли голосовой ввод. Известно после create()
+     * @return {boolean}
+     */
+    this.hasVoice = function(){
+        return !is_electron && !params.nomic && Boolean(Platform.is('android') || recognition)
+    }
+
+    /**
+     * Начать голосовой ввод или остановить текущий
+     */
+    this.voice = function(){
+        if(!this.hasVoice()) return
+
+        if(Platform.is('android')){
+            Android.voiceStart()
+
+            window.voiceResult = this.value.bind(this)
+        }
+        else{
+            try{
+                if(recognition.record) recognition.stop()
+                else recognition.start()
+            }
+            catch(e){
+                recognition.stop()
+            }
+        }
     }
 
     this.speechRecognition = function(){
@@ -394,11 +375,13 @@ function Keyboard(params = {}){
             recognition.addEventListener("start", ()=>{
                 console.log('Speech', 'start')
 
-                $('.simple-keyboard [data-skbtn="{mic}"]').css('color','red')
+                $('.simple-keyboard').attr('record', true)
 
                 $('.simple-keyboard-mic').addClass('record')
 
                 recognition.record = true
+
+                this.listener.send('voice', {record: true})
 
                 Noty.show(Lang.translate('keyboard_listen'))
             })
@@ -406,11 +389,13 @@ function Keyboard(params = {}){
             recognition.addEventListener("end", ()=>{
                 console.log('Speech', 'end')
 
-                $('.simple-keyboard [data-skbtn="{mic}"]').css('color','white')
+                $('.simple-keyboard').attr('record', false)
 
                 $('.simple-keyboard-mic').removeClass('record')
 
                 recognition.record = false
+
+                this.listener.send('voice', {record: false})
             })
 
             recognition.addEventListener("result", (event)=>{
@@ -446,7 +431,8 @@ function Keyboard(params = {}){
             })
         }
         else{
-            $('.simple-keyboard [data-skbtn="{mic}"]').css('opacity','0.3')
+            // На Android голос идёт через приложение, браузерное распознавание не нужно
+            if(!Platform.is('android')) $('.simple-keyboard').attr('nomic', true)
         }
     }
 
@@ -484,51 +470,80 @@ function Keyboard(params = {}){
         })
 
         keys.addClass('binded')
-
-        $('.simple-keyboard').addClass('hg-style-' + (params.layout || 'default'))
     }
 
-    this.shifted = function(shifted, layout, code){
-        if(!(shifted && _keyboard.options.layout[layout])){
-            let shift_layer = Arrays.clone(_keyboard.options.layout[code])
+    /**
+     * Подписи клавиш для слоя: код языка и порядок букв зависят от него
+     * @param {object} layout - раскладка
+     * @param {string} layer - имя слоя
+     * @return {object}
+     */
+    this._display = function(layout, layer){
+        let code = Layers.parse(layer).code
 
-            shift_layer = shift_layer.map((button)=>button.toUpperCase())
-                    
-            _keyboard.options.layout[layout] = shift_layer
-        }
+        return Display.labels({
+            lang: (code == 'default' ? 'ru' : code).toUpperCase(),
+            order: Layers.orderTitle(layout, layer)
+        })
+    }
+
+    /**
+     * Разложить клавиши по сетке. Вызывается после каждой отрисовки слоя:
+     * SimpleKeyboard создаёт клавиши заново и сбрасывает классы контейнера
+     */
+    this._grid = function(){
+        let keyboard = $('.simple-keyboard')
+
+        keyboard.addClass('hg-style-' + (typeof params.layout == 'string' ? params.layout : 'default'))
+
+        Display.grid(keyboard)
+    }
+
+    /**
+     * Показать слой. Слой с заглавными буквами создаётся при первом обращении
+     * @param {string} layer - имя слоя
+     */
+    this._show = function(layer){
+        let layout = _keyboard.options.layout
+        let parsed = Layers.parse(layer)
+
+        if(parsed.shift && !layout[layer]) layout[layer] = Layers.upper(layout[Layers.name(layout, parsed.code, parsed.abc)])
+
+        $('.simple-keyboard').attr('shifted', parsed.shift)
+
+        _keyboard.setOptions({
+            layoutName: layer,
+            display: this._display(layout, layer)
+        })
     }
 
     this._handle = function(button){
-        let current_layout = _keyboard.options.layoutName,
-            layout = 'default',
+        let current = _keyboard.options.layoutName,
+            parsed  = Layers.parse(current),
+            layout  = _keyboard.options.layout,
+            layer   = 'default',
             focus
 
-        let shifted = current_layout.split('-')[1] == 'shift'
-        let code    = current_layout.split('-')[0]
-
-        $('.simple-keyboard').attr('shifted',Boolean(!shifted))
-
         if(button == '{SHIFT}'){
-            if(shifted) layout = code
-            else layout = code + '-shift'
+            layer = Layers.name(layout, parsed.code, parsed.abc, !parsed.shift)
+        }
+        else if(button == '{ORDER}'){
+            Storage.set('keyboard_order', parsed.abc ? '' : 'abc')
 
-            this.shifted(shifted, layout, code)
+            layer = Layers.name(layout, parsed.code, !parsed.abc, parsed.shift)
         }
         else if(button == '{SIM}'){
-            layout = 'sim'
-            focus  = '{ABC}'
+            layer = 'sim'
+            focus = '{ABC}'
 
-            _keyboard.options.lastLayerSelect = current_layout
+            _keyboard.options.lastLayerSelect = current
         }
         else if(button == '{ABC}'){
-            layout = _keyboard.options.lastLayerSelect || 'default'
-
+            layer = _keyboard.options.lastLayerSelect || 'default'
             focus = '{SIM}'
         }
 
-        _keyboard.setOptions({
-            layoutName: layout
-        })
+        this._show(layer)
 
         last = false
 

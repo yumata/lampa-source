@@ -29,47 +29,97 @@
         display: none !important;
     }
 
+    // Набранный текст с мигающим курсором
     &__input{
-        font-size: 2em;
-        margin-bottom: 0.7em;
-        padding-left: 0.7em;
+        position: relative;
+        flex: 1 1 0%;
+        min-width: 0;
+        padding-left: 0.15em;
+        font-size: 1.6em;
+        line-height: 1.4;
+        color: rgba(255,255,255,0.7);
+        overflow: hidden;
+        white-space: nowrap;
 
-        &.filled::after{
+        // в пустом поле курсор стоит перед подсказкой
+        &::after{
             content: "";
             display: inline-block;
-            border-right: 0.15em solid #fff;
-            height: 1em;
-            margin: -1em 0;
-            margin-left: 0.1em;
+            position: absolute;
+            left: 0;
+            top: 0.05em;
+            height: 1.3em;
+            border-right: 0.1em solid #ffb666;
+            animation: animation-search-input-line 0.8s infinite;
+        }
 
-            animation: animation-search-input-line 0.8s infinite
+        &.filled{
+            color: #fff;
+
+            &::after{
+                position: static;
+                height: 1.1em;
+                margin-left: 0.1em;
+                vertical-align: middle;
+                margin-top: -0.2em;
+            }
+        }
+    }
+
+    // Строка поиска: голос, текст, последние запросы, список истории
+    &__bar{
+        display: flex;
+        align-items: center;
+        min-height: 3.6em;
+        margin: 0 $offset 1em;
+        padding: 0 0.6em;
+        background: rgba(255,255,255,0.15);
+        border-radius: 0.6em;
+
+        // системный ввод стоит в строке вместо текста
+        .search__keypad{
+            flex: 1 1 0%;
+            min-width: 0;
+            padding: 0;
+            margin: 0;
+
+            .simple-keyboard:not(.simple-keyboard--with-mic){
+                padding-left: 0.4em;
+            }
+        }
+    }
+
+    &__mic{
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.8em;
+        height: 2.8em;
+        margin-right: 0.8em;
+        border-radius: 0.4em;
+        flex-shrink: 0;
+
+        > svg{
+            width: 1.7em;
+            height: 1.7em;
+        }
+
+        &.focus{
+            background: #fff;
+            color: #1c2327;
+        }
+
+        &.record{
+            background: #fff;
+            color: red;
         }
     }
 
     &__keypad{
         padding: 0 $offset;
-
-        .simple-keyboard{
-            margin-bottom: 5px;
-
-            @media screen and (min-width: $media_lg) {
-                .hg-button-MIC,
-                .hg-button-LANG,
-                .hg-button-SIM,
-                .hg-button-BKSP{
-                    flex-grow: 0;
-                    min-width: 2.1em;
-                }
-
-                .hg-button-SPACE{
-                    flex-grow: 0;
-                    min-width: 7em;
-                }
-            }
-        }
+        margin-bottom: 1.2em;
     }
 
-    &__history,
     &__sources{
         margin-bottom: 0.6em;
 
@@ -77,7 +127,6 @@
             display: flex;
         }
     }
-
 
     &__results{
         .broadcast__text{
@@ -94,57 +143,55 @@
     }
 }
 
-.search-history-key{
+.search-history{
     display: flex;
     align-items: center;
-    background-color: rgba(221, 221, 221, 0.06);
-    border-radius: 0.3em;
-    padding: 0 1em;
     flex-shrink: 0;
+    margin-left: 1em;
 
-    &:before{
-        content: '';
-        display: block;
-        width: 1.3em;
-        height: 1.3em;
-        margin-right: 0.7em;
-        background-image: url(../img/icons/menu/time.svg);
-        background-size: 100%;
-        background-position: center;
-        background-repeat: no-repeat;
-        flex-shrink: 0;
-    }
-
-    > div{
-        font-size: 1.6em;
-        padding: 0.5em;
-        padding-top: 0.2em;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        max-width: 100%;
-        line-height: 1.2;
-        transition: background-color 0.3s;
-        flex-shrink: 0;
-    }
-
-    &.focus{
-        background: rgba(221,221,221,0.3);
-    }
-
-    + div{
-        margin-left: 5px;
-    }
-
-    @media screen and (max-width: $media_sm) {
-        font-size: 0.8em;
+    > div + div{
+        margin-left: 0.6em;
     }
 }
 
-.search-history-empty{
-    font-size: 1.3em;
-    color: rgba(255,255,255,0.6);
-    line-height: 1.4;
+.search-history-key,
+.search-history-list{
+    height: 2.4em;
+    background: rgba(255,255,255,0.2);
+    border-radius: 0.4em;
+
+    &.focus{
+        background: #fff;
+        color: #1c2327;
+    }
+}
+
+.search-history-key{
+    font-size: 1.2em;
+    line-height: 2;
+    height: 2em;
+    padding: 0 0.7em;
+    max-width: 11em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    // на узком экране остаётся только кнопка списка
+    @media screen and (max-width: $media_md) {
+        display: none;
+    }
+}
+
+.search-history-list{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6em;
+
+    > svg{
+        width: 1.5em;
+        height: 1.5em;
+    }
 }
 
 .search-looking{
@@ -180,7 +227,7 @@
     &__count{
         background-color: rgba(0,0,0,0.6);
         margin-left: 0.5em;
-        border-radius: 5em;
+        border-radius: 0.3em;
         font-size: 0.8em;
         padding: 0.1em 0.2em 0.2em;
         min-width: 1.3em;
@@ -227,13 +274,27 @@ body.touch-device .search{
     }
 }
 
-body.true--mobile{
-    .search{
-        .simple-keyboard input{
-            background-color: rgba(221, 221, 221, 0.06);
-            border-radius: 0.5em;
-            padding-left: 1.3em;
-            height: 2.7em;
+// Мышь: вместо заголовка — только стрелка слева от строки, чтобы не отнимать место у карточек
+body.mouse--controll:not(.true--mobile) .search{
+    .head-backward{
+        position: absolute;
+        top: 0;
+        left: 0;
+        margin: 0;
+        padding: 0;
+        z-index: 1;
+
+        &__title{
+            display: none;
         }
+
+        &__button{
+            position: static;
+            padding: 0.95em 1.2em 0.95em 1.5em;
+        }
+    }
+
+    .search__bar{
+        margin-left: 4.6em;
     }
 }
