@@ -65,10 +65,9 @@ function open(callSelected){
         {
             name: Lang.translate('settings_reset'),
             select: ()=>{
-                localStorage.clear()
-
-                // Меню открывается до запуска приложения, база ещё не открыта
-                Cache.openDatabase().then(()=>Cache.clearTable('storage')).catch(()=>{}).then(()=>{
+                let ready = Cache.db ? Promise.resolve() : Cache.openDatabase()
+                ready.then(()=>Cache.clearTable('storage')).catch(()=>{}).then(()=>{
+                    localStorage.clear()
                     window.location.reload()
                 })
 

@@ -1,11 +1,9 @@
 import Manifest from './manifest'
-import Status from '../utils/status'
 import Storage from './storage/storage'
 import Markers from './markers'
 import Timer from './timer'
 
 let connected = true
-let protocols = ['https://', 'http://']
 
 function init(){
     Timer.add(1000 * 60 * 15, ()=>{
@@ -27,43 +25,20 @@ function redirect(to){
 }
 
 /**
- * Проверить живые зеркала по протоколу и вернуть массив живых зеркал
+ * Найти первое ответившее зеркало по протоколу
  * @param {string} protocol протокол для проверки
- * @param {function} callback функция обратного вызова с массивом живых зеркал
+ * @returns {Promise<string>} адрес зеркала или пустая строка
  */
-function find(protocol, callback){
-    let status = new Status(Manifest.cub_mirrors.length)
+function find(protocol){
+    return new Promise((resolve)=>{
+        let mirrors = Manifest.cub_mirrors
+        let pending = mirrors.length
 
-    status.onComplite = (data)=>{
-        let keys = Object.keys(data)
-
-        if(keys.length == 0) return callback([])
-
-        let answered = keys.filter((key)=> data[key] == true)
-
-        if(answered.length == 0){
-            console.error('Mirrors', protocol + ' all offline')
-
-            return callback([])
-        }
-
-        console.log('Mirrors', protocol + ' online', answered)
-
-        callback(answered)
-    }
-
-    Manifest.cub_mirrors.forEach((mirror)=>{
-        check(protocol + mirror, (answered)=>{
-            if(answered){
-                console.log('Mirrors', protocol + mirror, 'is online')
-
-                status.append(mirror, answered)
-            }
-            else{
-                console.warn('Mirrors', protocol + mirror, 'is offline')
-
-                status.error()
-            }
+        mirrors.forEach((mirror)=>{
+            check(protocol + mirror, (answered)=>{
+                if(answered) resolve(protocol + mirror)
+                else if(--pending == 0) resolve('')
+            })
         })
     })
 }
@@ -101,25 +76,7 @@ function check(url, call){
 function task(call){
     if(!window.lampa_settings.mirrors) return call && call()
 
-    let status = new Status(protocols.length)
-
     connected = true
-
-    status.onComplite = (data)=>{
-        let https = data['https://']
-        let http  = data['http://']
-        let all   = [].concat(https.map(a=>'https://' + a)).concat(http.map(a=>'http://' + a))
-
-        console.log('Mirrors', 'answered:', all)
-
-        if(!all.length) connected = false
-        else redirect(all[0])
-
-        if(!connected) Markers.error('mirrors')
-        else Markers.normal('mirrors')
-        
-        if(call) call()
-    }
 
     // Если кто-то изменил зеркало, то нужно проверить его живое ли оно
     if(Manifest.cub_alive.indexOf(Manifest.cub_domain) == -1) {
@@ -133,10 +90,23 @@ function task(call){
             if(call) call()
         }
         else{
-            protocols.forEach((protocol)=>{
-                find(protocol, (mirrors)=>{
-                    status.append(protocol, mirrors)
-                })
+            // Проверяем оба протокола сразу, но используем HTTP только при отказе всех HTTPS-зеркал.
+            let https = find('https://')
+            let http  = find('http://')
+
+            https.then(url=>url || http).then((url)=>{
+                if(url){
+                    redirect(url)
+
+                    Markers.normal('mirrors')
+                }
+                else{
+                    connected = false
+
+                    Markers.error('mirrors')
+                }
+
+                if(call) call()
             })
         }
     })

@@ -21,6 +21,9 @@ function start(){
     let task = new Task(queue_calls)
 
     task.onProgress = (call, next)=>{
+        // Ожидание выбора пользователя не ограничиваем таймаутом сетевых задач.
+        if(call instanceof Promise) return call.then(next, next)
+
         let called = false
 
         let launch = ()=>{
