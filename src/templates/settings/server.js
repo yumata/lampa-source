@@ -73,6 +73,12 @@ let html = `<div>
             </div>
         </div>
     </div>
+
+    <div class="settings-param selector" data-type="input" data-name="torrent_server_other" placeholder="#{settings_server_placeholder}">
+        <div class="settings-param__name">#{settings_server_other}</div>
+        <div class="settings-param__value"></div>
+        <div class="settings-param__descr">#{settings_server_other_descr}</div>
+    </div>
 </div>`
 
 export default html

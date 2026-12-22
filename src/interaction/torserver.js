@@ -34,6 +34,25 @@ function ip(){
 }
 
 /**
+ * Проверяет, что ссылка ведёт на торрент-сервер, указанный пользователем в настройках:
+ * TorrServer или другой торрент-сервер (torrent_server_other).
+ * Другому серверу запросы TorrServer не отправляются.
+ * @param {string} link - ссылка на поток
+ * @returns {boolean}
+ */
+function owns(link){
+    link = (link || '') + ''
+
+    if(ip() && link.indexOf(ip()) > -1) return true
+
+    let clean = (u)=>u.trim().replace(/^https?:\/\//i, '')
+    let other = clean((Storage.get('torrent_server_other') || '') + '').replace(/\/+$/, '').toLowerCase()
+
+    // сравниваем адрес целиком, чтобы он не нашёлся в параметрах чужой ссылки
+    return Boolean(other) && clean(link).toLowerCase().indexOf(other + '/') === 0
+}
+
+/**
  * Возвращает список торрентов
  * @param {function} success - функция при успешном получении списка
  * @param {function} fail - функция при ошибке получения списка
@@ -454,6 +473,7 @@ function error(){
 
 export default {
     ip,
+    owns,
     my,
     add,
     url,
