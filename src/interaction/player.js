@@ -509,6 +509,70 @@ function senplayerPlayUrl(data){
 }
 
 /**
+ * Native Player (tvOS) /play: url, filename, position, repeatable sub (up to 8, SRT, http/https),
+ * x-success / x-error callbacks compatible with Infuse handlers (lastPlayedUrl, position, progress).
+ * Playlists, /save and DASH (.mpd) are not supported.
+ */
+function nativePlayerResumeSeconds(data){
+    let tl = data && data.timeline
+
+    if(!tl) return 0
+
+    let time = Math.floor(Number(tl.time) || 0)
+
+    if(time > 1) return time
+
+    let duration = Number(tl.duration) || 0
+    let percent  = Number(tl.percent) || 0
+
+    if(duration > 0 && percent > 0){
+        let ratio = percent > 1 ? percent / 100 : percent
+
+        return Math.floor(duration * ratio)
+    }
+
+    return 0
+}
+
+function nativePlayerPlayUrl(data){
+    let query = 'url=' + encodeURIComponent(Torserver.toPlayUrl(data.url))
+    let position = nativePlayerResumeSeconds(data)
+
+    if(position > 0) query += '&position=' + position
+
+    let raw = Utils.clearHtmlTags(data.path || data.title || '').trim()
+    let filename = raw.split('/').pop()
+
+    if(filename) query += '&filename=' + encodeURIComponent(filename)
+
+    if(Array.isArray(data.subtitles)){
+        let seen = {}
+        let count = 0
+
+        for(let i = 0; i < data.subtitles.length && count < 8; i++){
+            let sub = data.subtitles[i] && data.subtitles[i].url
+
+            if(!sub) continue
+
+            sub = String(sub).replace('&preload', '&play').trim()
+
+            if(!/^https?:\/\//i.test(sub) || seen[sub]) continue
+
+            seen[sub] = true
+            count++
+            query += '&sub=' + encodeURIComponent(sub)
+        }
+    }
+
+    let apple_tv_client = Storage.field('apple_tv_client') ?? 'lampa'
+
+    query += '&x-success=' + encodeURIComponent(apple_tv_client + '://infuseDidFinish')
+    query += '&x-error=' + encodeURIComponent(apple_tv_client + '://infuseDidFail')
+
+    return 'nativeplayer://x-callback-url/play?' + query
+}
+
+/**
  * Получить ссылку на внешний плеер
  */
 function externalPlayer(player_need, data, players, infuseCallbacks){
@@ -519,6 +583,9 @@ function externalPlayer(player_need, data, players, infuseCallbacks){
 
     // Шаблон ниже передаёт только url. position, name и sub собираются здесь.
     if(player == 'senplayer') return senplayerPlayUrl(data)
+
+    // Native Player (tvOS): position, filename, up to 8 sub entries, x-success / x-error.
+    if(player == 'nativeplayer') return nativePlayerPlayUrl(data)
 
     let url      = encodeURIComponent(Torserver.toPlayUrl(data.url))
     let _url     = encodeURI(Torserver.toPlayUrl(data.url))
@@ -669,6 +736,7 @@ function start(data, need, inner){
             movento:    'movento://x-callback-url/play?url=${url}',
             senplayer:  'SenPlayer://x-callback-url/play?url=${url}',
             vidhub:     'open-vidhub://x-callback-url/play?url=${url}',
+            nativeplayer:'nativeplayer://x-callback-url/play?url=${url}',
             svplayer:   'svplayer://x-callback-url/stream?url=${url}',
             tracyplayer:'tracy://open?url=${url}',
             tvospro:       'lampa://video?player=tvospro&src=${url}&playlist=${playlist}&segments=${segments}',
