@@ -10,6 +10,8 @@ import Lang from '../core/lang'
 import Select from '../interaction/select'
 import Router from '../core/router'
 import EmptyRouter from '../interaction/empty/module/router'
+import Listener from './torrents/listener'
+import WatchedHistory from '../interaction/watched_history'
 
 /**
  * Компонент "Мои торренты"
@@ -25,7 +27,12 @@ function component(object){
 
     comp.use(EmptyRouter, 0)
 
+    let listener
+
     comp.use({
+        onDestroy: function(){
+            if(listener) listener.destroy()
+        },
         onCreate: function(){
             Torserver.my(result=>{
                 result.forEach(item => {
@@ -61,7 +68,27 @@ function component(object){
         onInstance: function(item, data){
             item.use({
                 onEnter: function(){
-                    if(!this.disabled) Torrent.open(data.hash, data.data.lampa && data.data.movie ? data.data.movie : false)
+                    if(this.disabled) return
+
+                    let movie = data.data.lampa && data.data.movie ? data.data.movie : false
+
+                    if(listener) listener.destroy()
+
+                    // update the watch history the same way as on the torrents page
+                    if(movie){
+                        let history = new WatchedHistory(movie)
+
+                        listener = new Listener(movie)
+
+                        listener.listener.follow('open',(e)=>{
+                            history.set({
+                                balanser_name: 'Torrent',
+                                ...(movie.original_name && {season: e.element.season, episode: e.element.episode})
+                            })
+                        })
+                    }
+
+                    Torrent.open(data.hash, movie)
                 },
                 onFocus: function(){
                     Background.change(Utils.cardImgBackground(data))
