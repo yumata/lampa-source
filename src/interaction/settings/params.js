@@ -186,6 +186,7 @@ function init(){
             'movento': 'Movento',
             'senplayer': 'SenPlayer',
             'vidhub': 'Vidhub',
+            'nativeplayer': 'Native Player',
             'inner': '#{settings_param_player_inner}',
             'svplayer': 'SVPlayer'
         },'tvos')
@@ -200,6 +201,7 @@ function init(){
             'movento': 'Movento',
             'senplayer': 'SenPlayer',
             'vidhub': 'Vidhub',
+            'nativeplayer': 'Native Player',
             'inner': '#{settings_param_player_inner}',
             'svplayer': 'SVPlayer'
         },'inner')
@@ -212,6 +214,7 @@ function init(){
             'movento': 'Movento',
             'senplayer': 'SenPlayer',
             'vidhub': 'Vidhub',
+            'nativeplayer': 'Native Player',
             'vlc': 'VLC',
             'inner': '#{settings_param_player_inner}',
             'svplayer': 'SVPlayer'
