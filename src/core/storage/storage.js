@@ -6,7 +6,8 @@ import Noty from '../../interaction/noty'
 import Lang from '../lang'
 import Cache from '../../utils/cache'
 import Socket from '../socket'
-import Api from '../account/api'
+import Cloud from './cloud'
+import Permit from '../account/permit'
 
 let listener = Subscribe();
 let readed   = {}
@@ -18,18 +19,24 @@ let loaded   = false
 function init(){
     sync('online_view','array_string')
     sync('torrents_view','array_string')
-    sync('search_history','array_string')
     sync('online_last_balanser','object_string')
     sync('user_clarifys','object_object')
     sync('torrents_filter_data','object_object')
 
     Socket.listener.follow('send',(e)=>{
-        if(e.method == 'storage'){
-            Api.load('storage/update', {}, {
-                json: JSON.stringify(e.data.params)
-            }).catch((e)=>{})
+        // saved — отправитель уже сохранил сам, в сокет только для других устройств
+        if(e.method == 'storage' && !e.data.params.saved){
+            let params = e.data.params
+
+            // Пока изменение ждало отправки, профиль могли сменить
+            Cloud.save(params.profile || Permit.profile.id, params)
+
+            // Без связи сокет отправит сообщение ещё раз, записывать его повторно не нужно
+            params.saved = true
         }
     })
+
+    Socket.listener.follow('open', Cloud.flush)
 }
 
 /**
@@ -317,7 +324,8 @@ function cache(name, max, empty){
 }
 
 /**
- * Добавить переменную в синхронизацию с сервером
+ * Добавить переменную в синхронизацию с сервером. У каждого профиля своё значение: при смене профиля Lampa сама подставляет его под тем же названием
+ * и сообщает событием `worker_storage` ({type: 'insert', name}), после него значение нужно прочитать заново
  * @doc
  * @name sync
  * @alias Storage
@@ -383,11 +391,14 @@ function clear(full){
         Noty.show(Lang.translate('settings_clear_cache_only'))
 
         let need = ['online_view','ser_clarifys','torrents_view','account_bookmarks','recomends_list','file_view','timetable','search_history','recomends_scan']
-        let more = ['online_','file_view_','storage_']
+        let more = ['online_','file_view_','storage_','search_history_']
 
         keys().forEach(key=>{
             if(more.find(w=>key.indexOf(w) >= 0)) need.push(key)
         })
+
+        // Списки остальных профилей (workers.js)
+        need = need.concat(keys().filter(key=>need.find(name=>key.indexOf(name + '_profile') == 0)))
 
         need.forEach(a=>{
             // Новый ключ может не влезть в заполненное хранилище

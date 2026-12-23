@@ -7,7 +7,8 @@ vi.mock('../src/core/storage/workers', ()=>({ default: {} }))
 vi.mock('../src/interaction/noty', ()=>({ default: { show: ()=>{} } }))
 vi.mock('../src/core/lang', ()=>({ default: { translate: (a)=>a } }))
 vi.mock('../src/core/socket', ()=>({ default: { listener: { follow: ()=>{} } } }))
-vi.mock('../src/core/account/api', ()=>({ default: { load: ()=>Promise.resolve() } }))
+vi.mock('../src/core/storage/cloud', ()=>({ default: {} }))
+vi.mock('../src/core/account/permit', ()=>({ default: {} }))
 vi.mock('../src/utils/cache', ()=>({
     default: {
         getData: ()=> cache.fail ? Promise.reject(new Error('closed')) : Promise.resolve(Object.keys(cache.rows).map(k=>cache.rows[k])),

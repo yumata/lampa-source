@@ -10,6 +10,7 @@ import Profile from './profile'
 import Friends from './friends'
 import Watching from './watching'
 import Achievements from './achievements'
+import SearchHistory from './search_history'
 import Panel from './panel'
 import Device from './device'
 import Api from './api'
@@ -35,6 +36,7 @@ function init(){
     Friends.init()
     Watching.init()
     Achievements.init()
+    SearchHistory.init()
     Panel.init()
     Device.init()
 
@@ -118,6 +120,7 @@ let Account = {
     Profile,
     Friends,
     Achievements,
+    SearchHistory,
     Timeline,
     Permit,
     Modal,

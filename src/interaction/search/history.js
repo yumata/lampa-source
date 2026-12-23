@@ -1,7 +1,6 @@
 import Subscribe from '../../utils/subscribe'
 import Controller from '../../core/controller'
-import Storage from '../../core/storage/storage'
-import Arrays from '../../utils/arrays'
+import SearchHistory from '../../core/account/search_history'
 import Lang from '../../core/lang'
 import Select from '../select'
 import Display from '../keyboard/display'
@@ -19,26 +18,36 @@ let IN_LIST = 50
 function History(params = {}){
     let html = $('<div class="search-history"></div>'),
         last,
-        keys = []
+        stale = false // список изменился, а кнопки ещё старые
 
     this.listener = Subscribe()
 
-    this.create = function(){
-        keys = Storage.get('search_history','[]')
+    // Список обновился с другого устройства. Кнопки под фокусом не трогаем, перерисуем при следующем переходе
+    let onChange = ()=>{
+        stale = true
 
+        if(['search_history', 'select'].indexOf(Controller.enabled().name) == -1) this.draw()
+    }
+
+    this.create = function(){
         this.draw()
+
+        SearchHistory.listener.follow('change', onChange)
+
+        SearchHistory.refresh()
     }
 
     this.recent = function(count){
-        return keys.slice(-count).reverse()
+        return SearchHistory.get().slice(-count).reverse()
     }
 
     this.draw = function(){
-        last = false
+        last  = false
+        stale = false
 
         html.empty()
 
-        if(!keys.length) return
+        if(!this.any()) return
 
         this.recent(IN_LINE).forEach(value=>{
             let key = $('<div class="search-history-key selector"></div>').text(value)
@@ -47,8 +56,6 @@ function History(params = {}){
                 this.listener.send('enter', {value})
             }).on('hover:long',()=>{
                 this.remove(value)
-
-                this.draw()
 
                 this.back()
             })
@@ -67,8 +74,6 @@ function History(params = {}){
      * Полный список. Долгое нажатие удаляет запрос
      */
     this.list = function(){
-        let changed = false
-
         Select.show({
             title: Lang.translate('search_recent'),
             items: this.recent(IN_LIST).map(value=>{
@@ -78,22 +83,16 @@ function History(params = {}){
                 }
             }),
             onSelect: (item)=>{
-                if(changed) this.draw()
-
                 this.back()
 
                 this.listener.send('enter', {value: item.value})
             },
             onLong: (item, elem)=>{
-                changed = true
-
                 this.remove(item.value)
 
                 $(elem).css({opacity: 0.4})
             },
             onBack: ()=>{
-                if(changed) this.draw()
-
                 this.back()
             }
         })
@@ -103,30 +102,26 @@ function History(params = {}){
      * Вернуть фокус в строку, а если в ней ничего не осталось — отдать дальше
      */
     this.back = function(){
+        if(stale) this.draw()
+
         if(this.available()) this.toggle()
         else this.listener.send('down')
     }
 
     this.remove = function(value){
-        Arrays.remove(keys, value)
-
-        Storage.set('search_history',keys)
-
-        Storage.remove('search_history',value)
+        SearchHistory.remove(value)
     }
 
     this.add = function(value){
-        Arrays.remove(keys, value)
-
-        keys.push(value)
-
-        Storage.set('search_history',keys)
+        SearchHistory.add(value)
     }
 
     /**
      * @param {number} [x] - встать на кнопку, ближайшую по горизонтали к этой точке
      */
     this.toggle = function(x){
+        if(stale) this.draw()
+
         Controller.add('search_history',{
             toggle: ()=>{
                 // Запросы на узком экране скрыты, поэтому берём только видимое
@@ -167,7 +162,7 @@ function History(params = {}){
      * @return {boolean}
      */
     this.any = function(){
-        return keys.length > 0
+        return SearchHistory.get().length > 0
     }
 
     /**
@@ -183,11 +178,12 @@ function History(params = {}){
     }
 
     this.destroy = function(){
+        SearchHistory.listener.remove('change', onChange)
+
         html.remove()
 
         this.listener.destroy()
 
-        keys = []
         last = null
     }
 }

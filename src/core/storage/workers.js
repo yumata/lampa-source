@@ -1,17 +1,9 @@
-import Utils from '../../utils/utils'
 import Storage from './storage'
-import Reguest from '../../utils/reguest'
+import Cloud from './cloud'
 import Arrays from '../../utils/arrays'
 import Socket from '../socket'
 import Account from '../account/account'
-import Manifest from '../manifest'
-
-
-let network = new Reguest()
-
-function api(){
-    return Utils.protocol() + Manifest.cub_domain + '/api/'
-}
+import Listener from '../account/listener'
 
 class WorkerArray{
     constructor(field){
@@ -21,8 +13,70 @@ class WorkerArray{
         this.limit  = 3000
         this.loaded = false
         this.update_time = 0
+        this.owner  = 0 // профиль, которому принадлежит текущий список, 0 — без аккаунта
         this.send_timers = {}
         this.send_rate   = { count: 0, reset: 0 }
+    }
+
+    /**
+     * Можно ли отправлять изменения. Список значений — сразу: что было на устройстве до запуска, известно (known)
+     */
+    ready(){
+        return true
+    }
+
+    /**
+     * Запомнить то, что уже есть на устройстве, чтобы до загрузки с сервера отправлять только новое
+     */
+    known(){
+        this.data = Arrays.clone(Storage.get(this.field, '[]') || [])
+    }
+
+    /**
+     * Под именем списка всегда лежит список текущего профиля, поэтому плагины читают его как раньше.
+     * При смене профиля прежний список убираем в «имя_profile_id» и достаём список нового
+     * @returns {boolean} сменился ли профиль
+     */
+    swap(){
+        let key   = this.field + '_profile'
+        let blank = JSON.stringify(this.empty)
+        let next  = (Account.Permit.access && Account.Permit.profile.id) || 0
+        let prev  = Storage.get(key, '') + ''
+
+        this.owner = next
+
+        if(prev === next + '') return false
+
+        // Хозяин неизвестен (первый запуск) или первый вход без сохранённого списка: то, что есть на устройстве, остаётся этому профилю
+        let keep = prev === '' || (prev === '0' && !Storage.value(key + '_' + next))
+
+        if(!keep){
+            let list = Storage.get(key + '_' + next, blank)
+
+            Storage.set(key + '_' + prev, Arrays.clone(Storage.get(this.field, blank)), true)
+
+            // До записи: этот список не новый, отправлять его не нужно
+            this.data   = Arrays.clone(list)
+            this.loaded = true
+
+            Storage.set(this.field, list)
+            Storage.erase(key + '_' + next)
+        }
+
+        Storage.set(key, next, true)
+
+        // Список профиля загрузить целиком и не ждать
+        this.update_time = 0
+
+        Storage.set('storage_' + this.field + '_update_time', 0, true)
+
+        if(!keep){
+            let to = Storage.get(this.field, blank)
+
+            Lampa.Listener.send('worker_storage',{type:'insert', name:this.field, from:to, to})
+        }
+
+        return true
     }
 
     init(class_type){
@@ -31,10 +85,20 @@ class WorkerArray{
 
         this.class_type  = class_type
 
+        let schedule = (time, full, nolisten)=>{
+            clearTimeout(timer_update)
+
+            timer_update = setTimeout(this.update.bind(this, full, nolisten), time)
+        }
+
+        this.swap()
+
+        this.known()
+
         console.log('StorageWorker', this.field, 'start follow')
 
         Storage.listener.follow('change',(e)=>{
-            if(this.field == e.name && this.loaded && Account.Permit.sync && Account.hasPremium()){
+            if(this.field == e.name && this.ready() && Account.Permit.sync && Account.hasPremium()){
                 try{
                     this.save(e.value)
                 }
@@ -44,14 +108,26 @@ class WorkerArray{
             }
 
             if(e.name == 'account'){
-                clearTimeout(timer_update)
-
-                timer_update = setTimeout(this.update.bind(this,true),5 * 1000)
+                schedule(this.swap() ? 100 : 5 * 1000, true)
             }
+        })
+
+        // При запуске профиль может определиться без события account
+        Listener.follow('profile_check',()=>{
+            if(this.swap()) schedule(100, true)
         })
 
         Socket.listener.follow('message',(e)=>{
             if(e.method == 'storage' && e.data.name == this.field){
+                // Старая версия Lampa не сообщает профиль — узнаем у CUB
+                if(!e.data.profile){
+                    this.update_time = 0
+
+                    return schedule(5 * 1000, false, true)
+                }
+
+                if(e.data.profile != this.owner) return
+
                 try{
                     if(e.data.remove) this.removeFromSocket(e.data)
                     else this.updateFromSocket(e.data)
@@ -64,9 +140,7 @@ class WorkerArray{
 
         Socket.listener.follow('open',(e)=>{
             if(Date.now() - start_time > 1000 * 60 * 5){
-                clearTimeout(timer_update)
-
-                timer_update = setTimeout(this.update.bind(this,false,true),10 * 1000)
+                schedule(10 * 1000, false, true)
             }
         })
 
@@ -97,9 +171,10 @@ class WorkerArray{
 
         this.filter(from, to)
 
-        Storage.set(this.field, to, nolisten)
-
+        // До записи: иначе полученное с сервера считается новым и уходит обратно
         this.data = this.restrict(Arrays.clone(to))
+
+        Storage.set(this.field, to, nolisten)
 
         Lampa.Listener.send('worker_storage',{type:'insert', name:this.field, from, to})
     }
@@ -113,19 +188,20 @@ class WorkerArray{
     update(full, nolisten){
         if(Account.Permit.sync && Account.hasPremium() && Date.now() - this.update_time > 1000 * 60 * 9){
             let account = Account.Permit.account
+            let owner   = this.owner
 
             this.update_time = Date.now()
 
-            let url = api() + 'storage/data/'+encodeURIComponent(this.field) + '/' + this.class_type
             let all = full
 
             if(Storage.get('storage_'+this.field+'_update_time','0') + 1000 * 60 * 60 * 24 < Date.now()) all = true
 
-            if(all) url = url + '?full=true'
+            Cloud.load({name: this.field, type: this.class_type, full: all, profile: owner || account.profile.id},(data)=>{
+                // Пока шёл запрос, сменили профиль
+                if(owner !== this.owner) return
 
-            network.silent(url,(result)=>{
                 try{
-                    this.parse(result.data, nolisten)
+                    this.parse(data, nolisten)
                 }
                 catch(e){
                     console.log('StorageWorker',this.field,e.message)
@@ -135,12 +211,9 @@ class WorkerArray{
 
                 this.loaded = true
             },(e)=>{
-                console.log('StorageWorker', this.field, e.decode_error)
-            },false,{
-                headers: {
-                    token: account.token,
-                    profile: account.profile.id
-                }
+                console.log('StorageWorker', this.field, 'load error', e && e.decode_error || '')
+
+                if(owner === this.owner) this.update_time = 0
             })
         }
     }
@@ -164,22 +237,35 @@ class WorkerArray{
     send(id,value){
         if(!Account.hasPremium()) return
 
-        clearTimeout(this.send_timers[id])
+        let key     = this.timerKey(id, value)
+        let owner   = this.owner
+        let account = this.account()
 
-        this.send_timers[id] = setTimeout(()=>{
-            delete this.send_timers[id]
+        clearTimeout(this.send_timers[key])
+
+        let run = ()=>{
+            // Вышли или вошли в другой аккаунт
+            if(account !== this.account()){
+                delete this.send_timers[key]
+
+                return
+            }
 
             let now = Date.now()
 
-            if(now > this.send_rate.reset){
+            if(now >= this.send_rate.reset){
                 this.send_rate.count = 0
-                this.send_rate.reset = now + 2000
+                this.send_rate.reset = now + 3000
             }
 
-            if(this.send_rate.count >= 5){
-                console.log('StorageWorker','rate limit:',this.field, id)
+            // Запись идёт пачкой (cloud.js), а другим устройствам каждое изменение отдельно — не шлём слишком много сразу
+            if(this.send_rate.count >= 50){
+                this.send_timers[key] = setTimeout(run, this.send_rate.reset - now)
+
                 return
             }
+
+            delete this.send_timers[key]
 
             this.send_rate.count++
 
@@ -192,14 +278,35 @@ class WorkerArray{
                     params: {
                         id: id,
                         name: this.field,
-                        value: value
+                        value: value,
+                        profile: owner
                     }
                 })
             }
-        }, 2000)
+        }
+
+        this.send_timers[key] = setTimeout(run, 2000)
+    }
+
+    account(){
+        return Account.Permit.account.id || Account.Permit.account.email
+    }
+
+    /**
+     * У значений списка нет id, поэтому ожидание отправки у каждого значения своё
+     */
+    timerKey(id, value){
+        return this.owner + (id === null ? '_value_' + value : '_id_' + id)
     }
 
     sendRemove(id,value){
+        let key = this.timerKey(id, value)
+
+        // Ещё не отправленное добавление ушло бы после удаления и вернуло значение
+        clearTimeout(this.send_timers[key])
+
+        delete this.send_timers[key]
+
         let str = JSON.stringify(value)
 
         console.log('StorageWorker','remove:',this.field, id,value)
@@ -210,6 +317,7 @@ class WorkerArray{
                     id: id,
                     name: this.field,
                     value: value,
+                    profile: this.owner,
                     remove: true
                 }
             })
@@ -217,11 +325,20 @@ class WorkerArray{
     }
 
     sendClean(){
+        for(let key in this.send_timers){
+            if(key.indexOf(this.owner + '_') !== 0) continue
+
+            clearTimeout(this.send_timers[key])
+
+            delete this.send_timers[key]
+        }
+
         Socket.send('storage',{
             params: {
                 id: null,
                 name: this.field,
                 value: '',
+                profile: this.owner,
                 clean: true
             }
         })
@@ -251,6 +368,12 @@ class WorkerArray{
 }
 
 class WorkerFilterID extends WorkerArray {
+    ready(){
+        return this.loaded
+    }
+
+    known(){}
+
     filter(from, to) {
         from.forEach(a=>{
             let find = to.find(b=>b.id == a.id)
@@ -322,6 +445,12 @@ class WorkerObject extends WorkerArray {
         this.empty = {}
     }
 
+    ready(){
+        return this.loaded
+    }
+
+    known(){}
+
     filter(from, to) {
         for(let id in from){
             to[id] = from[id]
@@ -329,11 +458,11 @@ class WorkerObject extends WorkerArray {
     }
 
     removeFromSocket(data){
-        delete this.data[id]
+        delete this.data[data.id]
 
         let store = Storage.cache(this.field, this.limit, Arrays.clone(this.empty))
 
-        delete store[id]
+        delete store[data.id]
 
         Storage.set(this.field, store, true)
     }
