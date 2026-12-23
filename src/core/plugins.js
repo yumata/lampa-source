@@ -239,45 +239,47 @@ function task(call){
 
     _loaded = Storage.get('plugins','[]')
 
-    loadBlackList((black_list)=>{
-        Account.Api.plugins((plugins)=>{
-            let puts = window.lampa_settings.plugins_use ? plugins.filter(plugin=>plugin.status).map(plugin=>plugin.url).concat(Storage.get('plugins','[]').filter(plugin=>plugin.status).map(plugin=>plugin.url)) : []
+    let status = new Status(2)
+    status.onComplite = ({blacklist, plugins})=>{
+        let puts = window.lampa_settings.plugins_use ? plugins.filter(plugin=>plugin.status).map(plugin=>plugin.url).concat(Storage.get('plugins','[]').filter(plugin=>plugin.status).map(plugin=>plugin.url)) : []
 
-            puts.push('./plugins/modification.js')
+        puts.push('./plugins/modification.js')
 
-            puts = puts.filter((element, index) => {
-                return puts.indexOf(element) === index
-            })
-            
-            console.log('Plugins','load list:', puts)
-
-            black_list.push('lipp.xyz')
-            black_list.push('llpp.xyz')
-            black_list.push('scabrum.github.io')
-            black_list.push('bylampa.github.io')
-            black_list.push('tinyurl.com')
-
-            // Stupid people :(
-            black_list.push('t.me/')
-            black_list.push('4pda.')
-            black_list.push('teletype.in')
-            black_list.push('yotube.com')
-            
-            _blacklist = black_list
-
-            console.log('Plugins','black list:', black_list)
-
-            black_list.forEach(b=>{
-                puts = puts.filter(p=>p.toLowerCase().indexOf(b) == -1)
-            })
-
-            console.log('Plugins','clear list:', puts)
-
-            _awaits = puts
-
-            call()
+        puts = puts.filter((element, index) => {
+            return puts.indexOf(element) === index
         })
-    })
+
+        console.log('Plugins','load list:', puts)
+
+        blacklist.push('lipp.xyz')
+        blacklist.push('llpp.xyz')
+        blacklist.push('scabrum.github.io')
+        blacklist.push('bylampa.github.io')
+        blacklist.push('tinyurl.com')
+
+        // Stupid people :(
+        blacklist.push('t.me/')
+        blacklist.push('4pda.')
+        blacklist.push('teletype.in')
+        blacklist.push('yotube.com')
+
+        _blacklist = blacklist
+
+        console.log('Plugins','black list:', blacklist)
+
+        blacklist.forEach(b=>{
+            puts = puts.filter(p=>p.toLowerCase().indexOf(b) == -1)
+        })
+
+        console.log('Plugins','clear list:', puts)
+
+        _awaits = puts
+
+        call()
+    }
+
+    loadBlackList(list=>status.append('blacklist', list))
+    Account.Api.plugins(list=>status.append('plugins', list))
 }
 
 function awaits(){
