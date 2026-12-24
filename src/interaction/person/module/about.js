@@ -26,7 +26,20 @@ export default {
             img.addClass('loaded')
         })
 
-        if(window.lampa_settings.account_use) this.emit('subscribe', this.subscribed)
+        if(window.lampa_settings.account_use){
+            this.emit('subscribe', this.subscribed)
+
+            // список приходит заново после смены профиля: у каждого профиля свои подписки
+            this.listenerSubscribes = (e)=>{
+                if(e.name !== 'person_subscribes_id') return
+
+                this.subscribed = Storage.get('person_subscribes_id','[]').find(a=>a == this.data.id)
+
+                this.emit('subscribe', this.subscribed)
+            }
+
+            Storage.listener.follow('change', this.listenerSubscribes)
+        }
 
         this.html.find('.button--info').on('hover:enter',()=>{
             if(this.data.biography){
@@ -63,8 +76,17 @@ export default {
                 // Пихают там всякие иконки и прочее, удаляем лишнее
                 delete person.biography
 
-                Lampa.Network.silent(Utils.protocol() + Manifest.cub_domain + '/api/person/' + (this.subscribed ? 'unsubscribe' : 'subscribe'), ()=>{
-                    if(this.subscribed) Arrays.remove(subscribes, this.data.id)
+                let profile     = Account.Permit.profile.id
+                let unsubscribe = Boolean(this.subscribed)
+
+                Lampa.Network.silent(Utils.protocol() + Manifest.cub_domain + '/api/person/' + (unsubscribe ? 'unsubscribe' : 'subscribe'), ()=>{
+                    // пока шёл запрос, профиль сменили — его список придёт отдельно
+                    if(Account.Permit.profile.id !== profile) return
+
+                    // за время запроса список мог обновиться
+                    subscribes = Storage.get('person_subscribes_id','[]')
+
+                    if(unsubscribe) Arrays.remove(subscribes, this.data.id)
                     else if(subscribes.indexOf(this.data.id) == -1) subscribes.push(this.data.id)
 
                     Storage.set('person_subscribes_id', subscribes)
@@ -72,6 +94,8 @@ export default {
                     this.subscribed = subscribes.find(a=>a == this.data.id)
 
                     this.emit('subscribe', this.subscribed)
+
+                    if(this.subscribed) Noty.show(Lang.translate('subscribe_person_success'))
                 },(err)=>{
                     if(err.responseJSON && err.responseJSON.code == 555) Account.Modal.premium()
                     else Noty.show(Lang.translate('subscribe_error'))
@@ -79,7 +103,8 @@ export default {
                     person: JSON.stringify(person)
                 },{
                     headers: {
-                        token: Account.Permit.token
+                        token: Account.Permit.token,
+                        profile: profile
                     }
                 })
             }).on('hover:focus hover:enter hover:hover',(e)=>{
@@ -87,6 +112,10 @@ export default {
             })
         }
         else this.html.find('.button--subscribe').remove()
+    },
+
+    onDestroy: function(){
+        if(this.listenerSubscribes) Storage.listener.remove('change', this.listenerSubscribes)
     },
 
     onSubscribe: function(subscribed){

@@ -37,7 +37,12 @@ function load(path, params = {}, post = false){
 
 function persons(success, error){
     if(Permit.access && !window.lampa_settings.disable_features.persons){
+        let profile = Permit.profile.id
+
         load('person/list').then((data)=>{
+            // подписки у каждого профиля свои: за время запроса профиль могли сменить
+            if(Permit.profile.id !== profile) return error && error({decode_code: 403})
+
             Storage.set('person_subscribes_id', data.results.map(a=>a.person_id))
 
             if(success) success(data.results)
@@ -106,8 +111,13 @@ function pluginToggle(plugin, status){
 
 function notices(call){
     if(Permit.access){
-        // советы друзей CUB отдаёт только тем, кто их понимает (NoticeCub.friendRecommend)
-        load('notice/all' + (window.lampa_settings.disable_features.friends ? '' : '?with=friend_recommend'), {
+        // новые типы CUB отдаёт только тем, кто их понимает (NoticeCub.friendRecommend, NoticeCub.personMovie)
+        let types = []
+
+        if(!window.lampa_settings.disable_features.friends) types.push('friend_recommend')
+        if(!window.lampa_settings.disable_features.persons) types.push('person_movie')
+
+        load('notice/all' + (types.length ? '?with=' + types.join(',') : ''), {
             cache: 1000 * 60 * 10
         }).then((result)=>{
             if(result.secuses){

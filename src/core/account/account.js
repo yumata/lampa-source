@@ -44,6 +44,13 @@ function init(){
 
     Timer.add(1000 * 60 * 10, checkAccountValidity)
 
+    // у каждого профиля свои подписки на актёров
+    Listener.follow('profile_select', ()=>{
+        Storage.set('person_subscribes_id', [])
+
+        Api.persons()
+    })
+
     Profile.check(()=>{
         loadUser()
 

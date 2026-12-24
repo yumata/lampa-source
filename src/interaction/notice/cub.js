@@ -17,8 +17,8 @@ function escapeHtml(str){
     return (str + '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }
 
-// Совет друга: на CUB карточка без описания и с названием на языке отправителя — берём описание и название из TMDB
-function enrichRecommend(element, oncomplete) {
+// Совет друга и новый фильм актёра: на CUB карточка без описания и не на языке пользователя — берём описание и название из TMDB
+function enrichCard(element, prefix, oncomplete) {
     let card = element.card || {}
 
     if (!card.id || card.overview) return oncomplete(element)
@@ -28,7 +28,7 @@ function enrichRecommend(element, oncomplete) {
 
         // три строки, как у «Премьеры» (advert/premiere.js)
         if (data.overview) element.text = escapeHtml(data.overview.length > 130 ? data.overview.slice(0, 130).replace(/\s+\S*$/, '') + '...' : data.overview)
-        if (title) element.title = Lang.translate('notice_friend_recommend') + ': ' + escapeHtml(title)
+        if (title) element.title = Lang.translate(prefix) + ': ' + escapeHtml(title)
         if (!element.poster && data.poster_path) element.poster = data.poster_path
 
         oncomplete(element)
@@ -40,7 +40,8 @@ function enrichRecommend(element, oncomplete) {
 function enrichTmdbNotice(element, oncomplete) {
     let card = element.card || {}
 
-    if (element.data && element.data.type == 'friend_recommend') return enrichRecommend(element, oncomplete)
+    if (element.data && element.data.type == 'friend_recommend') return enrichCard(element, 'notice_friend_recommend', oncomplete)
+    if (element.data && element.data.type == 'person_movie') return enrichCard(element, 'notice_person_movie', oncomplete)
 
     if (!card.imdb_id) return oncomplete(element)
 
@@ -183,6 +184,7 @@ class NoticeCub extends NoticeClass {
 
                 if(data.type == 'discuss_reply') return this.discussReply(item, data)
                 if(data.type == 'friend_recommend') return this.friendRecommend(item, data)
+                if(data.type == 'person_movie') return this.personMovie(item, data)
 
                 if(!data.card) return null
 
@@ -279,6 +281,35 @@ class NoticeCub extends NoticeClass {
                 name: escapeHtml(data.from || ''),
                 img: Utils.protocol() + Manifest.cub_domain + '/img/profiles/' + encodeURIComponent(data.icon || 'l_1') + '.png',
                 text: escapeHtml(data.comment || Lang.translate('notice_friend_recommend_text'))
+            },
+            data: data,
+            item: item
+        }
+    }
+
+    /**
+     * Вышел фильм с человеком из подписок (cub cron/person.js): постер, «Новый фильм: название», внизу актёр или режиссёр; OK — карточка
+     */
+    personMovie(item, data){
+        let card    = data.card && data.card.id ? data.card : null
+        let persons = Array.isArray(data.persons) ? data.persons : []
+
+        if(!card) return null
+
+        let title = !Lang.selected(['ru', 'uk', 'be']) ? (card.original_title || card.title) : (card.title || card.original_title)
+        let photo = persons.find(p=>p.profile_path)
+
+        return {
+            time: item.time || Utils.parseToDate(item.date).getTime(),
+            title: Lang.translate('notice_person_movie') + (title ? ': ' + escapeHtml(title) : ''),
+            text: escapeHtml(card.overview || ''),
+            poster: card.poster_path || '',
+            card: card,
+            method: 'movie',
+            author: {
+                name: escapeHtml(persons.map(p=>p.name).join(', ')),
+                img: photo ? photo.profile_path : '',
+                text: Lang.translate('notice_person_movie_text')
             },
             data: data,
             item: item
