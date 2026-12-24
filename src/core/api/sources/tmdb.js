@@ -723,7 +723,8 @@ function full(params = {}, oncomplete, onerror){
 
         status.append('movie', json)
     },()=>{
-        status.need -= 2
+        // Вместе с карточкой не будет описания, серий и коллекции
+        status.need -= 3
 
         status.error()
     }, {life: day * 7})

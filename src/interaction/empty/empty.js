@@ -149,9 +149,17 @@ class Empty extends Emit{
         button.on('hover:enter',()=>{
             let controller = Controller.enabled().name
 
-            let html = $('<div></div>')
+            let html = $('<div class="data-table"></div>')
             let line = (name, value) => {
-                html.append($(`<div class="console__line selector"><span class="console__time">${name}</span> - <span>${value}</span></div>`))
+                let item = $(`<div class="data-table__row selector">
+                    <div class="data-table__key"></div>
+                    <div class="data-table__value"></div>
+                </div>`)
+
+                item.find('.data-table__key').text(name)
+                item.find('.data-table__value').text(value)
+
+                html.append(item)
             }
 
             line('Protocol', window.location.protocol)

@@ -14,7 +14,8 @@ import Timer from '../core/timer'
 import Manifest from '../core/manifest'
 import Platform from '../core/platform'
 
-let MAX_ENTRIES  = 300
+let MAX_ENTRIES  = 50  // записей на каждую вкладку
+let MAX_NAMES    = 100 // вкладок с именами, имя может быть любым первым аргументом console.log
 let MAX_ORIGINAL = 200
 let PAGE_SIZE    = 30
 
@@ -25,12 +26,10 @@ let icons = {
     name: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h4"/></svg>'
 }
 
-let entries  = []
-let counts   = {}
+let entries  = [] // все записи, которые есть хотя бы в одной вкладке
+let names    = Object.create(null) // записи вкладок с именами
+let types    = {error: [], warning: []} // записи вкладок с ошибками и предупреждениями
 let original = {}
-
-let count_errors   = 0
-let count_warnings = 0
 
 let times = 0
 let html
@@ -150,12 +149,11 @@ function filterKey(need){
     return Utils.hash(need.type + (need.name || ''))
 }
 
-function filterCount(need){
-    if(need.type == 'all') return entries.length
-    if(need.type == 'error') return count_errors
-    if(need.type == 'warning') return count_warnings
+function filterEntries(need){
+    if(need.type == 'all') return entries
+    if(need.type == 'name') return names[need.name] || []
 
-    return counts[need.name] || 0
+    return types[need.type]
 }
 
 function nameColor(entry){
@@ -259,7 +257,7 @@ function draw(need){
     scroll_body.clear()
     scroll_body.reset()
 
-    list     = entries.filter(entry=>match(entry, filter))
+    list     = filterEntries(filter).slice()
     rendered = 0
 
     if(list.length) more()
@@ -285,7 +283,7 @@ function tab(need, name){
     let elem = $(`<div class="console__tab selector" data-key="${filterKey(need)}">
         <div class="console__tab-icon">${icons[need.type]}</div>
         <div class="console__tab-name"></div>
-        <div class="console__tab-count">${filterCount(need)}</div>
+        <div class="console__tab-count">${filterEntries(need).length}</div>
     </div>`)
 
     elem[0].console_filter = need
@@ -311,22 +309,22 @@ function tabs(){
     tab({type: 'error'}, Lang.translate('console_errors'))
     tab({type: 'warning'}, Lang.translate('console_warnings'))
 
-    Object.keys(counts).sort((a,b)=>counts[b] - counts[a]).forEach(name=>{
+    Object.keys(names).sort((a,b)=>names[b].length - names[a].length).forEach(name=>{
         tab({type: 'name', name}, name)
     })
 
-    if(filter.type == 'name' && !counts[filter.name]) filter = {type: 'all'}
+    if(filter.type == 'name' && !names[filter.name]) filter = {type: 'all'}
 }
 
 function stats(){
-    html.find('.console__stat--errors').toggleClass('active', count_errors > 0).find('.console__stat-value').text(count_errors)
-    html.find('.console__stat--warnings').toggleClass('active', count_warnings > 0).find('.console__stat-value').text(count_warnings)
+    html.find('.console__stat--errors').toggleClass('active', types.error.length > 0).find('.console__stat-value').text(types.error.length)
+    html.find('.console__stat--warnings').toggleClass('active', types.warning.length > 0).find('.console__stat-value').text(types.warning.length)
     html.find('.console__stat--total .console__stat-value').text(entries.length)
 }
 
 function updateCounts(){
     scroll_tabs.render().find('.console__tab').each(function(){
-        $(this).find('.console__tab-count').text(filterCount(this.console_filter))
+        $(this).find('.console__tab-count').text(filterEntries(this.console_filter).length)
     })
 }
 
@@ -358,11 +356,9 @@ function live(entry){
 
 function clear(){
     entries  = []
-    counts   = {}
+    names    = Object.create(null)
+    types    = {error: [], warning: []}
     original = {}
-
-    count_errors   = 0
-    count_warnings = 0
 
     filter = {type: 'all'}
 
@@ -443,13 +439,41 @@ function build(){
     draw()
 }
 
-function remove(entry){
-    counts[entry.name]--
+/**
+ * Удалить запись из общего списка, если ее больше нет ни в одной вкладке
+ */
+function release(entry){
+    if(names[entry.name] && names[entry.name].indexOf(entry) >= 0) return
+    if(types[entry.type] && types[entry.type].indexOf(entry) >= 0) return
 
-    if(counts[entry.name] <= 0) delete counts[entry.name]
+    let index = entries.lastIndexOf(entry)
 
-    if(entry.type == 'error') count_errors--
-    if(entry.type == 'warning') count_warnings--
+    if(index >= 0) entries.splice(index, 1)
+}
+
+function push(records, entry){
+    records.unshift(entry)
+
+    if(records.length > MAX_ENTRIES) release(records.pop())
+}
+
+/**
+ * Имен слишком много: убираем вкладку, где меньше всего записей, из равных - самую давнюю
+ */
+function limitNames(current){
+    let keys = Object.keys(names)
+
+    if(keys.length <= MAX_NAMES) return
+
+    let name = keys.filter(key=>key !== current).sort((a,b)=>{
+        return names[a].length - names[b].length || names[a][0].time - names[b][0].time
+    })[0]
+
+    let records = names[name]
+
+    delete names[name]
+
+    records.forEach(release)
 }
 
 function store(name, time, message_original){
@@ -463,14 +487,17 @@ function store(name, time, message_original){
 function add(name, type, message, message_original, full){
     let time = Date.now()
 
-    entries.unshift({time, name, type, message, full: full || message, original: message_original})
+    let entry = {time, name, type, message, full: full || message, original: message_original}
 
-    counts[name] = (counts[name] || 0) + 1
+    entries.unshift(entry)
 
-    if(type == 'error') count_errors++
-    if(type == 'warning') count_warnings++
+    if(!names[name]) names[name] = []
 
-    if(entries.length > MAX_ENTRIES) remove(entries.pop())
+    push(names[name], entry)
+
+    if(types[type]) push(types[type], entry)
+
+    limitNames(name)
 
     store(name, time, message_original)
 
@@ -492,7 +519,7 @@ function add(name, type, message, message_original, full){
         rendering = true
 
         try{
-            live(entries[0])
+            live(entry)
         }
         catch(e){}
 

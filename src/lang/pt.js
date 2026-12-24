@@ -1292,6 +1292,8 @@ export default {
     player_normalization_preset_loud_descr: 'Explosões e música alta mais baixas, diálogos no mesmo nível — para assistir à noite',
     player_normalization_loud_title: 'Intensidade da supressão de sons altos',
     storage_quota_exceeded: 'Limite de armazenamento excedido. Limpe o cache e tente novamente.',
+    storage_key: 'Chave',
+    storage_value: 'Valor',
     settings_cub_domain: 'Domínio primário',
 
     title_ai_assistant: 'Assistente de IA',

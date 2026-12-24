@@ -1309,6 +1309,8 @@ export default {
     title_top_100: 'Топ 100',
 
     storage_quota_exceeded: 'Перавышаны ліміт сховішча. Выдаліце кэш і паспрабуйце зноў.',
+    storage_key: 'Ключ',
+    storage_value: 'Значэнне',
     player_normalization_type_title: 'Тып нармалізацыі',
     player_normalization_type_all: 'Усе',
     player_normalization_type_up: 'Толькі павышэнне',

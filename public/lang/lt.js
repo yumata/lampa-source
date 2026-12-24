@@ -1220,6 +1220,8 @@ export default {
     player_normalization_preset_loud_descr: 'Sprogimai ir garsi muzika tylesni, dialogai nepakitę — žiūrėjimui naktį',
     player_normalization_loud_title: 'Garsių garsų slopinimo stiprumas',
     storage_quota_exceeded: 'Viršyta saugyklos kvota. Išvalykite podėlį ir pabandykite dar kartą.',
+    storage_key: 'Raktas',
+    storage_value: 'Reikšmė',
     settings_cub_domain: 'Pagrindinis domenas',
     title_ai_assistant: 'AI asistentas',
     title_facts: 'Įdomūs faktai',

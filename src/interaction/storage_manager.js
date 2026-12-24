@@ -20,7 +20,12 @@ function open(params = {}){
 
     controll = Controller.enabled().name
 
-    html = $('<div></div>')
+    html = $('<div class="data-table"></div>')
+
+    let head = $(`<div class="data-table__head">
+        <div class="data-table__key">${Lang.translate('storage_key')}</div>
+        <div class="data-table__value">${Lang.translate('storage_value')}</div>
+    </div>`)
 
     let keys = Storage.keys()
     let hide = ['parental_', 'vast_', 'account_']
@@ -39,7 +44,14 @@ function open(params = {}){
         // Не показывать метки времени
         if(parseInt(value) > 0 && (value + '').length == 13) return
 
-        let line = $('<div class="console__line selector"><span style="color: hsl(105, 50%, 65%)">' + key + '</span> ' + value + '</div>')
+        let line = $(`<div class="data-table__row selector">
+            <div class="data-table__key"></div>
+            <div class="data-table__value"></div>
+        </div>`)
+
+        // Данные могут содержать разметку, поэтому выводим их только как текст
+        line.find('.data-table__key').text(key)
+        line.find('.data-table__value').text(value)
 
         line.on('hover:enter', () => {
             Select.show({
@@ -51,12 +63,17 @@ function open(params = {}){
                     }
                 ],
                 onSelect: (selected) => {
-                    Controller.toggle('modal')
-
                     if(selected.action == 'delete'){
+                        // Фокус заранее переводим на соседнюю строку, иначе после удаления он прыгнет в начало списка
+                        let near = line.next()[0] || line.prev()[0]
+
+                        if(near) Controller.collectionFocus(near, html)
+
                         Storage.erase(key)
                         line.remove()
                     }
+
+                    Controller.toggle('modal')
                 },
                 onBack: ()=>{
                     Controller.toggle('modal')
@@ -70,9 +87,15 @@ function open(params = {}){
     Modal.open({
         title: 'StorageManager',
         size: 'large',
-        html: html,
+        html: $('<div></div>'),
+        scroll: {nopadding: true},
         onBack: close
     })
+
+    // Шапка стоит над прокруткой и всегда видна, update() пересчитывает высоту списка с её учётом
+    Modal.render().find('.modal__body').before(head)
+
+    Modal.update(html)
 }
 
 function close(){

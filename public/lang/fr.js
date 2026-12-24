@@ -1306,6 +1306,8 @@ export default {
     player_normalization_preset_loud_descr: 'Explosions et musique forte plus basses, dialogues inchangés — pour regarder la nuit',
     player_normalization_loud_title: 'Force de l’atténuation des sons forts',
     storage_quota_exceeded: 'Quota de stockage dépassé. Videz le cache.',
+    storage_key: 'Clé',
+    storage_value: 'Valeur',
     settings_cub_domain: 'Domaine principal',
 
     title_ai_assistant: 'Assistant IA',

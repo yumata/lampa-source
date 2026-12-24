@@ -1408,6 +1408,8 @@ export default {
     pincode_use_toggle:  'Przytrzymaj OK, aby zmienić układ.',
 
     storage_quota_exceeded:  'Przekroczono limit pamięci. Wyczyść cache.',
+    storage_key: 'Klucz',
+    storage_value: 'Wartość',
 
     ai_search_start_typing:  'Zapytaj AI o filmy, np. „filmy o kosmosie”',
     ai_search_limit:  'Przekroczono limit zapytań AI.',

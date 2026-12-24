@@ -1258,6 +1258,8 @@ export default {
     player_normalization_preset_loud_descr: '爆炸声和响亮音乐更小，对白保持不变——适合夜间观看',
     player_normalization_loud_title: '响亮声音减弱强度',
     storage_quota_exceeded: '存储配额已超出。清除缓存后重试。',
+    storage_key: '键',
+    storage_value: '值',
     settings_cub_domain: '主域',
 
     title_ai_assistant: 'AI助手',

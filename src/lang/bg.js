@@ -1308,6 +1308,8 @@ export default {
     player_normalization_preset_loud_descr: 'Експлозиите и силната музика са по-тихи, диалозите остават същите — за гледане през нощта',
     player_normalization_loud_title: 'Сила на заглушаване на силните звуци',
     storage_quota_exceeded: 'Надхвърлен е лимитът за съхранение. Изтрийте кеша и опитайте отново.',
+    storage_key: 'Ключ',
+    storage_value: 'Стойност',
     settings_cub_domain: 'Основен домейн',
 
     title_ai_assistant: 'AI-асистент',

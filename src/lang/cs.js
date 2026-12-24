@@ -1317,6 +1317,8 @@ export default {
     player_normalization_preset_loud_descr: 'Výbuchy a hlasitá hudba jsou tišší, dialogy zůstávají stejné — pro sledování v noci',
     player_normalization_loud_title: 'Síla potlačení hlasitých zvuků',
     storage_quota_exceeded: 'Překročena kvóta úložiště. Vymažte mezipaměť a zkuste to znovu.',
+    storage_key: 'Klíč',
+    storage_value: 'Hodnota',
     settings_cub_domain: 'Primární doména',
 
     title_ai_assistant: 'AI asistent',

@@ -1202,6 +1202,8 @@ export default {
     player_normalization_preset_loud_descr: 'פיצוצים ומוזיקה חזקה שקטים יותר, הדיאלוגים נשארים כמו שהם — לצפייה בלילה',
     player_normalization_loud_title: 'עוצמת השתקת צלילים חזקים',
     storage_quota_exceeded: 'מכסת האחסון חרגה. נקה את המטמון ונסה שוב.',
+    storage_key: 'מפתח',
+    storage_value: 'ערך',
     settings_cub_domain: 'דומיין ראשי',
 
     title_ai_assistant: 'עוזר AI',

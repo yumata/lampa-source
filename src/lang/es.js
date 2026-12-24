@@ -1428,6 +1428,8 @@ export default {
     pincode_use_toggle: 'Mantén pulsado el botón OK para cambiar la distribución.',
 
     storage_quota_exceeded: 'Se superó la cuota de almacenamiento. Borra la caché e inténtalo de nuevo.',
+    storage_key: 'Clave',
+    storage_value: 'Valor',
 
     ai_search_start_typing: 'Pregunta al asistente de IA qué películas quieres encontrar. Por ejemplo: "Películas sobre el espacio"',
     ai_search_limit: 'Se superó el límite de solicitudes. Inténtalo más tarde. Con una suscripción a CUB Premium los límites aumentan y no tendrás que esperar.',

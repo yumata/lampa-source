@@ -1282,6 +1282,8 @@ export default {
     player_normalization_preset_loud_descr: 'Вибухи та гучна музика тихіше, діалоги на тому ж рівні — для перегляду вночі',
     player_normalization_loud_title: 'Сила приглушення гучних звуків',
     storage_quota_exceeded: 'Перевищено ліміт сховища. Очистіть кеш і спробуйте ще раз.',
+    storage_key: 'Ключ',
+    storage_value: 'Значення',
     settings_cub_domain: 'Основний домен',
 
     title_ai_assistant: 'AI-асистент',

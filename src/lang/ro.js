@@ -1306,6 +1306,8 @@ export default {
     player_normalization_preset_loud_descr: 'Exploziile și muzica tare mai încet, dialogurile la fel — pentru vizionare noaptea',
     player_normalization_loud_title: 'Intensitatea atenuării sunetelor puternice',
     storage_quota_exceeded: 'Spațiu de stocare insuficient. Golește memoria cache și încearcă din nou.',
+    storage_key: 'Cheie',
+    storage_value: 'Valoare',
     settings_cub_domain: 'Domeniu principal',
 
     title_ai_assistant: 'Asistent AI',
