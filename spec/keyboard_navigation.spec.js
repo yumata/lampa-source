@@ -111,6 +111,32 @@ describe('keyboard navigation', ()=>{
     })
 })
 
+describe('keyboard navigation along a row', ()=>{
+    let side = (rows, from, direction)=>new Navigation().side(rows, from, direction)
+
+    test('goes to the neighbour and wraps around the edges within the same row', ()=>{
+        let rows = keyboard(['q w e', 'a s d f'])
+
+        expect(side(rows, rows[0][0], 'right')).toBe(rows[0][1])
+        expect(side(rows, rows[0][0], 'left')).toBe(rows[0][2])
+        expect(side(rows, rows[1][3], 'right')).toBe(rows[1][0])
+    })
+
+    test('skips hidden keys when wrapping', ()=>{
+        let rows = [[key('a', 0), key('b', 55), key('hidden', 110, 0)]]
+
+        expect(side(rows, rows[0][0], 'left')).toBe(rows[0][1])
+        expect(side(rows, rows[0][1], 'right')).toBe(rows[0][0])
+    })
+
+    test('returns null when there is nowhere to go', ()=>{
+        let rows = [[key('only', 0)]]
+
+        expect(side(rows, rows[0][0], 'left')).toBe(null)
+        expect(side(rows, key('not on the keyboard', 0), 'left')).toBe(null)
+    })
+})
+
 describe('keyboard navigation on staggered rows', ()=>{
     // как английская раскладка поиска: 12, 10 и 11 клавиш в ряду
     let rows = keyboard([
@@ -183,6 +209,7 @@ describe('keyboard controller', ()=>{
 
         instance.listener.follow('up', ()=>events.push('up'))
         instance.listener.follow('down', ()=>events.push('down'))
+        instance.listener.follow('left', ()=>events.push('left'))
         instance.toggle()
 
         return {controller, rows, events, focused: ()=>focus, focus: item=>{ focus = item }}
@@ -210,6 +237,26 @@ describe('keyboard controller', ()=>{
 
         expect(h.focused()).toBe(h.rows[2][1])
         expect(h.events).toEqual(['up', 'down'])
+    })
+
+    test('lampa keyboard wraps around the edges, simple keyboard hands focus over', ()=>{
+        let lampa = harness('lampa')
+
+        lampa.focus(lampa.rows[1][0])
+        lampa.controller.left()
+
+        expect(lampa.focused()).toBe(lampa.rows[1][2])
+
+        lampa.controller.right()
+
+        expect(lampa.focused()).toBe(lampa.rows[1][0])
+        expect(lampa.events).toEqual([])
+
+        let simple = harness('simple')
+
+        simple.controller.left()
+
+        expect(simple.events).toEqual(['left'])
     })
 
     test('simple keyboard keeps Navigator navigation', ()=>{

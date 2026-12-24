@@ -573,6 +573,19 @@ function Keyboard(params = {}){
         else this.listener.send(direction)
     }
 
+    /**
+     * Влево/вправо. По клавишам lampa — по кругу внутри ряда,
+     * в simple-режиме — куда ведёт Navigator, с края событие уходит наружу
+     * @param {string} direction - left или right
+     */
+    this._horizontal = function(direction){
+        let target = simple ? false : navigation.side(this._rows(), Navigator.getFocusedElement(), direction)
+
+        if(target) Navigator.focus(target)
+        else if(Navigator.canmove(direction)) Navigator.move(direction)
+        else this.listener.send(direction)
+    }
+
     this.toggle = function(){
         Controller.add('keybord',{
             toggle: ()=>{
@@ -590,16 +603,10 @@ function Keyboard(params = {}){
                 this._vertical('down')
             },
             left: ()=>{
-                if(!Navigator.canmove('left')){
-                    this.listener.send('left')
-                }
-                else Navigator.move('left')
+                this._horizontal('left')
             },
             right: ()=>{
-                if(!Navigator.canmove('right')){
-                    this.listener.send('right')
-                }
-                else Navigator.move('right')
+                this._horizontal('right')
             },
             back: ()=>{
                 this.listener.send('back')

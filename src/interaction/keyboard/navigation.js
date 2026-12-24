@@ -1,5 +1,5 @@
 /**
- * Навигация вверх/вниз по рядам виртуальной клавиатуры.
+ * Навигация по рядам виртуальной клавиатуры.
  *
  * Общий Navigator (straightOnly) при движении вверх/вниз берёт только элементы,
  * которые перекрывают текущий хотя бы на половину его ширины. Ряды клавиатуры
@@ -10,6 +10,8 @@
  * Здесь шаг всегда идёт в соседний ряд, к клавише, ближайшей по горизонтали.
  * Горизонталь запоминается, пока пользователь двигается только вверх/вниз,
  * поэтому фокус не «сползает» вбок, а вниз-вверх возвращает на ту же клавишу.
+ *
+ * Влево/вправо фокус ходит по кругу внутри ряда: с края — на противоположный край.
  *
  * Модуль не знает о DOM: клавиша — любой объект с getBoundingClientRect().
  */
@@ -62,6 +64,27 @@ function Navigation(){
         if(target) anchor = {element: target, x}
 
         return target
+    }
+
+    /**
+     * Соседняя клавиша в том же ряду, с края — на другой край ряда
+     * @param {Array<Array<HTMLElement>>} rows - клавиши по рядам сверху вниз
+     * @param {HTMLElement} key - текущая клавиша
+     * @param {string} direction - left или right
+     * @return {HTMLElement|null} null, если идти некуда
+     */
+    this.side = function(rows, key, direction){
+        let row = rows.find(keys=>keys.indexOf(key) >= 0)
+
+        if(!row) return null
+
+        let visible = row.filter(elem=>elem === key || elem.getBoundingClientRect().width > 0)
+
+        if(visible.length < 2) return null
+
+        let step = direction == 'left' ? -1 : 1
+
+        return visible[(visible.indexOf(key) + step + visible.length) % visible.length]
     }
 }
 
