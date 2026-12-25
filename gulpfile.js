@@ -1,6 +1,8 @@
 /** Что-бы все не пропало! **/
 process.on('uncaughtException', function (err) {
     console.log(err)
+    // Keep the process alive (watch mode), but make the final exit code report the failure.
+    process.exitCode = 1
 });
 
 
