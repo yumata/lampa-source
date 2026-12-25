@@ -342,11 +342,21 @@ function uglify_task() {
                     ('0' + date.getHours()).slice(-2) + ':' +
                     ('0' + date.getMinutes()).slice(-2);
 
-    return src([dstFolder+'app.js'])
-        .pipe(replace('{__APP_HASH__}', getFileHash(dstFolder + '/app.js')))
-        .pipe(replace('{__APP_BUILD__}', full_date))
-        // .pipe(uglify())
-        .pipe(concat('app.min.js')).pipe(dest(dstFolder));
+    // Resolves when app.min.js is written; rejects if any stage of the chain errors.
+    return new Promise((resolve, reject) => {
+        let input  = src([dstFolder+'app.js'])
+        let minify = uglify()
+        let output = input
+            .pipe(replace('{__APP_HASH__}', getFileHash(dstFolder + '/app.js')))
+            .pipe(replace('{__APP_BUILD__}', full_date))
+            // .pipe(minify)
+            .pipe(concat('app.min.js'))
+            .pipe(dest(dstFolder))
+
+        input.on('error', reject)
+        // minify.on('error', reject)
+        output.on('error', reject).on('finish', resolve)
+    })
 }
 
 function test(done){
