@@ -103,25 +103,31 @@ function bubbleFile(name){
         presets: ['@babel/preset-env']
     }), commonjs(), nodeResolve()]
 
-    rollup({
-        input: plgFolder+name,
-        plugins: plug,
-        output: {
-          format: 'iife',
-          sourcemap: isDebugEnabled ? 'inline' : false,
-          sourcemapPathTransform: isDebugEnabled ? pluginSourcemapPathTransform : undefined
-        },
-        onwarn: function ( message ) {
-            return;
-        }
-      })
-      .pipe(source(name))
-      .pipe(buffer())
-      .pipe(fileinclude({
-        prefix: '@@',
-        basepath: '@file'
-      }))
-      .pipe(dest(dstFolder));
+    // Resolves once the bundle is written (or rejects on error), so callers can wait for it.
+    return new Promise((resolve, reject) => {
+        rollup({
+            input: plgFolder+name,
+            plugins: plug,
+            output: {
+              format: 'iife',
+              sourcemap: isDebugEnabled ? 'inline' : false,
+              sourcemapPathTransform: isDebugEnabled ? pluginSourcemapPathTransform : undefined
+            },
+            onwarn: function ( message ) {
+                return;
+            }
+          })
+          .on('error', reject)
+          .pipe(source(name))
+          .pipe(buffer())
+          .pipe(fileinclude({
+            prefix: '@@',
+            basepath: '@file'
+          }))
+          .pipe(dest(dstFolder))
+          .on('finish', resolve)
+          .on('error', reject);
+    });
 }
 
 function getFileHash(path) {
@@ -131,21 +137,27 @@ function getFileHash(path) {
     return hashSum.digest('hex');
 }
 
-function plugins(done) {
-    fs.readdirSync(plgFolder).filter(function (file) {
+function plugins() {
+    // Wait for every plugin's JS bundle and CSS to be written before the task completes.
+    return Promise.all(fs.readdirSync(plgFolder).filter(function (file) {
         return fs.statSync(plgFolder+'/'+file).isDirectory();
-    }).forEach(folder => {
-        bubbleFile(folder+'/'+folder+'.js')
-
-        plugin_sass(plgFolder+'/'+folder)
-    });
-      
-    done();
+    }).map(folder => Promise.all([
+        bubbleFile(folder+'/'+folder+'.js'),
+        new Promise((resolve, reject) => {
+            plugin_sass(plgFolder+'/'+folder, reject)
+                .on('finish', resolve)
+                .on('error', reject);
+        })
+    ])));
 }
 
-function plugin_sass(plugin_src){
+function plugin_sass(plugin_src, reject){
     return src(plugin_src+'/css/*.scss')
-        .pipe(sass.sync().on('error', sass.logError)) // Преобразуем Sass в CSS посредством gulp-sass
+        .pipe(sass.sync().on('error', function (err) {
+            // logError prints the message but ends the stream normally, so report the failure explicitly
+            sass.logError.call(this, err)
+            if (reject) reject(err)
+        })) // Преобразуем Sass в CSS посредством gulp-sass
         .pipe(autoprefixer(['last 100 versions', '> 1%', 'ie 8', 'ie 7', 'ios 6', 'android 4'], { cascade: true })) // Создаем префиксы
         .pipe(uglifycss({
             "maxLineLen": 80,
