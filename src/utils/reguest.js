@@ -8,10 +8,9 @@ import Lang from '../core/lang'
 import Platform from '../core/platform'
 import Manifest from '../core/manifest'
 import Mirrors from '../core/mirrors'
+import Hosts from '../core/hosts'
 import Cache from './cache'
 import Utils from './utils'
-
-let bad_mirrors = {}
 
 /**
  * Универсальный запрос
@@ -329,70 +328,78 @@ function Request(){
     function go(params){
         params.url = params.url || 'no url'
 
-        let error     = false
-        let hasmirror = Manifest.cub_mirrors.find(m=>params.url.indexOf(m) >= 0)
-        
-        if(hasmirror){
-            // Заменияем протокол на живой урл
-            params.url = params.url.replace('http://' + Manifest.cub_domain, Manifest.cub_alive).replace('https://' + Manifest.cub_domain, Manifest.cub_alive)
+        let link  = Hosts.parse(params.url)
+        let retry = false
 
-            let mirrors = Manifest.cub_mirrors
-            
-            Arrays.remove(mirrors, hasmirror)
+        if(link){
+            params.url = aliveProtocol(params.url, link)
 
-            for(let name in bad_mirrors){
-                let mirror = bad_mirrors[name]
+            // Если текущее зеркало на паузе, сразу начинаем с рабочего
+            let mirror = Hosts.pick(params.url)
+            let tried  = [mirror]
 
-                if(Date.now() - mirror.time > 1000 * 60 * 10){
-                    mirror.time = Date.now()
-                    mirror.urls = []
-                }
+            params.url = Hosts.replace(params.url, mirror)
 
-                if(mirror.urls.length > 10){
-                    console.log('Request','bad mirror:', name, 'count:', mirror.urls.length)
+            /**
+             * Повторить запрос на другом зеркале
+             * @param {boolean} only_free не ждать зеркала на паузе, когда есть что отдать из кеша
+             * @returns {boolean} false, если пробовать больше нечего
+             */
+            retry = function(only_free){
+                let next = Hosts.pick(params.url, tried, only_free)
 
-                    Arrays.remove(mirrors, name)
+                if(!next) return false
 
-                    mirror.urls = mirror.urls.slice(-11)
-                }
-            }
+                console.log('Request','try next mirror for:', params.url, 'next mirror:', next)
 
-            error = function(jqXHR, exception){
-                if(mirrors.length > 0 && (jqXHR.status < 400 || jqXHR.error_time > 1000 * 15)){
-                    if(!bad_mirrors[hasmirror]) bad_mirrors[hasmirror] = {
-                        urls: [],
-                        time: Date.now()
-                    }
+                tried.push(next)
 
-                    if(bad_mirrors[hasmirror].urls.indexOf(params.url) < 0){
-                        bad_mirrors[hasmirror].urls.push(params.url)
-                    }
+                params.url = Hosts.replace(params.url, next)
 
-                    let next = mirrors.shift()
+                request(params, retry)
 
-                    console.log('Request','try next mirror for:', params.url, 'next mirror:', next)
-
-                    Manifest.cub_mirrors.forEach(mirror=>{
-                        params.url = params.url.replace(mirror, next)
-                    })
-
-                    hasmirror = next
-
-                    request(params, error)
-                }
-                else{
-                    if(params.before_error) params.before_error(jqXHR, exception);
-
-                    if(params.error) params.error(jqXHR, exception);
-
-                    if(params.after_error) params.after_error(jqXHR, exception);
-
-                    if(params.end) params.end();
-                }
+                return true
             }
         }
 
-        request(params, error)
+        request(params, retry)
+    }
+
+    /**
+     * Поставить протокол, по которому отвечает живое зеркало
+     */
+    function aliveProtocol(url, link){
+        let alive = Manifest.cub_alive.split('://')
+
+        if(link.mirror != Manifest.cub_domain || alive[1] != link.mirror) return url
+
+        // HTTP выбирается, когда по HTTPS не ответило ни одно зеркало, значит и поддомены по HTTPS недоступны
+        if(!link.sub || (alive[0] == 'http' && window.location.protocol != 'https:')) return url.replace(/^https?/i, alive[0])
+
+        return url
+    }
+
+    /**
+     * Не ответило само зеркало: нет связи, ошибка прокси или страница-заглушка вместо ответа.
+     * Ошибки, которые вернул сервер CUB (нет входа, не найдено, лимит), сюда не относятся — на другом зеркале будет то же.
+     */
+    function isMirrorFailure(jqXHR, exception){
+        if(exception === 'abort' || jqXHR.empty_answer) return false
+
+        let code = jqXHR.status || 0
+
+        if(code < 400) return true
+
+        if(code < 500 && code != 403 && code != 451) return false
+
+        try{
+            let json = JSON.parse(jqXHR.responseText)
+
+            return !json || typeof json !== 'object'
+        }
+        catch(e){
+            return true
+        }
     }
 
     function cacheGet(params, callback) {
@@ -431,14 +438,22 @@ function Request(){
     /**
      * Сделать запрос
      * @param {Object} params 
+     * @param {Function|boolean} retry повторить на другом зеркале, false — запрос не к CUB
      */
-    function request(params, errorCallback = false){
+    function request(params, retry = false){
         Lampa.Listener.send('request_before', {params});
 
         let start_time = Date.now()
         let cache_old  = false
 
         var error = function(jqXHR, exception){
+            let failure = retry && isMirrorFailure(jqXHR, exception)
+
+            if(retry){
+                if(failure) Hosts.fail(params.url)
+                else if(exception !== 'abort') Hosts.success(params.url)
+            }
+
             if(params.attempts && params.attempts > 0){
                 params.attempts--
 
@@ -447,8 +462,13 @@ function Request(){
                 return go(params)
             }
 
-            // Если есть старый кеш отдаем его
+            // Ответ 5xx мог прийти уже после записи данных, поэтому такой POST не повторяем
+            let can_retry = failure && !(params.post_data && jqXHR.status >= 400)
+
+            // Если есть старый кеш и рабочих зеркал не осталось, отдаем его
             if(cache_old){
+                if(can_retry && retry(true)) return
+
                 console.log('Request','use old cache for:', params.url, 'key:', cacheName(params))
 
                 return success(cache_old, true)
@@ -468,7 +488,7 @@ function Request(){
             
             console.log('Request',params.post_data ? 'POST' : 'GET','time:',time,'error of '+params.url+' :', errorDecode(jqXHR, exception));
 
-            if(errorCallback) return errorCallback(jqXHR, exception);
+            if(can_retry && retry()) return
 
             if(params.before_error) params.before_error(jqXHR, exception);
 
@@ -488,6 +508,8 @@ function Request(){
         if(params.start) params.start();
 
         let success = function(data, fromcache = false){
+            if(retry && !fromcache) Hosts.success(params.url)
+
             function sendSuccess(send_data){
                 if(params.cache && params.cache.life > 0 && !fromcache) {
                     cacheSet(params, send_data)
@@ -531,7 +553,7 @@ function Request(){
             timeout: timeout,
             crossDomain: true,
             success: (data) => {
-                if(datatype == 'json' && !data) error({status: 500})
+                if(datatype == 'json' && !data) error({status: 500, empty_answer: true})
                 else success(data);
             },
             error: error,
