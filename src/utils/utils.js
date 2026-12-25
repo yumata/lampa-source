@@ -442,7 +442,7 @@ function putScriptAsync(items, complete, error, success, show_logs){
 }
 
 function putScriptOfMirrors(items, complete, error, success, show_logs){
-    let mirrors = (Lampa.Manifest && Lampa.Manifest.cub_mirrors) || []
+    let mirrors = (Lampa.Manifest && Lampa.Manifest.cub_mirrors_allowed) || []
     let l = typeof show_logs !== 'undefined' ? show_logs : true
     let p = 0
 

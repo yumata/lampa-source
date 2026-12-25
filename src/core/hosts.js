@@ -183,7 +183,7 @@ function pick(url, tried = [], only_free = false){
 
     if(!link) return ''
 
-    let list = Manifest.cub_mirrors.filter((m, i, all)=>tried.indexOf(m) == -1 && all.indexOf(m) == i).map((mirror, index)=>{
+    let list = Manifest.cub_mirrors_allowed.filter((m, i, all)=>tried.indexOf(m) == -1 && all.indexOf(m) == i).map((mirror, index)=>{
         return {mirror, index, rank: rank(link, mirror)}
     })
 

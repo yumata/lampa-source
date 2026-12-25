@@ -338,7 +338,7 @@ function Request(){
             let mirror = Hosts.pick(params.url)
             let tried  = [mirror]
 
-            params.url = Hosts.replace(params.url, mirror)
+            params.url = moveTo(params.url, mirror)
 
             /**
              * Повторить запрос на другом зеркале
@@ -354,7 +354,7 @@ function Request(){
 
                 tried.push(next)
 
-                params.url = Hosts.replace(params.url, next)
+                params.url = moveTo(params.url, next)
 
                 request(params, retry)
 
@@ -363,6 +363,12 @@ function Request(){
         }
 
         request(params, retry)
+    }
+
+    function moveTo(url, mirror){
+        url = Hosts.replace(url, mirror)
+
+        return aliveProtocol(url, Hosts.parse(url))
     }
 
     /**

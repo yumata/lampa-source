@@ -8,7 +8,7 @@ import Settings from '../interaction/settings/api'
 import Account from '../core/account/account'
 import Arrays from '../utils/arrays'
 import Manifest from '../core/manifest'
-import Utils from '../utils/utils'
+import Mirrors from '../core/mirrors'
 
 let open_about   = false
 let press_button = 0
@@ -112,6 +112,24 @@ function params(){
     Lampa.SettingsApi.addParam({
         component,
         param: {
+            name: 'cub_mirror_mode',
+            type: 'select',
+            values: {
+                auto: Lampa.Lang.translate('developer_param_mirror_auto'),
+                fixed: Lampa.Lang.translate('developer_param_mirror_fixed')
+            },
+            default: 'auto'
+        },
+        field: {
+            name: Lampa.Lang.translate('developer_param_mirror'),
+            description: Lampa.Lang.translate('developer_param_mirror_descr')
+        },
+        onChange: Mirrors.choose
+    })
+
+    Lampa.SettingsApi.addParam({
+        component,
+        param: {
             name: 'cub_domain',
             type: 'select',
             values,
@@ -120,9 +138,7 @@ function params(){
         field: {
             name: Lampa.Lang.translate('settings_cub_domain'),
         },
-        onChange: (e)=>{
-            Storage.set('cub_alive', Utils.protocol() + Manifest.cub_domain, true)
-        }
+        onChange: Mirrors.choose
     })
 }
 

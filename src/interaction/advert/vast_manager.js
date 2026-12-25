@@ -36,7 +36,7 @@ class VastManager {
         let self = this
 
         let request = function(){
-            let domain = Manifest.cub_mirrors[pos]
+            let domain = Manifest.cub_mirrors_allowed[pos]
 
             if(!domain) return
 

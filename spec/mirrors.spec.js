@@ -1,14 +1,17 @@
 import {expect, test, vi, beforeEach, afterEach} from 'vitest'
 
 let h = vi.hoisted(()=>({
-    manifest: {cub_mirrors: ['a.com', 'b.com', 'c.com'], cub_domain: 'a.com', cub_alive: 'https://a.com'},
+    manifest: {
+        cub_mirrors: ['a.com', 'b.com', 'c.com'], cub_domain: 'a.com', cub_alive: 'https://a.com', cub_domain_prefer: '', fixed: false,
+        get cub_mirrors_allowed(){ return this.fixed ? [this.cub_domain] : this.cub_mirrors }
+    },
     cache: null
 }))
 
 vi.mock('../src/core/manifest', ()=>({default: h.manifest}))
 vi.mock('../src/core/storage/storage', ()=>({default: {
     set: (name, value)=>{ h.manifest[name] = value },
-    get: ()=>'',
+    get: name=>h.manifest[name] || '',
     value: ()=>'',
     field: (name)=>name == 'request_caching'
 }}))
@@ -55,6 +58,8 @@ beforeEach(async ()=>{
 
     h.manifest.cub_domain = 'a.com'
     h.manifest.cub_alive  = 'https://a.com'
+    h.manifest.cub_domain_prefer = ''
+    h.manifest.fixed = false
     h.cache = null
     calls   = []
     server  = ()=>({ok: {fine: true}})
@@ -323,4 +328,68 @@ test('серия сбоев запускает внеочередную пров
 
     await wait(30000)
     expect(h.manifest.cub_domain).toBe('b.com')
+})
+
+test('выбранное вручную зеркало восстановилось — возвращаемся на него', async ()=>{
+    server = checker({'b.com': 'mbt'})
+    Mirrors.choose()
+    await wait(30000)
+    expect(h.manifest.cub_domain).toBe('b.com')
+
+    // отвечает, но не полностью — рано
+    server = checker({'a.com': 'm', 'b.com': 'mbt'})
+    Mirrors.task()
+    await wait(30000)
+    expect(h.manifest.cub_domain).toBe('b.com')
+
+    server = checker({'a.com': 'mbt', 'b.com': 'mbt'})
+    Mirrors.task()
+    await wait(30000)
+    expect(h.manifest.cub_alive).toBe('https://a.com')
+    expect(Hosts.pick('https://a.com/x')).toBe('a.com')
+})
+
+test('зеркало сменилось само, вручную не выбирали — остаёмся на новом', async ()=>{
+    server = checker({'b.com': 'mbt'})
+    Mirrors.task()
+    await wait(30000)
+    server = checker({'a.com': 'mbt', 'b.com': 'mbt'})
+    Mirrors.task()
+    await wait(30000)
+    expect(h.manifest.cub_domain).toBe('b.com')
+})
+
+test('только выбранное: другие домены не используются ни в проверке, ни в запросах', async ()=>{
+    h.manifest.fixed = true
+    server = url=>host(url).indexOf('a.com') >= 0 ? null : {ok: {fine: true}}
+    Mirrors.choose()
+    for(let i = 0; i < 4; i++) send('https://a.com/' + 'xyzw'[i])
+    let r = send('https://b.com/x')
+    await wait(200000)
+    expect(r.error).toBeTruthy()
+    expect(calls.filter(url=>!/^https?:\/\/(tmdb\.)?a\.com\//.test(url))).toEqual([])
+    expect(h.manifest.cub_domain).toBe('a.com')
+})
+
+test('только выбранное: домен отвечает лишь по HTTP — меняется только протокол', async ()=>{
+    h.manifest.fixed = true
+    server = checker({'http a.com': 'mbt', 'b.com': 'mbt'})
+    Mirrors.choose()
+    await wait(30000)
+    expect(h.manifest.cub_alive).toBe('http://a.com')
+
+    calls = []
+    send('https://tmdb.b.com/')
+    await wait(20)
+    expect(calls).toEqual(['http://tmdb.a.com/'])
+})
+
+test('выбор во время проверки не теряется', async ()=>{
+    server = checker({'a.com': 'mbt', 'c.com': 'mbt'})
+    Mirrors.choose()
+    h.manifest.cub_domain = 'c.com'
+    Mirrors.choose()
+    await wait(30000)
+    expect(h.manifest.cub_alive).toBe('https://c.com')
+    expect(calls.some(url=>host(url) == 'c.com')).toBe(true)
 })

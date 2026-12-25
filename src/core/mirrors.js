@@ -11,6 +11,7 @@ let GOOD_SCORE    = 3
 
 let connected = true
 let searching = false
+let again     = false
 let last_time = 0
 let retry
 
@@ -168,7 +169,7 @@ function rate(url, call){
  */
 function find(protocol){
     return new Promise((resolve)=>{
-        let mirrors = Manifest.cub_mirrors
+        let mirrors = Manifest.cub_mirrors_allowed
         let pending = mirrors.length
         let best    = {url: '', score: 0}
 
@@ -199,6 +200,42 @@ function findAny(){
 }
 
 /**
+ * Вернуться на зеркало, которое пользователь выбрал сам, если оно снова полностью исправно
+ * @param {function} call вызывается после проверки
+ */
+function restore(call){
+    let prefer = Storage.get('cub_domain_prefer', '')
+
+    if(!prefer || prefer == Manifest.cub_domain || Manifest.cub_mirrors_allowed.indexOf(prefer) == -1) return call()
+
+    let current = Manifest.cub_alive
+
+    rate('https://' + prefer, (score)=>{
+        if(score >= GOOD_SCORE && Manifest.cub_alive == current){
+            // Паузу хост получил до восстановления
+            Hosts.reset()
+
+            redirect('https://' + prefer)
+        }
+
+        call()
+    })
+}
+
+/**
+ * Пользователь выбрал зеркало или режим в меню разработчика
+ */
+function choose(){
+    Storage.set('cub_domain_prefer', Manifest.cub_domain, true)
+    Storage.set('cub_alive', 'https://' + Manifest.cub_domain, true)
+
+    Hosts.reset()
+
+    if(searching) again = true
+    else search()
+}
+
+/**
  * Полностью проверить текущее зеркало и сменить его, если есть зеркало лучше
  */
 function search(){
@@ -213,6 +250,13 @@ function search(){
         searching = false
 
         status(online)
+
+        // Пока проверяли, пользователь выбрал другое зеркало
+        if(again){
+            again = false
+
+            search()
+        }
     }
 
     rate(current, (score)=>{
@@ -221,7 +265,7 @@ function search(){
         let secure = current.indexOf('https://') == 0
 
         // Каталог мог не ответить, но его запросы сами уйдут на другое зеркало
-        if(score >= GOOD_SCORE && secure) return finish(true)
+        if(score >= GOOD_SCORE && secure) return restore(()=>finish(true))
 
         findAny().then((best)=>{
             let better = best.score > score || (!secure && best.score >= GOOD_SCORE && best.url.indexOf('https://') == 0)
@@ -275,5 +319,6 @@ function task(call){
 export default {
     init,
     task,
+    choose,
     connected: ()=>connected
 }

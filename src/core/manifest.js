@@ -93,6 +93,21 @@ Object.defineProperty(object, 'cub_domain', {
 })
 
 /**
+ * В меню разработчика закреплено одно зеркало, на другие не переключаемся.
+ * Вместе с режимом разработчика закрепление выключается, иначе его негде было бы отменить
+ */
+Object.defineProperty(object, 'cub_mirror_fixed', { 
+    get: ()=> localStorage.getItem('developer_enabled') == 'true' && localStorage.getItem('cub_mirror_mode') == 'fixed'
+})
+
+/**
+ * Зеркала, на которые сейчас можно отправлять запросы
+ */
+Object.defineProperty(object, 'cub_mirrors_allowed', { 
+    get: ()=> object.cub_mirror_fixed ? [object.cub_domain] : object.cub_mirrors
+})
+
+/**
  * Текущее живое зеркало с протоколом http|https
  */
 Object.defineProperty(object, 'cub_alive', { 
