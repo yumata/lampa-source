@@ -88,12 +88,12 @@ function merge() {
           })
 
           // Name of the output file.
-          .pipe(source('app.js'))
-          .pipe(buffer())
+          .pipe(source('app.js')).on('error', reject)
+          .pipe(buffer()).on('error', reject)
           //.pipe(uglify())
-          .pipe(replace(/return kIsNodeJS/g, "return false"))
+          .pipe(replace(/return kIsNodeJS/g, "return false")).on('error', reject)
           // Where to send the output file
-          .pipe(dest(dstFolder))
+          .pipe(dest(dstFolder)).on('error', reject)
           .on('finish', resolve)
           .on('error', reject);
     });
@@ -350,15 +350,15 @@ function uglify_task() {
         let input  = src([dstFolder+'app.js'])
         let minify = uglify()
         let output = input
-            .pipe(replace('{__APP_HASH__}', getFileHash(dstFolder + '/app.js')))
-            .pipe(replace('{__APP_BUILD__}', full_date))
+            .on('error', reject)
+            .pipe(replace('{__APP_HASH__}', getFileHash(dstFolder + '/app.js'))).on('error', reject)
+            .pipe(replace('{__APP_BUILD__}', full_date)).on('error', reject)
             // .pipe(minify)
-            .pipe(concat('app.min.js'))
-            .pipe(dest(dstFolder))
+            .pipe(concat('app.min.js')).on('error', reject)
+            .pipe(dest(dstFolder)).on('error', reject)
 
-        input.on('error', reject)
         // minify.on('error', reject)
-        output.on('error', reject).on('finish', resolve)
+        output.on('finish', resolve)
     })
 }
 
