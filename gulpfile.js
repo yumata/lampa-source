@@ -289,9 +289,12 @@ function watch(done){
 
         if(path.indexOf('.css') > -1) return;
 
-        timer = setTimeout(
-            series(merge, plugins, sass_task, lang_task, sync_web, build_web)
-        ,5000)
+        timer = setTimeout(() => {
+            series(merge, plugins, sass_task, lang_task, sync_web, build_web)(function (err) {
+                if (err) console.error('Rebuild failed:', err.message || err)
+                else console.log('Rebuild finished')
+            })
+        }, 5000)
     }
 
     watcher.on('add', function(path) {
