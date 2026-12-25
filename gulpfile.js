@@ -331,10 +331,8 @@ function uglify_task() {
     return src([dstFolder+'app.js'])
         .pipe(replace('{__APP_HASH__}', getFileHash(dstFolder + '/app.js')))
         .pipe(replace('{__APP_BUILD__}', full_date))
+        // .pipe(uglify())
         .pipe(concat('app.min.js')).pipe(dest(dstFolder));
-
-
-    return src([dstFolder+'app.js']).pipe(concat('app.min.js')).pipe(dest(dstFolder));
 }
 
 function test(done){
