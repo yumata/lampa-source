@@ -49,49 +49,52 @@ var docFolder = './build/doc/';
 
 var isDebugEnabled = false;
 
-function merge(done) {
+function merge() {
     let plugins = [babel({
         babelHelpers: 'bundled',
         presets: ['@babel/preset-env']
     }), commonjs(), nodeResolve(), worker()]
 
-    rollup({
-        // Point to the entry file
-        input: srcFolder+"app.js",
+    // Resolves once app.js is written (or rejects on error), so tasks that follow wait for it.
+    return new Promise((resolve, reject) => {
+        rollup({
+            // Point to the entry file
+            input: srcFolder+"app.js",
 
-        // Apply plugins
-        plugins: plugins,
+            // Apply plugins
+            plugins: plugins,
 
-        // Use cache for better performance
-        //cache: cache,
+            // Use cache for better performance
+            //cache: cache,
 
-        // Note: these options are placed at the root level in older versions of Rollup
-        output: {
-          // Output bundle is intended for use in browsers
-          // (iife = "Immediately Invoked Function Expression")
-          format: 'iife',
-          sourcemap: isDebugEnabled ? 'inline' : false
-        },
+            // Note: these options are placed at the root level in older versions of Rollup
+            output: {
+              // Output bundle is intended for use in browsers
+              // (iife = "Immediately Invoked Function Expression")
+              format: 'iife',
+              sourcemap: isDebugEnabled ? 'inline' : false
+            },
 
-        onwarn: function ( message ) {
-            return;
-        }
-      })
-      .on('bundle', function(bundle) {
-        // Update cache data after every bundle is created
-        //cache = bundle;
-      })
+            onwarn: function ( message ) {
+                return;
+            }
+          })
+          .on('error', reject)
+          .on('bundle', function(bundle) {
+            // Update cache data after every bundle is created
+            //cache = bundle;
+          })
 
-      // Name of the output file.
-      .pipe(source('app.js'))
-      .pipe(buffer())
-      //.pipe(uglify())
-      .pipe(replace(/return kIsNodeJS/g, "return false"))
-      .pipe(replace(/return kIsNodeJS/g, "return false"))
-      // Where to send the output file
-      .pipe(dest(dstFolder));
-      
-    done();
+          // Name of the output file.
+          .pipe(source('app.js'))
+          .pipe(buffer())
+          //.pipe(uglify())
+          .pipe(replace(/return kIsNodeJS/g, "return false"))
+          // Where to send the output file
+          .pipe(dest(dstFolder))
+          .on('finish', resolve)
+          .on('error', reject);
+    });
 }
 
 function bubbleFile(name){
@@ -415,6 +418,7 @@ function buildDoc(done){
 exports.pack_webos   = series(sync_webos, uglify_task, public_webos, index_webos);
 exports.pack_tizen   = series(sync_tizen, uglify_task, public_tizen, index_tizen);
 exports.pack_github  = series(sync_github, uglify_task, public_github, write_manifest, index_github);
+exports.build        = series(merge, lang_task, sync_github, uglify_task, public_github, write_manifest, index_github);
 exports.pack_plugins = series(plugins);
 exports.test         = series(test);
 exports.default = parallel(watch, browser_sync);
