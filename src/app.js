@@ -685,7 +685,7 @@ function startApp(){
     LoadingProgress.status('ServiceDeveloper init')
 
     ServiceTorserver.init()
-    LoadingProgress.status('ServiceTorserver init')
+    LoadingProgress.status('Server init')
 
     ServiceWatched.init()
     LoadingProgress.status('ServiceWatched init')

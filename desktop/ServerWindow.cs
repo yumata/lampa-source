@@ -41,7 +41,7 @@ internal sealed class ServerWindow:Form {
 
     public ServerWindow(LocalServer service,WindowLayout layout,bool startup){
         server=service;initial=startup;
-        Text=startup?"ISKRA":"ISKRA   ·   Сервер";
+        Text=startup?"ISKRA":"ISKRA   ·   Server";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         layout.Apply(this);
         BackColor=view.DefaultBackgroundColor=Appearance.ColorAt(2);
@@ -132,7 +132,7 @@ internal sealed class ServerWindow:Form {
                     if(server.Enabled)return;
                     starting=true;
                     using(var picker=new OpenFileDialog{
-                        Title="Выберите TorrServer для Windows", Filter="TorrServer (TorrServer*.exe)|TorrServer*.exe",
+                        Title="Выберите Server для Windows", Filter="Server (*.exe)|Server.exe;TorServer*.exe;TorrServer*.exe",
                         CheckFileExists=true,Multiselect=false,RestoreDirectory=true,DereferenceLinks=false
                     }){
                         if(picker.ShowDialog(this)==DialogResult.OK){

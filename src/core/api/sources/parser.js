@@ -278,7 +278,7 @@ function get(params = {}, oncomplete, onerror){
         if(torr_link){
             torrserver(params, Utils.checkEmptyUrl(torr_link), complete, error)
         } else {
-            error(Lang.translate('torrent_parser_set_link') + ': TorrServer')
+            error(Lang.translate('torrent_parser_set_link') + ': Server')
         }
     }
 }
@@ -387,9 +387,9 @@ function prowlarr(params = {}, base_url, api_key, source_rank, oncomplete, onerr
     })
 }
 
-// TorrServer exposes two search backends:
+// Server exposes two search backends:
 //   /search/?query=...         — built-in rutor scraper (no setup).
-//   /torznab/search/?query=... — Torznab indexer(s) configured inside TorrServer
+//   /torznab/search/?query=... — Torznab indexer(s) configured inside Server
 //                                (EnableTorznabSearch + TorznabUrls). Same JSON
 //                                shape (models.TorrentDetails) as /search/.
 // `torrserver_search_type`: 'rutor' | 'torznab' | 'both' (default 'both').

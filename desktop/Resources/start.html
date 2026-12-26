@@ -43,16 +43,16 @@ input,.file{width:100%;background:var(--panel);border:1px solid #ffffff21;paddin
 <body>
 <main>
 <header><!--LOGO--></header>
-<h1 id="title">Подключить TorrServer</h1>
+<h1 id="title">Подключить Server</h1>
 <p id="note">Для просмотра и загрузки торрентов</p>
 <form id="form">
 <div class="switch" role="group" aria-label="Способ подключения">
 <button type="button" id="urlMode" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg>По адресу</button>
 <button type="button" id="fileMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 8V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8h20"/></svg>Файл на ПК</button>
 </div>
-<input id="address" aria-label="Адрес запущенного TorrServer" maxlength="420" spellcheck="false" autocomplete="off" placeholder="192.168.1.5:8090" value="http://127.0.0.1:8090">
+<input id="address" aria-label="Адрес запущенного Server" maxlength="420" spellcheck="false" autocomplete="off" placeholder="192.168.1.5:8090" value="http://127.0.0.1:8090">
 <div id="filePanel" hidden>
-<button type="button" class="file" id="choose"><span id="filename">TorrServer.exe</span><strong id="browse">Выбрать</strong></button>
+<button type="button" class="file" id="choose"><span id="filename">Server.exe</span><strong id="browse">Выбрать</strong></button>
 <p id="trust">Выберите файл из источника, которому доверяете.</p>
 </div>
 <div role="alert" id="warning" hidden></div>
@@ -62,7 +62,7 @@ input,.file{width:100%;background:var(--panel);border:1px solid #ffffff21;paddin
 <button id="stop" hidden></button>
 <button id="skip">Без сервера · Открыть каталог</button>
 <div class="links">
-<button id="help">Где взять TorrServer ↗</button>
+<button id="help">Где взять Server ↗</button>
 <button id="forget" hidden>Забыть выбор</button>
 </div>
 </main>
@@ -83,10 +83,10 @@ function mode(file){
  $('filePanel').hidden=!file
  $('address').hidden=file
  $('choose').hidden=!state.file
- $('filename').textContent=(state.file||'').split('\\').pop()
+ $('filename').textContent=state.file?'Server · файл выбран':''
  $('filename').title=state.file||''
  $('browse').textContent='Изменить'
- $('submit').textContent=file?(state.file?'Запустить TorrServer':'Выбрать TorrServer.exe'):'Подключиться'
+ $('submit').textContent=file?(state.file?'Запустить Server':'Выбрать файл Server'):'Подключиться'
  $('note').textContent=file?'Запуск только по нажатию кнопки':'Введите адрес работающего сервера'
 }
 bridge.addEventListener('message',({data})=>{
@@ -109,7 +109,7 @@ bridge.addEventListener('message',({data})=>{
  $('address').value=state.address
  mode(!!state.useFile)
  if(active){
-  $('title').textContent='TorrServer подключён'
+  $('title').textContent='Server подключён'
   $('note').textContent=state.owned?'Запущен из выбранного файла':'Сервер работает отдельно от ISKRA'
  }
 })

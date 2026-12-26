@@ -143,7 +143,7 @@ internal sealed partial class PlayerWindow {
             string cmd=val as string;
 #if !QA || CHECKSTART
             if(!server.Enabled&&(cmd=="vlcStream"||cmd=="measure"||cmd=="add"||cmd=="switchSource"||cmd=="episodes"||cmd=="resume"||cmd=="first")){
-                LibraryError("Сначала подключите TorrServer в настройках или через F10.");return;
+                LibraryError("Сначала подключите Server в настройках или через F10.");return;
             }
 #endif
             if(cmd=="smart"&&!fromGesture)return;

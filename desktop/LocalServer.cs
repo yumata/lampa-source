@@ -76,13 +76,13 @@ internal sealed class LocalServer {
 
     internal static bool ValidFileName(string path) {
         return !string.IsNullOrEmpty(path) && Regex.IsMatch(path,@"\A[A-Za-z]:\\[^:\r\n""]+\z") &&
-            Regex.IsMatch(Path.GetFileName(path),@"\ATorrServer[-a-zA-Z0-9_. ()]*\.exe\z",RegexOptions.IgnoreCase);
+            Regex.IsMatch(Path.GetFileName(path),@"\A(?:Server|Torr?Server[-a-zA-Z0-9_. ()]*)\.exe\z",RegexOptions.IgnoreCase);
     }
     static FileStream OpenProgram(string path) {
         if(!ValidFileName(path) || !string.Equals(path,Path.GetFullPath(path),StringComparison.OrdinalIgnoreCase) ||
            new DriveInfo(Path.GetPathRoot(path)).DriveType!=DriveType.Fixed)
-            throw new IOException("Выберите TorrServer для Windows на локальном диске.");
-        if(!File.Exists(path)) throw new IOException("Файл не найден. Выберите TorrServer заново.");
+            throw new IOException("Выберите Server для Windows на локальном диске.");
+        if(!File.Exists(path)) throw new IOException("Файл не найден. Выберите Server заново.");
         for(FileSystemInfo f = new FileInfo(path); f!=null; f=f is FileInfo file ? file.Directory : ((DirectoryInfo)f).Parent)
             if((f.Attributes & FileAttributes.ReparsePoint)!=0) throw new IOException("Выберите сам файл вместо ссылки.");
         return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -113,8 +113,8 @@ internal sealed class LocalServer {
     }
     static void Check(string status) {
         if(status=="auth")throw new IOException("Сервер требует пароль. Подключение с авторизацией пока не поддерживается.");
-        if(status=="other")throw new IOException("По этому адресу не ответил TorrServer. Проверьте порт.");
-        if(status!="ready")throw new IOException("Нет ответа. Проверьте адрес и убедитесь, что TorrServer запущен.");
+        if(status=="other")throw new IOException("Server не найден по этому адресу. Проверьте порт.");
+        if(status!="ready")throw new IOException("Нет ответа. Проверьте адрес и убедитесь, что Server запущен.");
     }
     public async Task Connect(string input) {
         if(Busy || Enabled || Closing)return;
@@ -148,7 +148,7 @@ internal sealed class LocalServer {
                         status=await Task.Run(()=>Probe(Local,850));
                         if(status=="ready")break;
                     }
-                    if(!Running)throw new IOException("Программа завершилась. Проверьте выбранный файл TorrServer.");
+                    if(!Running)throw new IOException("Программа завершилась. Проверьте выбранный файл Server.");
                 }
                 if(Closing){Stop();return;}
                 Check(status);

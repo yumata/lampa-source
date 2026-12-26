@@ -124,15 +124,15 @@ func measureLocal(base, dir string) (int64, error) {
 	start := time.Now()
 	res, err := libClient.Do(req)
 	if err != nil {
-		return 0, errors.New("TorrServer не отвечает")
+		return 0, errors.New("Server не отвечает")
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
-		return 0, errors.New("Этот TorrServer не поддерживает тест")
+		return 0, errors.New("Этот Server не поддерживает тест")
 	}
 	n, err := io.CopyN(tmp, res.Body, size)
 	if err != nil || n != size || tmp.Sync() != nil {
-		return 0, errors.New("Не удалось записать 32 МБ из TorrServer на диск")
+		return 0, errors.New("Не удалось записать 32 МБ из Server на диск")
 	}
 	return int64(float64(n) / time.Since(start).Seconds()), nil
 }

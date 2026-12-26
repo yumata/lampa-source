@@ -11,7 +11,7 @@ let html = `<div class="error">
         <div>Причины</div>
         <ul>
             <li>Запрос на пинг вернул неверный формат</li>
-            <li>Ответ от TorServer: <code>{echo}</code></li>
+            <li>Ответ от Server: <code>{echo}</code></li>
         </ul>
     </div>
 

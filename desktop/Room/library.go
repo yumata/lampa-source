@@ -158,7 +158,7 @@ func (l *library) handle(b []byte) {
 			}
 			if c.Endpoint != "" {
 				if !validEndpoint(c.Endpoint) {
-					l.emit("error", "Некорректный адрес TorrServer")
+					l.emit("error", "Некорректный адрес Server")
 					return
 				}
 				l.base = c.Endpoint
@@ -385,7 +385,7 @@ func (l *library) call(ctx context.Context, path string, params any, out any) er
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 12<<20)).Decode(out) != nil {
-		return errors.New("TorrServer не вернул данные о раздаче")
+		return errors.New("Server не вернул данные о раздаче")
 	}
 	return nil
 }
@@ -647,7 +647,8 @@ func (l *library) download(ctx context.Context, m *MovieFile) error {
 	return nil
 }
 
-var errOffline = errors.New("Нет связи с TorrServer")
+var legacyServerNames = strings.NewReplacer("TorrServer", "Server", "TorServer", "Server")
+var errOffline = errors.New("Нет связи с Server")
 var errNoPeers = errors.New("Нет данных от раздающих. Повторите позже")
 var errStalled = errors.New("Передача прервана. Можно продолжить с сохранённой позиции")
 
@@ -665,7 +666,7 @@ func (l *library) transfer(ctx context.Context, m *MovieFile, delay time.Duratio
 		l.mu.Unlock()
 		reason := "Обрыв потока"
 		if err == errOffline {
-			reason = "TorrServer не ответил"
+			reason = "Server не ответил"
 		} else if err == errNoPeers {
 			reason = "Ждём раздающих"
 		}
@@ -738,7 +739,9 @@ func libraryMain(testPort bool) {
 		}
 	}
 	for _, m := range l.Items {
-		if m.State == "error" && m.Done > 0 && (m.Note == errOffline.Error() || m.Note == "Нет связи с локальным TorrServer") {
+		// Upgrade status text saved by previous versions, leaving file names and paths intact.
+		m.Note = legacyServerNames.Replace(m.Note)
+		if m.State == "error" && m.Done > 0 && (m.Note == errOffline.Error() || m.Note == "Нет связи с локальным Server") {
 			m.State = "queued"
 			m.Note = ""
 		}

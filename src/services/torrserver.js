@@ -19,7 +19,7 @@ function init(){
         Settings.listener.follow('open', (e)=>{
             if(e.name !== 'server') return
             e.body.find('[data-name="torrserver_url"],[data-name="torrserver_url_two"],[data-name="torrserver_use_link"],[data-name="torrserver_auth"],[data-name="torrserver_login"],[data-name="torrserver_password"]').remove()
-            const choice = $('<div class="settings-param selector"><div class="settings-param__name">Подключение TorrServer</div><div class="settings-param__value"></div></div>')
+            const choice = $('<div class="settings-param selector"><div class="settings-param__name">Подключение Server</div><div class="settings-param__value"></div></div>')
             choice.find('.settings-param__value').text(window.iskraEndpoint || 'Настроить')
             choice.on('hover:enter', ()=>window.open(location.origin+'/server','_blank'))
             e.body.prepend(choice)

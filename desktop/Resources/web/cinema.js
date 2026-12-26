@@ -1731,7 +1731,7 @@ function showSettings(){
      <span class="scene" aria-hidden="true"><i></i><i></i><i></i></span><span class="label">${name}${ic('check')}</span></button>`).join('')}</div>
    <div class="accentEdit"><label><input type="color" name="accent">Свой акцент</label><button class="inline" type="button" data-reset>Вернуть цвет темы</button></div>
    <div class="settingLinks">
-    <button type="button" data-server>${ic('download')}TorrServer<small></small>${ic('right')}</button>
+    <button type="button" data-server>${ic('download')}Server<small></small>${ic('right')}</button>
     <button type="button" data-advanced>${ic('gear')}Все настройки Lampa${ic('right')}</button>
    </div>
    <div class="formFoot"><button data-go="cancel" class="secondary">Отмена</button><button class="primary" type="button" data-save>Сохранить</button></div>
@@ -1762,7 +1762,7 @@ function openServer(){
  window.open(location.origin+'/server','_blank')
 }
 function requireServer(){
- showDownloadDialog('TorrServer не подключён','<p>Чтобы смотреть раздачи и загружать фильмы, подключите сервер. Скачанные фильмы доступны в медиатеке.</p><div class="formFoot"><button class="secondary" data-go="cancel">Отмена</button><button class="primary" data-go="openServer">Подключить сервер</button></div>')
+ showDownloadDialog('Server не подключён','<p>Чтобы смотреть раздачи и загружать фильмы, подключите сервер. Скачанные фильмы доступны в медиатеке.</p><div class="formFoot"><button class="secondary" data-go="cancel">Отмена</button><button class="primary" data-go="openServer">Подключить сервер</button></div>')
 }
 function showDownloadDialog(top,html){
  dialog.innerHTML=`<div class="dlDialog">${btn('cancel','close','Закрыть','class="cancel"')}<h2>${esc(top)}</h2>${html}</div>`;
@@ -1812,10 +1812,10 @@ function rememberRate(item,d){
 function measurement(){
  if(!localCheck)return ''
  if(localCheck.Message)return localCheck.Message
- if(localCheck.waiting)return 'Проверяем путь от TorrServer до диска…'
+ if(localCheck.waiting)return 'Проверяем путь от Server до диска…'
  const m=library.Items.find(x=>x.State==='active')
- const info=['TorrServer → диск · '+bytes(localCheck.Speed)+'/с.']
- if(serverLimit>0)info.push('В TorrServer задан предел '+serverLimit+' КБ/с.')
+ const info=['Server → диск · '+bytes(localCheck.Speed)+'/с.']
+ if(serverLimit>0)info.push('В Server задан предел '+serverLimit+' КБ/с.')
  else if(!m||localCheck.id!==m.ID)info.push('Локальный тест. Скорость интернета здесь не учитывается.')
  else{
   const rows=(netHistory.get(m.ID)||[]).filter(x=>Date.now()-x.time<22000)
@@ -1856,7 +1856,7 @@ async function refreshStats(){
   rememberRate(item,d);showMeasurement()
   liveStats.set(item.ID,(+d.active_peers===0?'Нет активных пиров · ':'')+'Участники '+peerStat(d.active_peers)+' из '+peerStat(d.total_peers)+' · раздающих подключено '+peerStat(d.connected_seeders)+(d.download_speed!=null?' · сеть '+bytes(+d.download_speed||0)+'/с':''));
   if(library.Items.includes(item))refreshQueue(item)
- }catch{liveStats.set(item.ID,'TorrServer не отвечает · проверяем подключение');refreshQueue(item)}finally{checking=false}
+ }catch{liveStats.set(item.ID,'Server не отвечает · проверяем подключение');refreshQueue(item)}finally{checking=false}
 }
 setInterval(refreshStats,3200);
 function meter(m){
@@ -1887,8 +1887,8 @@ async function networkHealth(force=false){
  try{
   const cfg=await tsAPI('/settings',{action:'get'})
   serverLimit=+cfg.DownloadRateLimit||0
-  networkText=['TorrServer на связи',+cfg.DownloadRateLimit>0?'лимит '+cfg.DownloadRateLimit+' КБ/с':'без лимита скорости',cfg.ConnectionsLimit?'до '+cfg.ConnectionsLimit+' соединений':'',cfg.DisableUPNP?'UPnP выключен':'UPnP включён'].filter(Boolean).join(' · ')
- }catch{networkText='TorrServer не отвечает. Проверьте подключение через F10.'}
+  networkText=['Server на связи',+cfg.DownloadRateLimit>0?'лимит '+cfg.DownloadRateLimit+' КБ/с':'без лимита скорости',cfg.ConnectionsLimit?'до '+cfg.ConnectionsLimit+' соединений':'',cfg.DisableUPNP?'UPnP выключен':'UPnP включён'].filter(Boolean).join(' · ')
+ }catch{networkText='Server не отвечает. Проверьте подключение через F10.'}
  const line=$('.networkLine',main);if(line)line.textContent=networkText
 }
 setInterval(()=>networkHealth(),8500)
@@ -1980,7 +1980,7 @@ function downloadPage(){
  const groupReady=groupFilter&&selected.length&&selected.every(m=>m.State==='ready');
  const head=heading((done?'Скачано':'В очереди')+' · '+rows.length,`${done?'<button data-go="together" class="secondary">'+ic('people')+'Смотреть файл с ПК вместе</button>':''}<button data-go="folder" class="secondary">${ic('gear')}Папка загрузок</button>`);
  main.innerHTML=body(mediaTabs()+head+`<p class="folderText">${esc(library.Folder||'При первой загрузке выберите папку на компьютере')}</p>
- ${!done?serverOff()?'<div class="networkTest"><div class="networkLine" role="status">Очередь ждёт подключения к TorrServer</div><button class="primary" data-go="openServer">Подключить сервер</button></div>':'<div class="networkTest"><div class="networkLine" role="status">Проверяем TorrServer…</div><button class="secondary" data-go="measure" title="32 МБ от выбранного TorrServer в папку загрузки. Тестовый файл удалится автоматически.">Проверить скорость</button></div><div class="localResult" role="status"></div>':''}<div class="dlGroups">${groupNames.length?`<select name="group"><option value="">Все плейлисты</option>${groupNames.map(g=>`<option ${groupFilter===g?'selected':''}>${esc(g)}</option>`)}</select>`:''}
+ ${!done?serverOff()?'<div class="networkTest"><div class="networkLine" role="status">Очередь ждёт подключения к Server</div><button class="primary" data-go="openServer">Подключить сервер</button></div>':'<div class="networkTest"><div class="networkLine" role="status">Проверяем Server…</div><button class="secondary" data-go="measure" title="32 МБ от выбранного Server в папку загрузки. Тестовый файл удалится автоматически.">Проверить скорость</button></div><div class="localResult" role="status"></div>':''}<div class="dlGroups">${groupNames.length?`<select name="group"><option value="">Все плейлисты</option>${groupNames.map(g=>`<option ${groupFilter===g?'selected':''}>${esc(g)}</option>`)}</select>`:''}
  ${groupReady?`<button data-go="groupRoom" class="joinBtn">${ic('people')}Смотреть плейлист вместе</button>`:''}</div>`+
  (done&&rows.length?mediaOptions():'')+(rows.length?`<div class="dlRows">${rows.map(m=>`<article data-job="${m.ID}">
  <div class="dlCover">${m.Poster?`<img alt="" src="${img(m.Poster,'w185')}">`:ic('play')}${m.State!=='ready'?wheel(m):''}</div>
@@ -1990,9 +1990,9 @@ function downloadPage(){
 let sourceRows=[],sourceCard=null,togetherMode=false,replacing=null;
 async function tsAPI(path,body){
  const base=window.iskraEndpoint
- if(!base)throw Error('Подключите TorrServer через F10')
+ if(!base)throw Error('Подключите Server через F10')
  const res=await fetch(base+path,{credentials:'omit',redirect:'error',method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(14000)});
- if(!res.ok)throw Error('Проверьте соединение с TorrServer');
+ if(!res.ok)throw Error('Проверьте соединение с Server');
  return res.json();
 }
 function hashOf(e){return (e.Magnet||e.Link||'').match(/btih:([0-9a-f]{40})/i)?.[1]?.toLowerCase()||(/^[a-f0-9]{40}$/i.test(e.Hash)?e.Hash.toLowerCase():'')}
@@ -2365,7 +2365,7 @@ async function batch(name,rows,listId){
   }
   if(!box.isConnected||!dialog.open)return;
   pendingBatch=unique(rows).map(choice);
-  showDownloadDialog(name,`<p>В очереди будет ${pendingBatch.length} позиций. TorrServer подберёт раздачи по названию и году с приоритетом 1080p. Если совпадения нет или требуется выбрать серию, в очереди появится кнопка выбора источника.</p>
+  showDownloadDialog(name,`<p>В очереди будет ${pendingBatch.length} позиций. Server подберёт раздачи по названию и году с приоритетом 1080p. Если совпадения нет или требуется выбрать серию, в очереди появится кнопка выбора источника.</p>
   <p>Проверьте свободное место. Загрузка идёт по одному фильму.</p>
   <button class="primary" data-go="acceptBatch" data-val="${esc(name)}">${ic('download')}Скачать плейлист</button>`)
  }catch(e){if(box.isConnected&&dialog.open)showDownloadDialog(name,`<p>${esc(e.message)}</p>`)}
@@ -2411,7 +2411,7 @@ function onLibrary({data:msg}){
   const changed=window.iskraEndpoint!==endpoint
   window.iskraEndpoint=endpoint
   window.iskraServer=!!endpoint
-  if(changed)tell(data?'TorrServer подключён':'TorrServer отключён. Очередь приостановлена.')
+  if(changed)tell(data?'Server подключён':'Server отключён. Очередь приостановлена.')
   lastNetworkCheck=0;networkText='';liveStats.clear();renderServerState()
   if(page==='queue'&&!views.length)downloadPage()
   return
@@ -3332,7 +3332,7 @@ function sectionAction(k){
  const to={main:'home',subscribes:'news',favorite:'media',tiers:'tiers',downloads:'downloads',history:'history',playlists:'playlists'};
  if(Object.hasOwn(to,k))return showSection(to[k]);
  if(k==='settings')return showSettings();
- if(k==='about')return showDownloadDialog('ISKRA · 5.1.0','<p>Кинотеатр для Windows на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
+ if(k==='about')return showDownloadDialog('ISKRA · 5.1.1','<p>Кинотеатр для Windows на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
  legacyAction(k)
 }
 const sortNames={popular:'Популярные',taste:'Для тебя',rating:'Высшие оценки',votes:'По числу оценок',newest:'Сначала новые',oldest:'Сначала старые'}

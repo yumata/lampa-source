@@ -102,7 +102,7 @@ function open(hash, movie){
 function loading(){
     Modal.open({
         title: '',
-        html: window.iskraDesktop ? $('<div class="tsStage"><i></i><b>Подключаемся к TorrServer</b><small>Esc — отменить</small></div>') : Template.get('modal_loading'),
+        html: window.iskraDesktop ? $('<div class="tsStage"><i></i><b>Подключаемся к Server</b><small>Esc — отменить</small></div>') : Template.get('modal_loading'),
         size: 'large',
         mask: true,
         onBack: ()=>{

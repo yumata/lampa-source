@@ -28,6 +28,8 @@ internal static class ConnectionTest {
             try{LocalServer.Normalize(input);throw new Exception("Accepted invalid address "+input);} catch(ArgumentException){}
         }
         Expect(LocalServer.ValidFileName(@"C:\Films\TorrServer-windows-amd64.exe"),"Windows file");
+        Expect(LocalServer.ValidFileName(@"C:\Films\Server.exe") && LocalServer.ValidFileName(@"C:\Films\TorServer.exe"),"Compatible file names");
+        Expect(!LocalServer.ValidFileName(@"C:\Apps\ServerManager.exe"),"Unrelated executable");
         Expect(!LocalServer.ValidFileName(@"\\share\TorrServer.exe")&&!LocalServer.ValidFileName(@"C:\Apps\other.exe"),"Invalid file");
         var listener=new TcpListener(IPAddress.Loopback,0);
         listener.Start();
@@ -52,7 +54,7 @@ internal static class ConnectionTest {
             Expect(!restored.Enabled && restored.Saved.Address=="http://"+address && !listener.Pending(),"Reconnected or stopped external server");
             restored.Forget();
             Expect(!File.Exists(Path.Combine(dir,"server-choice.json")),"Forget failed");
-            string sample=Path.Combine(dir,"TorrServer-sample.exe");
+            string sample=Path.Combine(dir,"Server.exe");
             File.WriteAllText(sample,"test file, not executable");
             try{
                 var hash=LocalServer.Fingerprint(sample);

@@ -554,7 +554,7 @@ select('poster_size',{
 select('parser_torrent_type',{
     'jackett': 'Jackett',
     'prowlarr': 'Prowlarr',
-    'torrserver': 'TorrServer'
+    'torrserver': 'Server'
 },'jackett')
 
 select('parser_use_link',{
