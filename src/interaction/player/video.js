@@ -19,6 +19,7 @@ import YouTube from './youtube'
 import TV from './iptv'
 import Controller from '../../core/controller'
 import Player from '../player'
+import Activity from '../activity/activity'
 import Segments from './segments'
 import Bell from '../bell'
 import {preferredSubtitle} from './track_info'
@@ -515,6 +516,21 @@ function subsview(status){
 
 
 /**
+ * Для какого фильма / сериала запоминать громкость. У серий одна карточка — следующая сразу идёт с нужным уровнем
+ * @returns {string}
+ */
+function loudnessId(){
+    let data   = Player.playdata()
+    let active = Activity.active() || {}
+
+    if(!data || data.iptv || TV.playning()) return ''
+
+    let card = data.card && typeof data.card == 'object' ? data.card : active.movie || active.card
+
+    return card && card.id ? (card.original_name ? 'tv_' : 'movie_') + card.id : ''
+}
+
+/**
  * Создать контейнер для видео
  */
 function create(){
@@ -550,7 +566,7 @@ function create(){
                 console.log('Player','normalization enabled')
 
                 normalization = new Normalization()
-                normalization.attach(video)
+                normalization.attach(video, loudnessId())
 
                 Achievements.event('normalization')
             }

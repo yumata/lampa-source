@@ -49,6 +49,12 @@ function show(){
         let preset = Storage.get('player_normalization_preset','normal')
 
         items.push({
+            title: Lang.translate('player_normalization_level_title'),
+            subtitle: levelName(Storage.get('player_normalization_level','auto'), true),
+            method: 'normalization_level'
+        })
+
+        items.push({
             title: Lang.translate('player_normalization_preset_title'),
             subtitle: Lang.translate('player_normalization_preset_' + preset),
             method: 'normalization_preset'
@@ -101,6 +107,7 @@ function show(){
             if(a.method == 'normalization_power') selectNormalizationStep('power','hight')
             if(a.method == 'normalization_smooth') selectNormalizationStep('smooth','medium')
             if(a.method == 'normalization_type') selectNormalizationType()
+            if(a.method == 'normalization_level') selectNormalizationLevel()
             if(a.method == 'normalization_preset') selectNormalizationPreset()
             if(a.method == 'normalization_strength') selectNormalizationStrength()
             if(a.method == 'segments') selectSegments()
@@ -257,6 +264,52 @@ function selectNormalizationType(){
             Storage.set('player_normalization_type', a.value)
 
             listener.send('normalization',{type: 'type', value: a.value})
+
+            Select.close()
+        }
+    })
+}
+
+/**
+ * Название уровня общей громкости
+ * @param {string|number} value - none | auto | 3 | 6 | 9 | 12
+ * @param {boolean} now - для «Авто» дописать, сколько добавлено сейчас
+ */
+function levelName(value, now){
+    let db = (num)=> '+' + num + ' ' + Lang.translate('player_normalization_level_db')
+
+    if(value == 'none') return Lang.translate('player_normalization_level_none')
+
+    if(value != 'auto') return db(value)
+
+    let name  = Lang.translate('player_normalization_level_auto')
+    let norm  = now && Video.normalization()
+    let boost = norm ? Math.round(norm.boost()) : 0
+
+    return boost > 0 ? name + ' (' + db(boost) + ')' : name
+}
+
+function selectNormalizationLevel(){
+    let select = Storage.get('player_normalization_level','auto')
+
+    let items = ['none','auto','3','6','9','12'].map(value => {
+        return {
+            title: levelName(value),
+            subtitle: value == 'auto' ? Lang.translate('player_normalization_level_auto_descr') : '',
+            value: value,
+            selected: select == value
+        }
+    })
+
+    Select.show({
+        title: Lang.translate('player_normalization_level_title'),
+        items: items,
+        nohide: true,
+        onBack: show,
+        onSelect: (a) => {
+            Storage.set('player_normalization_level', a.value)
+
+            listener.send('normalization',{type: 'level', value: a.value})
 
             Select.close()
         }
