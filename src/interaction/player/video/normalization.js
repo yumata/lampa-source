@@ -1,4 +1,5 @@
 import Storage from '../../../core/storage/storage'
+import Level from './level'
 
 let context
 
@@ -54,7 +55,7 @@ function gainNode(value){
  * M = (L+R)/2 — центр, где голоса и закадровый перевод; S = (L-R)/2 — то, что разнесено по сторонам.
  * M приглушаем только в полосе речи, S поднимаем, собираем обратно: L' = M'+S', R' = M'-S'.
  */
-function VoiceChain(){
+function VoiceChain(destination){
     let nodes = []
 
     function add(node){
@@ -160,7 +161,7 @@ function VoiceChain(){
         output = trim
     }
 
-    output.connect(context.destination)
+    output.connect(destination)
 
     // Измеритель для полоски: M до фильтров и S после усиления. Сколько убрали из M — считаем по АЧХ фильтров,
     // чтобы не держать третий анализатор. Анализатор без выхода всё равно обрабатывает звук (automatic pull)
@@ -276,7 +277,7 @@ let loud_steps = {
 /**
  * Подавление громких звуков (ночной режим): компрессор + trim
  */
-function LoudChain(){
+function LoudChain(destination){
     if(typeof context.createDynamicsCompressor !== 'function') throw new Error('compressor not supported')
 
     let compressor = context.createDynamicsCompressor()
@@ -288,7 +289,7 @@ function LoudChain(){
 
     compressor.connect(trim)
 
-    trim.connect(context.destination)
+    trim.connect(destination)
 
     let boost = 0
     let meter = {down: 0, up: 0}
@@ -334,16 +335,16 @@ function LoudChain(){
 // Присеты со своей цепочкой: как создать и где хранится сила
 let presets = {
     voice: {
-        create: ()=> new VoiceChain(),
+        create: (destination)=> new VoiceChain(destination),
         storage: 'player_normalization_voice'
     },
     loud: {
-        create: ()=> new LoudChain(),
+        create: (destination)=> new LoudChain(destination),
         storage: 'player_normalization_loud'
     }
 }
 
-function Source(video){
+function Source(video, id){
 	let source   = context.createMediaElementSource(video)
     let analyser = context.createAnalyser()
     let volume   = context.createGain()
@@ -412,10 +413,24 @@ function Source(video){
     //подключаем регулятор звука
     analyser.connect(volume)
 
-    //подключаем к выходу
-    volume.connect(context.destination)
-
     let preset = 'normal'
+    let level  = null // общая громкость, null — не поддерживается
+
+    try{
+        level = new Level(context, id)
+
+        level.preset(Storage.get('player_normalization_preset','normal'))
+    }
+    catch(e){
+        console.log('Player','normalization level error:', e.message)
+    }
+
+    // Куда отдают звук обычная нормализация и присеты
+    let destination = level ? level.input : context.destination
+
+    //подключаем к выходу
+    volume.connect(destination)
+
     let chains = {}  // созданные цепочки присетов; null — не поддерживается
     let chain  = null // активная цепочка, null — обычная нормализация
     let step   = ''
@@ -483,7 +498,7 @@ function Source(video){
 
         if(config && typeof chains[name] == 'undefined'){
             try{
-                chains[name] = config.create()
+                chains[name] = config.create(destination)
             }
             catch(e){
                 chains[name] = null
@@ -506,7 +521,7 @@ function Source(video){
         // (с голосами — вместе с окружением, с компрессором — сжимала бы дважды)
         if(chain) setGain(1, true)
 
-        volume.connect(chain ? chain.input : context.destination)
+        volume.connect(chain ? chain.input : destination)
     }
 
     $('body').append(draw_html)
@@ -521,12 +536,21 @@ function Source(video){
 
         last_time = time
 
+        // Общая громкость меняется медленно, ей нужно настоящее время: при редких кадрах замер отставал бы
+        let level_dt = Math.min(dt, 1000)
+
         // После паузы вкладки / долгого кадра не прыгаем на весь путь сразу
         dt = Math.min(dt, 250)
 
         let preset_st = Storage.get('player_normalization_preset','normal')
 
         if(preset_st !== preset) applyPreset(preset_st)
+
+        if(level){
+            level.preset(preset_st)
+            level.mode(Storage.get('player_normalization_level','auto'))
+            level.update(level_dt)
+        }
 
         if(chain){
             let st_st = Storage.get(presets[preset].storage,'medium')
@@ -583,6 +607,11 @@ function Source(video){
         draw_html.toggleClass('normalization--visible',status)
     }
 
+    /**
+     * Сколько добавляет общая громкость, дБ
+     */
+    this.boost = ()=> level ? level.boost() : 0
+
     this.destroy = ()=>{
         volume.disconnect()
         analyser.disconnect()
@@ -591,6 +620,8 @@ function Source(video){
         for(let name in chains){
             if(chains[name]) chains[name].destroy()
         }
+
+        if(level) level.destroy()
 
         chains = {}
         chain  = null
@@ -620,9 +651,15 @@ function Normalization(params = {}){
 
     let source
 
-    this.attach = (video)=>{
-        if(!source) source = new Source(video)
+    /**
+     * @param {HTMLVideoElement} video
+     * @param {string} id - фильм / сериал, для которого запоминается громкость
+     */
+    this.attach = (video, id)=>{
+        if(!source) source = new Source(video, id)
     }
+
+    this.boost = ()=> source ? source.boost() : 0
 
     this.visible = (status)=>{
         if(source) source.visible(status)
