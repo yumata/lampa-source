@@ -25,7 +25,7 @@ function Scroll(params = {}){
     let html    = Template.js('scroll')
     let body    = html.querySelector('.scroll__body')
     let content = html.querySelector('.scroll__content')
-    let screen  = Platform.screen('tv')
+    let screen  = !window.iskraDesktop && Platform.screen('tv')
 
     let scroll_position        = 0
     let scroll_animating       = false
@@ -63,8 +63,10 @@ function Scroll(params = {}){
     }
     
     // Обрабатываем скролл колесом мыши
-    html.addEventListener('mousewheel', wheel)
-    html.addEventListener('wheel', wheel)
+    if(!window.iskraDesktop){
+        html.addEventListener('mousewheel', wheel)
+        html.addEventListener('wheel', wheel)
+    }
 
     
     // Экспортируемые методы и свойства
@@ -357,6 +359,7 @@ function Scroll(params = {}){
      * @returns {void}
      */
     this.update = function(elem, tocenter){
+        if(window.iskraDesktop && document.body.classList.contains('mouse--controll') && html.closest('.activity')) return
         startScroll(getElementPosition(elem, tocenter))
     }
 

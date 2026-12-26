@@ -1,0 +1,44 @@
+/* The surface, text and accent variables are shared by the catalogue and both players. */
+:root{--surface:#302d30;--raised:#433d40;--theme-glow:#ff927e22}
+#cinemaDialog:has(.appearance){width:min(592px,95vw);max-height:92vh;overflow:auto}
+#cinemaDialog .dlDialog:has(.appearance){padding:24px 26px}
+#cinemaDialog .dlDialog:has(.appearance) h2{font-size:1.52em;margin:0 0 18px}
+#cinemaDialog .appearance h3{font-size:14px;font-weight:600;margin:0 0 10px;color:var(--muted)}
+#cinemaDialog .swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#cinemaDialog .swatches button{background:var(--panel);color:var(--paper);padding:4px;border:1px solid #ffffff1c;display:block;text-align:left;border-radius:13px;overflow:hidden}
+#cinemaDialog .swatches button:hover{border-color:#ffffff69}
+#cinemaDialog .swatches button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#cinemaDialog .swatches .scene{position:relative;display:flex;align-items:end;gap:4px;height:58px;padding:9px 9px 7px;border-radius:9px;background:linear-gradient(130deg,var(--swBg),var(--swPanel))}
+#cinemaDialog .scene:before,#cinemaDialog .scene:after{content:'';position:absolute;top:11px;background:var(--swAccent);height:6px;width:24%;border-radius:4px}
+#cinemaDialog .scene:after{width:7px;right:10px;height:7px}
+#cinemaDialog .scene i{background:var(--swCard);flex:1;height:23px;border-radius:4px}
+#cinemaDialog .scene i:first-child{background:linear-gradient(125deg,var(--swAccent),var(--swCard) 130%)}
+#cinemaDialog .swatches .label{display:flex;align-items:center;justify-content:space-between;padding:9px 8px 6px;font-size:14px;font-weight:600}
+#cinemaDialog .swatches svg{width:16px;height:16px;color:var(--accent);stroke-width:3}
+#cinemaDialog .swatches [aria-pressed=false] svg{visibility:hidden}
+#cinemaDialog .accentEdit,#cinemaDialog .accentEdit label,#cinemaDialog .settingLinks button{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600}
+#cinemaDialog .accentEdit{justify-content:space-between;flex-wrap:wrap;margin:14px 0 18px}
+#cinemaDialog .accentEdit label{cursor:pointer;gap:9px}
+#cinemaDialog .accentEdit input{cursor:pointer;border:1px solid #ffffff35;padding:2px;background:var(--surface);width:34px;height:32px;border-radius:10px}
+#cinemaDialog .accentEdit input::-webkit-color-swatch-wrapper{padding:1px}
+#cinemaDialog .accentEdit input::-webkit-color-swatch{border:0;border-radius:6px}
+#cinemaDialog .accentEdit button{color:var(--accent-hover);padding:7px}
+#cinemaDialog .accentEdit button:disabled{color:var(--muted);opacity:.68;cursor:default}
+#cinemaDialog .settingLinks{border-block:1px solid #ffffff17;padding:6px 0}
+#cinemaDialog .settingLinks button{width:100%;justify-content:flex-start;gap:10px;padding:12px 8px;border-radius:9px}
+#cinemaDialog .settingLinks button:hover{background:var(--surface)}
+#cinemaDialog .settingLinks button svg{width:18px;height:18px}
+#cinemaDialog .settingLinks button small,#cinemaDialog .settingLinks button[data-advanced] svg:last-child{margin-left:auto}
+#cinemaDialog .settingLinks button small{font-weight:400;font-size:13px;color:var(--muted)}
+#cinemaDialog .settingLinks button svg:last-child{color:var(--muted)}
+#cinemaDialog .appearance .formFoot{margin-top:17px}
+@media(max-width:460px){#cinemaDialog .swatches{grid-template-columns:repeat(2,minmax(0,1fr))}#cinemaDialog .dlDialog:has(.appearance){padding:20px}}
+body .settings__body,body .settings__content,body .settings__layer .settings__body,body .selectbox__body,body .extensions__body{color:var(--paper)!important;background:var(--panel)!important}
+body .settings-folder.focus,body .settings-param.focus,body .selectbox-item.focus{background:var(--raised)!important;color:var(--paper)!important}
+body .settings-param__value,body .settings-param__descr{color:var(--muted)}
+body .settings-param.focus .settings-param__value,body .settings-folder.focus .settings-folder__icon{color:var(--accent)}
+:root:not([data-scheme=ember]) .opening .ember{fill:var(--accent)}
+#cinema .brand{position:relative}
+#cinema .brand:after{content:"";position:absolute;inset:0;background:var(--accent);mask:url("icons/iskra.svg") 0 0/100% auto no-repeat;clip-path:inset(0 70% 0 0);pointer-events:none}
+:root[data-scheme=ember]:not([data-custom-accent]) #cinema .brand:after{display:none}
+:root[data-custom-accent] .opening .ember{fill:var(--accent)}

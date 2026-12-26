@@ -27,6 +27,8 @@ function url(){
  * @returns {string}
  */
 function ip(){
+    // Desktop keeps a session-only connection. Do not fall back to saved Lampa addresses.
+    if(window.iskraDesktop) return window.iskraEndpoint || ''
     let one = Storage.get('torrserver_url')
     let two = Storage.get('torrserver_url_two')
 
@@ -194,7 +196,7 @@ function files(hash, success, fail){
     network.silent(url()+'/torrents',(json)=>{
         if(json.file_stats){
             success(json)
-        }
+        } else if(window.iskraDesktop && fail) fail()
     }, fail, data)
 }
 

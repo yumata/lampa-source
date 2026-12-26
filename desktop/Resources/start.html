@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<script>/*PALETTE*/</script>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;color:var(--paper);background:radial-gradient(ellipse 72% 76% at 50% -15%,var(--theme-glow),transparent),var(--canvas);font:15px/1.45 'Segoe UI',sans-serif}
+main{width:min(418px,100%);text-align:center;min-width:0}
+header svg{width:135px;height:auto;display:block;margin:0 auto 26px}
+h1{font-size:23px;font-weight:650;letter-spacing:-.5px;margin:0 0 4px}
+p{font-size:14px;color:var(--muted);margin:0 0 20px}
+button,input{font:inherit;border:0;border-radius:11px;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:var(--surface);font-weight:600;padding:11px 14px;transition:background .15s,color .15s}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.62;cursor:wait}
+button:hover:enabled{background:var(--raised)}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:13px;background:var(--panel);margin-bottom:14px}
+.switch button{font-size:14px;padding:9px 6px;background:transparent;color:var(--muted)}
+.switch button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 5px #0003;color:var(--paper)}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+header svg{stroke:none}
+input,.file{width:100%;background:var(--panel);border:1px solid #ffffff21;padding:12px 14px;min-height:48px;text-align:left}
+.file{justify-content:space-between;gap:16px;font-weight:400;font-size:14px}
+.file strong{color:var(--accent);font-size:13px;flex:none}
+#filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left;unicode-bidi:isolate}
+#where{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+#submit,#skip,#stop{display:flex;width:100%;min-height:44px;margin-top:10px}
+#submit,#submit:hover:enabled{background:var(--accent);color:#191516}
+#submit:hover:enabled{background:var(--accent-hover)}
+#skip{background:var(--panel)}
+#skip:hover:enabled{background:var(--surface)}
+.links{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:13px}
+.links button{background:none;font-size:13px;color:var(--muted);padding:6px}
+.links button:hover{background:none;color:var(--paper)}
+#warning{margin:12px 0 0;color:var(--accent-hover);font-size:14px;text-align:left;overflow-wrap:anywhere}
+#trust{font-size:13px;margin:7px 0 0}
+@media(max-height:540px){body{padding:12px 16px}header svg{width:108px;margin-bottom:12px}p{margin-bottom:12px}.links{margin-top:6px}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+<header><!--LOGO--></header>
+<h1 id="title">Подключить TorrServer</h1>
+<p id="note">Для просмотра и загрузки торрентов</p>
+<form id="form">
+<div class="switch" role="group" aria-label="Способ подключения">
+<button type="button" id="urlMode" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg>По адресу</button>
+<button type="button" id="fileMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 8V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8h20"/></svg>Файл на ПК</button>
+</div>
+<input id="address" aria-label="Адрес запущенного TorrServer" maxlength="420" spellcheck="false" autocomplete="off" placeholder="192.168.1.5:8090" value="http://127.0.0.1:8090">
+<div id="filePanel" hidden>
+<button type="button" class="file" id="choose"><span id="filename">TorrServer.exe</span><strong id="browse">Выбрать</strong></button>
+<p id="trust">Выберите файл из источника, которому доверяете.</p>
+</div>
+<div role="alert" id="warning" hidden></div>
+<button id="submit" disabled>Подключиться</button>
+</form>
+<div id="where" hidden></div>
+<button id="stop" hidden></button>
+<button id="skip">Без сервера · Открыть каталог</button>
+<div class="links">
+<button id="help">Где взять TorrServer ↗</button>
+<button id="forget" hidden>Забыть выбор</button>
+</div>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const bridge=window.chrome.webview
+let state={},fileMode=false
+const send=action=>bridge.postMessage(action)
+function busy(value){
+ for(const button of document.querySelectorAll('button,input'))button.disabled=value
+}
+function mode(file){
+ fileMode=file
+ $('warning').hidden=true
+ $('urlMode').setAttribute('aria-pressed',!file)
+ $('fileMode').setAttribute('aria-pressed',file)
+ $('filePanel').hidden=!file
+ $('address').hidden=file
+ $('choose').hidden=!state.file
+ $('filename').textContent=(state.file||'').split('\\').pop()
+ $('filename').title=state.file||''
+ $('browse').textContent='Изменить'
+ $('submit').textContent=file?(state.file?'Запустить TorrServer':'Выбрать TorrServer.exe'):'Подключиться'
+ $('note').textContent=file?'Запуск только по нажатию кнопки':'Введите адрес работающего сервера'
+}
+bridge.addEventListener('message',({data})=>{
+ busy(false)
+ if(data.error){
+  mode(fileMode)
+  $('warning').hidden=false
+  $('warning').textContent=data.error
+  return
+ }
+ state=data
+ const active=!!state.connected
+ $('form').hidden=active
+ $('stop').hidden=$('where').hidden=!active
+ $('where').textContent=state.connected
+ $('stop').textContent=state.owned?'Остановить сервер':'Отключиться'
+ $('skip').textContent=state.initial?'Без сервера · Открыть каталог':'Закрыть'
+ $('help').hidden=active
+ $('forget').hidden=active||(!state.file&&state.address==='http://127.0.0.1:8090')
+ $('address').value=state.address
+ mode(!!state.useFile)
+ if(active){
+  $('title').textContent='TorrServer подключён'
+  $('note').textContent=state.owned?'Запущен из выбранного файла':'Сервер работает отдельно от ISKRA'
+ }
+})
+$('urlMode').onclick=()=>{mode(false);$('address').select()}
+$('fileMode').onclick=()=>mode(true)
+$('address').onfocus=()=>$('address').select()
+$('address').oninput=()=>{$('warning').hidden=true}
+$('choose').onclick=()=>{busy(true);send('choose')}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ if(fileMode&&!state.file)return $('choose').click()
+ busy(true)
+ $('warning').hidden=true
+ $('submit').textContent=fileMode?'Запускаем…':'Проверяем подключение…'
+ send(fileMode?'launch':'connect:'+$('address').value.trim())
+}
+for(const id of ['stop','help','forget','skip'])$(id).onclick=()=>send(id)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('skip').click()})
+send('ready')
+</script>
+</body>
+</html>

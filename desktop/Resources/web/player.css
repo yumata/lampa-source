@@ -1,0 +1,50 @@
+.iskraPlaying .player-panel,.iskraPlaying .player-info,.iskraPlaying .player-video__paused,.iskraPlaying .player-video__play{display:none!important}
+#iskraControls{--flame:var(--accent);position:absolute;inset:0;z-index:12;display:flex;justify-content:space-between;flex-direction:column;user-select:none;cursor:default;opacity:1;transition:opacity .21s ease;color:white;font:500 clamp(15px,1.24vw,23px)/1.25 'Segoe UI',sans-serif;text-shadow:0 1px 5px #0007;background:linear-gradient(to bottom,#000a,transparent 17%,transparent 75%,#000b)}
+#iskraControls.quiet{cursor:none;opacity:0}
+#iskraControls [hidden]{display:none!important}
+#iskraControls .filmTop,#iskraControls .transportRow,#iskraControls .transportTime{display:flex;align-items:center;gap:.68em}
+#iskraControls .filmTop{padding:1.15em 2.05vw;width:fit-content;max-width:94%}
+#iskraControls .filmTop b{font-size:1.4em;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#iskraControls .filmBottom{position:relative;padding:.7em 2.25vw 1.3em}
+#iskraControls .transportTime{font-size:.88em;gap:1em;font-variant-numeric:tabular-nums;margin:0 .56em .58em}
+#iskraControls button{position:relative;min-width:2.65em;height:2.65em;padding:0 .35em;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font:inherit;border-radius:.65em;border:none;background:transparent;color:inherit;transition:background-color .13s,transform .13s}
+#iskraControls button:hover,#iskraControls button:focus-visible{background:#ffffff25}
+#iskraControls button:active{transform:scale(.94)}
+#iskraControls button svg{height:1.65em;width:1.65em}
+#iskraControls [data-act=play] svg,#iskraControls [data-act=back] svg{width:1.95em;height:1.95em}
+#iskraControls [data-act=forward] svg{transform:scaleX(-1)}
+#iskraControls button small{position:absolute;font-size:.64em;font-weight:700;top:calc(50% - .46em);left:50%;transform:translateX(-50%)}
+#iskraControls .spacer{flex:1}
+#iskraControls input{cursor:pointer;appearance:none;height:1.8em;border:0;padding:0;margin:0;font:inherit;background:transparent;min-width:0}
+#iskraControls input[name=seek]{flex:1}
+#iskraControls input[name=volume]{width:6vw;min-width:56px}
+#iskraControls input::-webkit-slider-runnable-track{height:.32em;border-radius:10px;background:linear-gradient(to right,var(--flame) var(--fill,0%),#ffffff50 var(--fill,0%))}
+#iskraControls input::-webkit-slider-thumb{appearance:none;width:.93em;height:.93em;background:var(--flame);margin-top:-.3em;border-radius:50%}
+#iskraControls .playerPopup{position:absolute;right:4vw;bottom:100%;display:grid;overflow:auto;background:color-mix(in srgb,var(--panel) 98%,transparent);max-height:55vh;max-width:80vw;padding:.46em;border-radius:14px;border:1px solid #ffffff20;box-shadow:0 8px 45px #0008;min-width:10em}
+#iskraControls .playerPopup button{justify-content:flex-start;text-align:left;padding:.6em 1em;white-space:normal;overflow-wrap:anywhere;min-height:2.4em;height:auto}
+#iskraControls .playerPopup .chosen{color:var(--flame);font-weight:650}
+#iskraControls .playerFeedback{position:absolute;bottom:24%;align-self:center;padding:.85em 1.3em;background:color-mix(in srgb,var(--canvas) 93%,transparent);border-radius:.8em;max-width:80%}
+@media(max-width:850px){#iskraControls .transportRow{gap:.1em}#iskraControls .filmTop b{font-size:1.12em}#iskraControls .filmBottom{padding-bottom:.6em}}
+#iskraControls [data-act=audio]{gap:.6em;font-weight:600;font-size:.89em;padding:0 .8em;background:#ffffff13}
+#iskraControls .playerPopup[data-key=audio]{padding:0;width:min(750px,92vw);max-width:94vw;max-height:min(69vh,620px);overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto;right:2.25vw;background:color-mix(in srgb,var(--panel) 93%,transparent);backdrop-filter:blur(22px);border-radius:1.25em;box-shadow:0 18px 80px #000b;font-size:clamp(14px,1.03vw,18px)}
+#iskraControls .langHead{display:flex;align-items:center;justify-content:space-between;padding:.35em .65em .35em 1.45em;border-bottom:1px solid #ffffff18;font-size:1.18em;font-weight:700}
+#iskraControls .langHead button{font-size:1.3em;min-height:1.6em;min-width:1.6em;padding:0;justify-content:center}
+#iskraControls .langColumns{display:grid;grid-template-columns:1fr 1fr;min-height:0}
+#iskraControls .langColumns section{min-width:0;overflow-y:auto;padding:.45em .75em 1em;scrollbar-color:#99888888 transparent;scrollbar-width:thin;overscroll-behavior:contain}
+#iskraControls .langColumns section+section{border-left:1px solid #ffffff1b}
+#iskraControls .langColumns h3{font-size:1.03em;color:#e6d7d4;margin:.7em .75em .65em;font-weight:650}
+#iskraControls .langColumns button{width:100%;display:grid;grid-template-columns:1.1em minmax(0,1fr);gap:.5em;padding:.9em .72em;min-height:3.1em}
+#iskraControls .langColumns .chosen{background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent-hover)}
+#iskraControls .langColumns em{display:block;color:var(--muted);font-style:normal;font-size:.84em;margin-top:.28em;font-weight:400}
+#iskraControls .langColumns button:disabled{opacity:.58;cursor:default}
+#iskraControls .langStatus{font-size:.9em;color:#ffdbce;border-top:1px solid #ffffff18}
+.iskraPlaying .iskraCaption{pointer-events:none;position:absolute;bottom:6%;width:92%;left:4%;text-align:center;white-space:pre-line;color:white;font:600 clamp(20px,2.25vw,54px)/1.25 "Segoe UI",sans-serif;z-index:11;text-shadow:0 2px 5px #000,0 1px 3px #000,1px 0 2px #000,-1px 0 2px #000}
+.iskraPlaying:has(#iskraControls:not(.quiet)) .iskraCaption{bottom:max(16%,112px)}
+.iskraPlaying .skipSection:not([hidden]){position:absolute;z-index:13;bottom:23%;right:4vw;border-radius:.65em;background:var(--paper);color:#1e1817;padding:.78em 1.35em;font:650 clamp(15px,1.1vw,20px) "Segoe UI",sans-serif;cursor:pointer}
+.iskraPlaying .skipSection[hidden],.iskraPlaying:has(.playerPopup:not([hidden])) .skipSection{display:none}
+@media(max-width:960px){#iskraControls [data-act=audio] span{font-size:.91em}#iskraControls .transportRow{gap:.12em}}
+@media(max-width:780px){#iskraControls [data-act=audio] span,#iskraControls [name=volume]{display:none}}
+@media(max-width:540px){#iskraControls .langColumns{grid-template-columns:1fr;overflow:auto}#iskraControls .langColumns section{overflow:visible}#iskraControls [data-act=forward],#iskraControls [data-act=reverse]{display:none}}
+
+.iskraPlaying:has(#iskraControls .playerPopup[data-key=audio]:not([hidden])) .iskraCaption{left:3%;width:calc(92% - min(750px,92vw));bottom:max(16%,112px);font-size:clamp(17px,1.9vw,38px);overflow-wrap:anywhere}
+@media(max-width:1140px){.iskraPlaying:has(#iskraControls .playerPopup[data-key=audio]:not([hidden])) .iskraCaption{top:9%;bottom:auto;width:94%;font-size:clamp(15px,2vw,22px)}#iskraControls .playerPopup[data-key=audio]{max-height:58vh}}

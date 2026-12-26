@@ -602,7 +602,7 @@ function startApp(){
     Theme.init()
     LoadingProgress.status('Theme init')
 
-    AdManager.init()
+    if(!window.iskraDesktop) AdManager.init()
     LoadingProgress.status('AdManager init')
 
     NavigationBar.init()

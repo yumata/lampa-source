@@ -1,0 +1,17 @@
+[Unit]
+Description=Lampa Room
+After=network.target
+
+[Service]
+DynamicUser=yes
+EnvironmentFile=/etc/lampa-room.env
+ExecStart=/usr/local/bin/lampa-room
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

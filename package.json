@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "gulp",
+    "build:iskra": "gulp iskra && node desktop/prepare.cjs",
     "debug": "gulp debug",
     "test": "vitest",
     "doc": "gulp doc"

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ISKRA · Смотрим вместе</title><link rel="icon" href="favicon.ico"><link rel="stylesheet" href="room.css"></head>
+<body>
+<header><button id="back" hidden>← Назад</button><strong><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 112" aria-label="ISKRA" role="img"><defs><linearGradient id="iskra-flame" gradientUnits="userSpaceOnUse" x1="30" y1="15" x2="77" y2="105"><stop stop-color="#ffb295"/><stop offset=".48" stop-color="#ff876e"/><stop offset="1" stop-color="#ed5963"/></linearGradient></defs><path class="ember" fill-rule="evenodd" fill="url(#iskra-flame)" d="M56 107C31 107 12 90 12 66C12 44 33 35 39 14C41 7 43 3 50 6C63 11 74 25 77 37C79 43 82 43 85 38L88 33C91 28 95 30 97 36C109 69 94 107 56 107ZM44 51C44 45 48 43 53 46L76 59Q84 64 76 69L53 82C48 85 44 83 44 77Z"/><g class="word" stroke="#fff6ef" stroke-width="14.6" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M132 45V88 M132 19v1"/><path d="M193 49C185 40 157 41 157 55C157 69 194 60 194 77C194 92 166 94 156 84"/><path d="M217 18V88 M254 44L218 71 M234 59L257 88"/><path d="M278 45V88 M278 67Q279 43 301 44"/><path d="M365 45V88 M365 66C365 35 319 35 319 66C319 97 365 97 365 66Z"/></g></svg></strong><span>Смотрим вместе</span><small id="status">Подготовка</small></header>
+<main>
+<section id="setup" hidden>
+<div class="eyebrow" id="mode">ВЕДУЩИЙ</div>
+<h1 id="heading">Вечер кино</h1>
+<p id="intro">Выбери скачанный фильм. Ты управляешь паузой и перемоткой, а друг открывает ссылку в браузере.</p>
+<label id="secretBox" hidden>Ключ ведущего<input id="secret" type="password" autocomplete="off" placeholder="Ключ своего сервера"></label>
+<label id="choose" class="file"><input type="file" id="file" accept=".mp4,.webm,.mkv,.m4v"><b>＋</b><span id="filename">Выбрать видео с компьютера</span><small>MP4 · WebM · MKV*</small></label>
+<label id="syncBox" class="check"><input type="checkbox" id="sync"> <span>Только синхронизация<small>У каждого есть своя копия фильма. Видеопоток по сети не передаётся.</small></span></label>
+<button class="primary" id="start">Создать ссылку</button>
+<p id="notice">Ссылка действует до закрытия комнаты, максимум 6 часов. Получатель сможет сохранить видео. Делись только тем, на что у тебя есть права.</p>
+<small id="format">* Воспроизведение зависит от кодеков браузера. Рекомендуем MP4 с H.264 и AAC.</small>
+</section>
+<section id="stage" hidden>
+<div id="requests" aria-live="polite"></div><div class="screen"><video id="video" playsinline preload="metadata"></video>
+<div id="approval" hidden><small>Передай код ведущему</small><b id="shortCode"></b><button id="copyCode">Скопировать код</button></div>
+<button id="resume" class="primary" hidden>Продолжить со всеми</button></div>
+<div id="controls"><div><b id="now"></b><small id="info"></small></div>
+<button id="mute" hidden>Выключить звук</button><button id="expand" hidden>На весь экран</button>
+<button class="primary" id="copy" hidden>Скопировать ссылку</button><button id="leave">Завершить</button></div>
+<input id="invite" readonly hidden aria-label="Ссылка для друга">
+<div id="filmAudio" hidden><label for="filmTrack">Озвучка для всех</label><select id="filmTrack"></select>
+<label for="monitorVolume">Моя громкость</label><input type="range" min="0" max="100" value="100" id="monitorVolume"></div>
+<div id="sequence" hidden><select id="pick" aria-label="Выбор фильма"></select><button id="next">Следующий фильм</button></div>
+<section id="lounge" hidden>
+<div class="social"><button id="vote">Голос за следующий</button><label id="grant"><input type="checkbox" id="control"> Разрешить управление гостям</label><button id="remote" hidden>Пауза / пуск</button><small id="votes"></small></div>
+<div id="chat" role="log"></div>
+<div class="social"><input id="nickname" maxlength="22" aria-label="Имя" placeholder="Имя"><input id="message" maxlength="400" placeholder="Написать в чат"><button id="send">Отправить</button></div></section>
+</section>
+<p id="error" role="alert"></p>
+</main><script src="sound.js"></script><script src="room.js"></script></body></html>

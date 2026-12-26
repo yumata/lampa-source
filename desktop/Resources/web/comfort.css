@@ -1,0 +1,152 @@
+
+/* Keep the controls outside the picture, including in narrow rails. */
+#cinema .previewFloat{position:absolute;z-index:90;isolation:isolate;border-radius:15px;overflow:hidden;background:var(--panel);color:var(--paper);box-shadow:0 16px 55px #000b,0 0 0 1px #fff2;font-size:15px;animation:previewIn .15s ease-out}
+@keyframes previewIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+#cinema .previewImage{display:block;padding:0;border:0;aspect-ratio:16/9;width:100%;background:#0b0a0b;border-radius:0}
+#cinema .previewImage .teaser{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#cinema .previewFoot{display:flex;gap:9px;align-items:center;justify-content:space-between;padding:10px 13px;height:68px}
+#cinema .previewFoot>div:first-child{min-width:0}
+#cinema .previewFoot :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+#cinema .previewFoot small{font-size:.86em;color:var(--muted)}
+#cinema .previewButtons{display:flex;gap:5px;align-items:center;flex:none}
+#cinema .previewButtons button{display:grid;place-items:center;height:34px;width:34px;border-radius:50%;padding:0;position:static;background:#ffffff13;color:white;transition:background .14s,transform .14s}
+#cinema .previewButtons button[data-forward=play]{background:var(--paper);color:#171417}
+#cinema .previewButtons button:hover{background:var(--accent);color:#171417;transform:scale(1.06)}
+#cinema .previewButtons button:disabled{opacity:.5;cursor:default}
+#cinema .previewButtons svg{width:18px;height:18px}
+#cinema .pickMeta span{flex:none}
+#cinema .pickMeta i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cinema .tierAction.rated:not(:hover,:focus-visible){color:var(--accent);font-weight:700}
+#cinemaDialog .launchStatus{display:block;font-weight:600;margin-top:.45em;color:var(--accent-hover)}
+#cinemaDialog .sourceMain:has(.launchStatus){opacity:1}
+
+
+#cinema .boardHeader,#cinemaDialog .formFoot{display:flex;gap:.68em;align-items:center}
+#cinema .boardHeader{flex-wrap:wrap;gap:.6em 1.45em;margin:1.6em 0 .9em}
+#cinema .boardHeader button[data-go=deleteBoard]{color:#eeb1a6}
+#cinema .boardHeader .inline:hover{color:white;text-decoration:underline}
+:is(#cinema,#cinemaDialog) .boardPicker{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.55em .8em;position:relative}
+#cinema .boardPicker{width:min(100%,32em)}
+:is(#cinema,#cinemaDialog) .boardPicker button{display:flex;align-items:center;justify-content:space-between;gap:.65em;min-width:0;line-height:1.3;font-weight:500;text-align:left;border-radius:10px;transition:background-color .14s,border-color .14s,color .14s}
+:is(#cinema,#cinemaDialog) .boardPicker button span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#cinema,#cinemaDialog) .boardPicker button svg{flex:none;width:16px;height:16px;display:block;stroke-width:2.2}
+:is(#cinema,#cinemaDialog) .boardPicker .boardToggle{height:42px;padding:0 12px 0 14px;color:var(--paper);background:var(--surface);border:1px solid #ffffff1c}
+:is(#cinema,#cinemaDialog) .boardPicker .boardToggle svg{transform:rotate(90deg);color:var(--muted)}
+:is(#cinema,#cinemaDialog) .boardPicker .boardToggle[aria-expanded=true] svg{transform:rotate(-90deg);color:var(--accent-hover)}
+:is(#cinema,#cinemaDialog) .boardPicker .boardToggle:is(:hover,:focus-visible,[aria-expanded=true]){border-color:color-mix(in srgb,var(--accent-hover) 56%,transparent);background:var(--surface)}
+:is(#cinema,#cinemaDialog) .boardPicker .boardAdd{height:34px;gap:.36em;font-size:13px;font-weight:600;padding:0 9px;background:#ffffff09;color:#e9dede;border:1px solid #ffffff14;border-radius:9px}
+:is(#cinema,#cinemaDialog) .boardPicker .boardAdd:is(:hover,:focus-visible){color:var(--accent-hover);background:color-mix(in srgb,var(--accent-hover) 6%,transparent);border-color:color-mix(in srgb,var(--accent-hover) 33%,transparent)}
+:is(#cinema,#cinemaDialog) .boardPicker .boardMenu{padding:5px;max-height:min(32vh,216px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--surface);border:1px solid #ffffff1a;border-radius:12px}
+#cinema .boardPicker .boardMenu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:10;box-shadow:0 12px 30px #0007}
+#cinemaDialog .boardPicker .boardMenu{grid-column:1/-1}
+:is(#cinema,#cinemaDialog) .boardPicker .boardMenu button{width:100%;padding:8px 10px;min-height:38px;background:transparent;color:var(--paper);border-radius:7px}
+:is(#cinema,#cinemaDialog) .boardPicker .boardMenu button:hover{background:#ffffff0e}
+:is(#cinema,#cinemaDialog) .boardPicker .boardMenu button[aria-selected=true]{background:color-mix(in srgb,var(--accent) 11%,transparent);color:var(--accent-hover)}
+:is(#cinema,#cinemaDialog) .boardPicker .boardMenu button:focus-visible{outline:1px solid var(--accent-hover);outline-offset:-1px}
+:is(#cinema,#cinemaDialog) .boardPicker .boardMenu button span{white-space:normal;overflow-wrap:anywhere}
+#cinemaDialog .boardMenu small{max-width:40%;overflow-wrap:anywhere;white-space:normal;color:#1a1516;text-align:center;font-size:12px;min-width:23px;padding:3px 6px;border-radius:6px;font-weight:750}
+#cinemaDialog:has(.rateBox,.boardForm){width:min(480px,94vw);max-height:92vh;overflow-y:auto}
+#cinemaDialog:has(.rateBox .boardToggle[aria-expanded=true]){margin-top:max(4vh,var(--board-top,4vh))}
+#cinemaDialog :is(.rateBox,.dlDialog:has(.boardForm)){padding:1.55em}
+#cinemaDialog :is(.rateBox,.dlDialog:has(.boardForm)) h2{margin:0 2em .85em 0;font-size:1.48em;line-height:1.23;overflow-wrap:anywhere}
+#cinemaDialog :is(.rateBox,.dlDialog:has(.boardForm)) .cancel{top:1.17em;right:1em}
+#cinemaDialog .rateBox .scores{margin:1.12em 0;gap:.55em}
+#cinemaDialog .rateBox .scores button{min-width:2.65em;max-width:100%;flex:1 1 auto;min-height:54px;font-size:1.2em;padding:.46em .68em;border-radius:10px;overflow-wrap:anywhere;transition:transform .13s}
+#cinemaDialog .rateBox .scores button:hover{transform:translateY(-2px)}
+#cinemaDialog .rateBox>button.secondary{margin:0;min-height:44px}
+#cinemaDialog .rateBox .negative{font-size:.9em}
+#cinemaDialog .boardForm .clubField{margin:.55em 0 .85em;padding:.76em .88em;border-radius:10px}
+#cinemaDialog .boardForm .clubField:focus{border-color:color-mix(in srgb,var(--accent-hover) 56%,transparent);outline:none}
+#cinemaDialog .boardForm .clubField::placeholder{color:var(--muted);opacity:1}
+#cinemaDialog .boardForm small{display:block;margin:.8em 0;color:var(--accent-hover)}
+#cinemaDialog .boardCheck{display:flex;gap:.55em;align-items:center;cursor:pointer;line-height:1.4}
+#cinemaDialog .boardCheck input{appearance:auto;width:16px;height:16px;accent-color:var(--accent)}
+#cinemaDialog .formFoot{justify-content:flex-end;margin-top:1.5em}
+#cinemaDialog .formFoot button{padding:.82em 1.25em}
+
+
+/* Profile picture and banner share one draft until Save is pressed. */
+#cinemaDialog:has(.identityStudio){width:min(650px,94vw);max-height:94vh;overflow-y:auto;scrollbar-width:thin;color:var(--paper)}
+#cinemaDialog .identityStudio{font-size:clamp(14px,1vw,16px);padding:1.5em 1.65em 1.25em}
+#cinemaDialog .identityStudio [hidden],#cinemaDialog .styleError:empty{display:none!important}
+#cinemaDialog .identityStudio h2{font-size:1.5em;letter-spacing:-.025em;margin:0 2em .9em 0}
+#cinemaDialog .identityStudio .cancel{right:1.15em;top:1em}
+#cinemaDialog .identityCard{border-radius:1.18em;background:var(--surface)}
+#cinemaDialog .identityCard button{overflow:visible;display:block;padding:0;position:relative}
+#cinemaDialog .identityCard button span{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border-radius:inherit;transition:box-shadow .16s}
+#cinemaDialog .identityCard button img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cinemaDialog .identityCard button i{position:absolute;display:grid;place-items:center;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid #ffffff35;border-radius:50%;height:2.2em;width:2.2em;right:.7em;top:.7em;color:white;transition:background .15s,color .15s,transform .15s}
+#cinemaDialog .identityCard button:is(:hover,:focus-visible) i{transform:scale(1.12);background:var(--paper);color:var(--panel)}
+#cinemaDialog .identityCard .profileBackdrop{width:100%;aspect-ratio:4;border-radius:1.18em 1.18em 0 0;background:radial-gradient(ellipse at 22% 130%,#934939,transparent 65%),var(--theme-glow)}
+#cinemaDialog .identityLine{display:flex;align-items:center;gap:1.2em;padding:.8em 1.25em 1.08em;position:relative;pointer-events:none}
+#cinemaDialog .identityLine>*{pointer-events:auto}
+#cinemaDialog .identityLine label{flex:1;min-width:0;font-weight:600;color:#d3c8cc;font-size:.9em}
+#cinemaDialog .identityLine input{display:block;width:100%;font:600 1.22em 'Segoe UI',sans-serif;letter-spacing:-.01em;min-width:0;padding:.53em .78em;margin-top:.33em;background:var(--panel);border:1px solid #ffffff26;border-radius:.62em;color:white}
+#cinemaDialog .identityLine input:focus{outline:none;border-color:var(--accent-hover)}
+#cinemaDialog .identityCard .profileFace{background:var(--raised);margin-top:-3.75em;width:7.5em;aspect-ratio:1;border:4px solid var(--surface);border-radius:50%;flex:none}
+#cinemaDialog .profileFace span{font-size:2.7em;font-weight:650}
+#cinemaDialog .identityCard .profileFace i{right:-.15em;bottom:.05em;top:auto;background:var(--surface)}
+#cinemaDialog .identityCard button[aria-pressed=true] i{background:var(--accent);color:#251719}
+#cinemaDialog .imageTabs{display:flex;gap:1.5em;margin:1.2em 0;border-bottom:1px solid #ffffff1a}
+#cinemaDialog .imageTabs button{font-weight:650;font-size:1.07em;line-height:1.25;padding:.35em .1em .8em;color:var(--muted)}
+#cinemaDialog .imageTabs button[aria-pressed=true],#cinemaDialog .imageTabs button:hover{color:white}
+#cinemaDialog .imageTabs button[aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;border-radius:4px;background:var(--accent)}
+#cinemaDialog .styleChoices{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.9em}
+#cinemaDialog .styleChoices[data-mode=cover]{grid-template-columns:repeat(3,minmax(0,1fr));gap:.85em}
+#cinemaDialog .styleChoices button{width:100%;aspect-ratio:1;border-radius:50%;outline-offset:3px;transition:transform .15s,outline-color .15s}
+#cinemaDialog .styleChoices button:hover{transform:translateY(-3px);outline:2px solid #ffffff90}
+#cinemaDialog .styleChoices button[aria-pressed=true]{outline:2px solid var(--accent)}
+#cinemaDialog .styleChoices button[aria-pressed=true]:after{content:'✓';font-size:.82em;font-weight:800;position:absolute;bottom:-4px;right:-4px;background:var(--accent);color:#27191b;border-radius:50%;width:1.65em;height:1.65em;display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel)}
+#cinemaDialog .styleChoices[data-mode=cover] button{aspect-ratio:4;border-radius:.55em}
+#cinemaDialog .styleChoices img{width:100%;height:100%;border-radius:inherit;display:block}
+#cinemaDialog .styleActions{margin-top:1.35em;display:flex;gap:.55em;flex-wrap:wrap}
+#cinemaDialog :is(.styleActions button,.resetCrop,.cropZoom button){padding:.8em 1.05em;border-radius:.73em;background:var(--surface);border:1px solid #ffffff0a;font-size:.97em;font-weight:600}
+#cinemaDialog :is(.styleActions button,.resetCrop,.cropZoom button):not(:disabled):hover{background:var(--raised);border-color:#ffffff38}
+#cinemaDialog .styleActions .loadImage{color:var(--accent-hover)}
+#cinemaDialog .styleActions .resetImage:not(:disabled):hover{color:var(--accent);background:#502c32}
+#cinemaDialog .identityStudio button:disabled{opacity:.4;cursor:default}
+#cinemaDialog .identityStudio button:focus-visible{outline:2px solid var(--accent-hover);outline-offset:3px}
+#cinemaDialog .profileInfo{display:flex;justify-content:space-between;align-items:center;gap:.55em;margin-top:1em;color:var(--muted);font-size:.89em;flex-wrap:wrap}
+#cinemaDialog .profileInfo select{font-size:1.2em;cursor:pointer;background:var(--surface);color:white;min-width:3em;padding:.3em;margin-left:.3em;border-radius:.52em;border:1px solid #fff2}
+#cinemaDialog .identityStudio .formFoot{padding-top:1.06em;margin-top:1em;border-top:1px solid #ffffff1d}
+#cinemaDialog .styleError{display:block;margin-top:.8em;color:var(--accent-hover)}
+#cinemaDialog .cropField{display:grid;place-items:center;background:#151316;border-radius:1em;overflow:hidden;padding:1.4em}
+#cinemaDialog .cropField canvas{display:block;touch-action:none;cursor:grab;width:100%;outline:2px solid white;outline-offset:1px;border-radius:.25em}
+#cinemaDialog .cropWindow{position:relative;width:100%;isolation:isolate}
+#cinemaDialog .cropField.circle .cropWindow{width:min(42vh,85%,360px);aspect-ratio:1}
+#cinemaDialog .cropField.circle canvas,#cinemaDialog .cropField.circle .cropWindow:after{border-radius:50%}
+#cinemaDialog .cropWindow canvas{position:relative;z-index:1}
+#cinemaDialog .cropWindow i{position:absolute;pointer-events:none;background-size:100% 100%;transform:translate(-50%,-50%);opacity:.27}
+#cinemaDialog .cropWindow:after{content:'';position:absolute;inset:-1px;border:2px solid #fffdf5;border-radius:4px;z-index:2;pointer-events:none;box-shadow:0 2px 12px #1710144a}
+#cinemaDialog .cropField canvas:active{cursor:grabbing}
+#cinemaDialog .cropZoom{display:flex;gap:1em;margin-top:1.15em;align-items:center}
+#cinemaDialog .cropZoom button{border-radius:50%;height:2em;width:2em;padding:0;font-size:1.25em}
+#cinemaDialog .cropZoom input{appearance:none;flex:1;height:5px;border-radius:5px;background:linear-gradient(90deg,var(--accent) var(--amount),#564d52 var(--amount));margin:0;cursor:pointer;min-width:0}
+#cinemaDialog .cropZoom input::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;background:var(--paper);box-shadow:0 1px 4px #0005}
+#cinemaDialog .cropZoom output{width:3.4em;font-variant-numeric:tabular-nums;text-align:right}
+#cinemaDialog .cropEditor p{font-size:.96em;margin-top:1.2em}
+#cinemaDialog .resetCrop{margin-right:auto}
+#cinema .profileCover:has(img){aspect-ratio:4;height:auto}
+#cinema .profileCover button:hover,#cinema .profileCover+.namePlate .avatar32:hover{box-shadow:0 0 0 2px var(--accent)}
+@media(max-width:530px){
+ #cinemaDialog .identityStudio{padding:1.1em}
+ #cinemaDialog .styleChoices{grid-template-columns:repeat(4,1fr);gap:1.2em}
+ #cinemaDialog .styleChoices[data-mode=cover]{grid-template-columns:repeat(2,1fr)}
+ #cinemaDialog .identityCard .profileFace{width:5.7em;margin-top:-2.5em}
+ #cinemaDialog .identityLine{padding:.65em;gap:.6em}
+ #cinemaDialog .formFoot{flex-wrap:wrap}
+}
+@media(max-height:720px){
+ #cinemaDialog .identityStudio{padding:1em 1.35em}
+ #cinemaDialog .imageTabs{margin:.7em 0 .9em}
+ #cinemaDialog .identityStudio h2{margin-bottom:.55em}
+ #cinemaDialog .styleActions{margin-top:1em}
+ #cinemaDialog .profileInfo{margin-top:.65em}
+}
+
+
+#cinema .tile .badge{max-width:48%;width:auto;min-width:2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:center;line-height:2em;padding:0 .4em}
+#cinema .tile .badge svg{vertical-align:middle}
+#cinema .tierRow button.grade{font-size:1.07em;min-width:10em;width:10em}
+#cinema .viewMinor button[data-go=rate]{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){#cinema .tierRow button.grade{min-width:7em;width:7em}}

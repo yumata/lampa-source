@@ -131,6 +131,10 @@ function linked(obj){
  * @returns {string} - имя файла
  */
 function filename(){
+    if(window.iskraDesktop){
+        let profile = localStorage.getItem('cinema-v2-local-current')
+        if(profile && /^[a-f0-9-]{36}$/i.test(profile)) return 'file_view_desktop_' + profile
+    }
     return 'file_view' + (Account.Permit.sync ? '_' + Account.Permit.account.profile.id : '')
 }
 

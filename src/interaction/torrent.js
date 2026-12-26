@@ -102,7 +102,7 @@ function open(hash, movie){
 function loading(){
     Modal.open({
         title: '',
-        html: Template.get('modal_loading'),
+        html: window.iskraDesktop ? $('<div class="tsStage"><i></i><b>Подключаемся к TorrServer</b><small>Esc — отменить</small></div>') : Template.get('modal_loading'),
         size: 'large',
         mask: true,
         onBack: ()=>{
@@ -132,8 +132,7 @@ function hash(){
         }
     },(json)=>{
         SERVER.hash = json.hash
-
-        files()
+        files(json)
     },(echo)=>{
         //Torserver.error()
 
@@ -153,7 +152,36 @@ function hash(){
     })
 }
 
-function files(){
+// Do not queue overlapping requests while a slow server is resolving a magnet.
+function desktopFiles(initial){
+    const key = SERVER.hash, start = Date.now()
+    const retry = ()=>{
+        if(SERVER.hash !== key) return
+        if(Date.now() - start >= 90000){
+            Modal.update(Template.get('error',{title:Lang.translate('title_error'),text:Lang.translate('torrent_parser_timeout')}))
+            if(!window.lampaIsSaving || !window.lampaIsSaving(key)) Torserver.drop(key)
+        } else timers.files = setTimeout(poll,850)
+    }
+    const accept = json=>{
+        if(SERVER.hash !== key) return
+        if(!json || !json.file_stats || !json.file_stats.length) return retry()
+        const display = viewed=>{
+            if(SERVER.hash === key) show(json.file_stats, viewed || [])
+        }
+        if(Storage.field('torrserver_tracktimecode')) Torserver.viewed(key, display, ()=>display([]))
+        else display([])
+    }
+    const poll = ()=>{
+        if(SERVER.hash !== key) return
+        $('.tsStage b').text('Получаем список файлов · '+Math.floor((Date.now()-start)/1000)+' с')
+        Torserver.files(key, accept, retry)
+    }
+    if(initial && initial.file_stats && initial.file_stats.length) accept(initial)
+    else poll()
+}
+
+function files(initial){
+    if(window.iskraDesktop) return desktopFiles(initial)
     let repeat = 0;
 
     timers.files = setInterval(function(){
@@ -304,8 +332,9 @@ function preload(data, run){
 
             if(Date.now() - last_change > 30000){
                 stop()
+                if(window.iskraDesktop) Noty.show('Нет новых данных 30 секунд. Проверьте раздающих или выберите другую раздачу.')
             }
-            else checkout = setTimeout(update, 1000)
+            else checkout = setTimeout(update, window.iskraDesktop ? 650 : 1000)
         }
 
         let update = ()=>{
@@ -318,6 +347,7 @@ function preload(data, run){
                     ps = res.preload_size || 0,
                     sp = res.download_speed ? Utils.bytesToSize(res.download_speed * 8, true) : '0.0'
 
+                if(window.iskraDesktop && ps > 0) ps = Math.min(ps,data.length > 8000000000 ? 16777216 : 8388608,data.length || ps)
                 let progress = Math.min(100,((pb * 100) / ps ))
 
                 if(progress >= 95 || isNaN(progress)){
@@ -712,6 +742,15 @@ function refreshViewed(views, params){
 }
 
 function autostart(item){
+    if(window.iskraDesktop){
+        stopAutostart()
+        autostart_timer = setTimeout(()=>{
+            stopAutostart()
+            if(item && document.contains(item[0])) item.trigger('hover:enter')
+        },450)
+        Keypad.listener.follow('keydown', listenKeydown)
+        return
+    }
     let tim = Date.now()
     let div = $('<div class="torrent-serial__progress"></div>')
     
@@ -741,6 +780,7 @@ function listenKeydown(){
 }
 
 function stopAutostart(){
+    if(window.iskraDesktop) Keypad.listener.remove('keydown', listenKeydown)
     clearInterval(autostart_timer)
 
     if(autostart_progress) autostart_progress.remove()
@@ -757,7 +797,8 @@ function back(call){
 }
 
 function close(){
-    Torserver.drop(SERVER.hash)
+    if(window.iskraDesktop) stopAutostart()
+    if(!window.lampaIsSaving || !window.lampaIsSaving(SERVER.hash)) Torserver.drop(SERVER.hash)
 
     Torserver.clear()
 

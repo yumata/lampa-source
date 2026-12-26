@@ -21,6 +21,18 @@ temp/
 package-lock.json
 src/utils/api/okko.js
 .DS_Store
+
+# Desktop dependencies, generated artifacts and local settings
+/desktop/bin/
+/desktop/packages/
+/desktop/**/TestProfile/
+/desktop/**/Runtime/
+/desktop/**/server-choice.json
+/desktop/**/*.exe
+/desktop/**/*.dll
+/desktop/**/*.zip
+/desktop/**/library.json
+/desktop/**/friends.json
 DECISIONS.md
 PROGRESS.md
 TASKS.md

@@ -15,6 +15,17 @@ let torrent_net = new Request()
  * @returns {void}
  */
 function init(){
+    if(window.iskraDesktop){
+        Settings.listener.follow('open', (e)=>{
+            if(e.name !== 'server') return
+            e.body.find('[data-name="torrserver_url"],[data-name="torrserver_url_two"],[data-name="torrserver_use_link"],[data-name="torrserver_auth"],[data-name="torrserver_login"],[data-name="torrserver_password"]').remove()
+            const choice = $('<div class="settings-param selector"><div class="settings-param__name">Подключение TorrServer</div><div class="settings-param__value"></div></div>')
+            choice.find('.settings-param__value').text(window.iskraEndpoint || 'Настроить')
+            choice.on('hover:enter', ()=>window.open(location.origin+'/server','_blank'))
+            e.body.prepend(choice)
+        })
+        return
+    }
     Storage.listener.follow('change', function (e) {
         if (e.name == 'torrserver_url') check(e.name)
         if (e.name == 'torrserver_url_two') check(e.name)

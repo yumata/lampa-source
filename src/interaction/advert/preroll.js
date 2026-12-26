@@ -162,6 +162,7 @@ function getAnyPreroll(first_run = false){
  * @return {void}
  */
 function show(data, call){
+    if(window.iskraDesktop) return call()
     player_data = data
 
     prerolls_played = []

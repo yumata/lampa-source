@@ -564,7 +564,7 @@ function Request(){
             },
             error: error,
             beforeSend: (xhr) => {
-                let use = Storage.field('torrserver_auth')
+                let use = !window.iskraDesktop && Storage.field('torrserver_auth')
 				let srv = Storage.get(Storage.field('torrserver_use_link') == 'two' ? 'torrserver_url_two' : 'torrserver_url')
 
 				if(use && srv && params.url.indexOf(srv) >= 0){

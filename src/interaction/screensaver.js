@@ -145,4 +145,8 @@ class Screensaver{
 }
 
 
-export default new Screensaver()
+const screensaver = new Screensaver()
+if(window.iskraDesktop){
+    screensaver.init = screensaver.stopSlideshow = screensaver.show = screensaver.enable = screensaver.resetTimer = ()=>{}
+}
+export default screensaver

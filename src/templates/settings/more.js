@@ -23,7 +23,7 @@ let html = `<div>
         <div class="settings-param__descr">#{settings_request_caching_descr}</div>
     </div>
 
-    <div class="settings-param-title"><span>#{settings_rest_screensaver}</span></div>
+    ${window.iskraDesktop ? '' : `<div class="settings-param-title"><span>#{settings_rest_screensaver}</span></div>
 
     <div class="settings-param selector" data-type="toggle" data-name="screensaver">
         <div class="settings-param__name">#{settings_rest_screensaver_use}</div>
@@ -41,6 +41,7 @@ let html = `<div>
     </div>
 
     
+    `}
     <div class="settings-param-title"><span>#{more}</span></div>
 
     <div class="settings-param selector" data-type="select" data-name="pages_save_total">

@@ -1,0 +1,72 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading.Tasks;
+
+// Run via Build.ps1 -TestConnection. Uses a private loopback stub with a random port.
+internal static class ConnectionTest {
+    static void Expect(bool ok, string message) {
+        if(!ok)throw new Exception(message);
+    }
+    static async Task Handle(TcpListener listener,string response) {
+        using(var client=await listener.AcceptTcpClientAsync())
+        using(var stream=client.GetStream())
+        using(var input=new StreamReader(stream)){
+            Expect((await input.ReadLineAsync()).StartsWith("GET /echo "),"Wrong probe");
+            while(!string.IsNullOrEmpty(await input.ReadLineAsync())){}
+            var bytes=Encoding.ASCII.GetBytes("HTTP/1.1 "+response);
+            await stream.WriteAsync(bytes,0,bytes.Length);
+        }
+    }
+    static async Task Test(){
+        Expect(LocalServer.Normalize(" 192.168.1.15 ")=="http://192.168.1.15:8090","default port");
+        Expect(LocalServer.Normalize("https://server.example/")=="https://server.example","https origin");
+        Expect(LocalServer.Normalize("http://[::1]:9000")=="http://[::1]:9000","IPv6 "+LocalServer.Normalize("http://[::1]:9000"));
+        foreach(string input in new[]{"","http://","http://me:pass@host","https://example.org/?token=secret","http://localhost:8181","file:///a","ftp://abc","http://abc/echo","abc:0","abc:65536","//host","http://a\\evil"}) {
+            try{LocalServer.Normalize(input);throw new Exception("Accepted invalid address "+input);} catch(ArgumentException){}
+        }
+        Expect(LocalServer.ValidFileName(@"C:\Films\TorrServer-windows-amd64.exe"),"Windows file");
+        Expect(!LocalServer.ValidFileName(@"\\share\TorrServer.exe")&&!LocalServer.ValidFileName(@"C:\Apps\other.exe"),"Invalid file");
+        var listener=new TcpListener(IPAddress.Loopback,0);
+        listener.Start();
+        string dir=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try{
+            var address=listener.LocalEndpoint.ToString();
+            var svc=new LocalServer(dir);
+            Expect(!svc.Enabled&&!svc.Running&&!listener.Pending(),"Startup network activity");
+            foreach(string reply in new[]{"302 Moved\r\nLocation: https://example.invalid\r\nContent-Length: 0\r\n\r\n","401 Unauthorized\r\nContent-Length: 0\r\n\r\n","200 OK\r\nContent-Length: 5\r\n\r\nother"}){
+                var answer=Handle(listener,reply);
+                try {await svc.Connect(address);throw new Exception("Accepted unexpected server");} catch(IOException){}
+                await answer;
+                Expect(!svc.Enabled&&!svc.Busy && !File.Exists(Path.Combine(dir,"server-choice.json")),"Failed endpoint was saved");
+            }
+            var success=Handle(listener,"200 OK\r\nContent-Length: 10\r\n\r\nMatriX.153");
+            await svc.Connect(address);
+            await success;
+            Expect(svc.External&&svc.Endpoint=="http://"+address,"Custom port lost");
+            svc.Stop();
+            var restored=new LocalServer(dir);
+            Expect(!restored.Enabled && restored.Saved.Address=="http://"+address && !listener.Pending(),"Reconnected or stopped external server");
+            restored.Forget();
+            Expect(!File.Exists(Path.Combine(dir,"server-choice.json")),"Forget failed");
+            string sample=Path.Combine(dir,"TorrServer-sample.exe");
+            File.WriteAllText(sample,"test file, not executable");
+            try{
+                var hash=LocalServer.Fingerprint(sample);
+                File.AppendAllText(sample," v2");
+                try {await restored.Start(sample,hash);throw new Exception("Accepted changed executable");}
+                catch(IOException ex){Expect(ex.Message.Contains("изменился"),ex.Message);}
+            }finally{File.Delete(sample);}
+        }finally{
+            listener.Stop();
+            if(!File.Exists(Path.Combine(dir,"server-choice.json")))Directory.Delete(dir);
+        }
+    }
+    public static int Main(){
+        try{Test().GetAwaiter().GetResult();Console.WriteLine("Connection tests passed");return 0;}
+        catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
+    }
+}

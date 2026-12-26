@@ -273,7 +273,7 @@ function get(params = {}, oncomplete, onerror){
         }
     } 
     else if(Storage.field('parser_torrent_type') == 'torrserver'){
-        let torr_link = Storage.field(Storage.field('torrserver_use_link') == 'two' ? 'torrserver_url_two' : 'torrserver_url')
+        let torr_link = window.iskraDesktop ? window.iskraEndpoint : Storage.field(Storage.field('torrserver_use_link') == 'two' ? 'torrserver_url_two' : 'torrserver_url')
 
         if(torr_link){
             torrserver(params, Utils.checkEmptyUrl(torr_link), complete, error)

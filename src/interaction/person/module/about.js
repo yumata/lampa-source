@@ -19,6 +19,7 @@ export default {
         })
 
         this.prefix = Template.prefix(this.html, 'person-start')
+        if(window.desktopActorLists) window.desktopActorLists(this.html, this.data)
 
         this.subscribed = Storage.get('person_subscribes_id','[]').find(a=>a == this.data.id)
 

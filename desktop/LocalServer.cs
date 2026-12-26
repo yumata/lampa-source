@@ -1,0 +1,176 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+
+// Only the isolated startup window can change the endpoint or select a program.
+// A saved preference is not permission to connect on the next launch.
+internal sealed class LocalServer {
+    internal const string Local = "http://127.0.0.1:8090";
+    internal sealed class Choice {
+        public string Address { get; set; }
+        public string File { get; set; }
+        public string Digest { get; set; }
+        public bool UseFile { get; set; }
+    }
+    readonly string settings;
+    readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16384 };
+    internal Choice Saved { get; private set; } = new Choice { Address = Local };
+    internal string Endpoint { get; private set; } = "";
+    public bool Enabled => Endpoint.Length != 0;
+    public bool External => Enabled && child == null;
+    public bool Running => child != null && !child.HasExited;
+    public bool Busy { get; private set; }
+    public bool Closing;
+    public string State => !Enabled ? "Не подключён" : External ? "Подключён · "+Endpoint : "Работает на этом ПК";
+    Process child;
+
+    public LocalServer(string directory = null) {
+        settings = Path.Combine(directory ?? App.Root,"server-choice.json");
+        try {
+            if(new FileInfo(settings).Length > 16384) return;
+            var choice = json.Deserialize<Choice>(File.ReadAllText(settings));
+            choice.Address = Normalize(choice.Address);
+            if(string.IsNullOrEmpty(choice.Digest) || !ValidFileName(choice.File)) {
+                choice.File = null; choice.Digest = null; choice.UseFile = false;
+            }
+            Saved = choice;
+        } catch (Exception) { /* Missing or invalid preferences never trigger a connection. */ }
+    }
+    void Save(Choice choice) {
+        string tmp=settings+"."+Guid.NewGuid().ToString("N");
+        try {
+            File.WriteAllText(tmp,json.Serialize(choice),new UTF8Encoding(false));
+            if(File.Exists(settings)) File.Replace(tmp,settings,null);
+            else File.Move(tmp,settings);
+            Saved=choice;
+        } finally {if(File.Exists(tmp)) File.Delete(tmp);}
+    }
+    public void Forget() {
+        if(Busy || Enabled) return;
+        if(File.Exists(settings)) File.Delete(settings);
+        Saved=new Choice { Address=Local };
+    }
+
+    internal static string Normalize(string value) {
+        var raw=(value ?? "").Trim();
+        var invalid=new ArgumentException("Введите адрес сервера без пароля и пути. Например, 192.168.1.5:8090");
+        if(raw.Length==0 || raw.Length>420 || Regex.IsMatch(raw,@"[\s\\@?#%]")) throw invalid;
+        bool bare=!raw.Contains("://");
+        if(bare) raw="http://"+raw;
+        if(!Regex.IsMatch(raw,@"\Ahttps?://(?:[a-z0-9._-]+|\[[0-9a-f:]+\])(?::[0-9]{1,5})?/?\z",RegexOptions.IgnoreCase)
+            || !Uri.TryCreate(raw,UriKind.Absolute,out var uri) || uri.Port<=0
+            || uri.HostNameType==UriHostNameType.Unknown || uri.HostNameType==UriHostNameType.Basic) throw invalid;
+        if(bare && !Regex.IsMatch(raw,@":\d+/?$")) uri=new UriBuilder(uri){Port=8090}.Uri;
+        if(uri.IsLoopback && uri.Port==8181) throw invalid;
+        if(uri.HostNameType==UriHostNameType.IPv6){
+            var ip=IPAddress.Parse(uri.Host.Trim('[',']'));
+            return uri.Scheme+"://["+ip+"]"+(uri.IsDefaultPort?"":":"+uri.Port);
+        }
+        return uri.GetLeftPart(UriPartial.Authority);
+    }
+
+    internal static bool ValidFileName(string path) {
+        return !string.IsNullOrEmpty(path) && Regex.IsMatch(path,@"\A[A-Za-z]:\\[^:\r\n""]+\z") &&
+            Regex.IsMatch(Path.GetFileName(path),@"\ATorrServer[-a-zA-Z0-9_. ()]*\.exe\z",RegexOptions.IgnoreCase);
+    }
+    static FileStream OpenProgram(string path) {
+        if(!ValidFileName(path) || !string.Equals(path,Path.GetFullPath(path),StringComparison.OrdinalIgnoreCase) ||
+           new DriveInfo(Path.GetPathRoot(path)).DriveType!=DriveType.Fixed)
+            throw new IOException("Выберите TorrServer для Windows на локальном диске.");
+        if(!File.Exists(path)) throw new IOException("Файл не найден. Выберите TorrServer заново.");
+        for(FileSystemInfo f = new FileInfo(path); f!=null; f=f is FileInfo file ? file.Directory : ((DirectoryInfo)f).Parent)
+            if((f.Attributes & FileAttributes.ReparsePoint)!=0) throw new IOException("Выберите сам файл вместо ссылки.");
+        return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+    }
+    public static string Fingerprint(string path) {
+        using(var file=OpenProgram(path))return App.Digest(file);
+    }
+
+    // Only a user-selected origin is tested. Never follow redirects or send credentials.
+    static string Probe(string address,int timeout=4200) {
+        var req=(HttpWebRequest)WebRequest.Create(address+"/echo");
+        req.Proxy=null;req.Timeout=timeout;req.ReadWriteTimeout=timeout;req.AllowAutoRedirect=false;
+        req.KeepAlive=false;req.UseDefaultCredentials=false;
+        try {
+            using(var resp=(HttpWebResponse)req.GetResponse())
+            using(var reader=new StreamReader(resp.GetResponseStream())){
+                var buf=new char[128];
+                int n=reader.ReadBlock(buf,0,buf.Length);
+                return resp.StatusCode==HttpStatusCode.OK &&
+                    Regex.IsMatch(new string(buf,0,n).Trim(),@"\AMatriX(?:[.\s-]|$)",RegexOptions.IgnoreCase) ? "ready" : "other";
+            }
+        } catch(WebException ex) {
+            using(var response=ex.Response as HttpWebResponse){
+                if(response!=null)return response.StatusCode==HttpStatusCode.Unauthorized?"auth":"other";
+                return ex.Status==WebExceptionStatus.ConnectFailure?"offline":"timeout";
+            }
+        }
+    }
+    static void Check(string status) {
+        if(status=="auth")throw new IOException("Сервер требует пароль. Подключение с авторизацией пока не поддерживается.");
+        if(status=="other")throw new IOException("По этому адресу не ответил TorrServer. Проверьте порт.");
+        if(status!="ready")throw new IOException("Нет ответа. Проверьте адрес и убедитесь, что TorrServer запущен.");
+    }
+    public async Task Connect(string input) {
+        if(Busy || Enabled || Closing)return;
+        var address=Normalize(input);
+        Busy=true;
+        try {
+            Check(await Task.Run(()=>Probe(address)));
+            if(Closing)return;
+            Save(new Choice{Address=address, File=Saved.File,Digest=Saved.Digest});
+            Endpoint=address;
+        } finally { Busy=false; }
+    }
+    public async Task Start(string path,string expected) {
+        if(Busy || Enabled || Closing)return;
+        Busy=true;
+        try {
+            using(var file=OpenProgram(path)){
+                var digest=await Task.Run(()=>App.Digest(file));
+                if(digest!=expected)throw new IOException("Файл изменился. Выберите его заново, если доверяете обновлению.");
+                var status=await Task.Run(()=>Probe(Local,1800));
+                if(Closing)return;
+                if(status=="offline"){
+                    Directory.CreateDirectory(App.Data);
+                    var info=new ProcessStartInfo(path,"--ip 127.0.0.1 --port 8090 --path \""+App.Data+"\""){
+                        WorkingDirectory=App.Data,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden
+                    };
+                    child=Process.Start(info);
+                    var deadline=Stopwatch.StartNew();
+                    while(!Closing && Running && deadline.ElapsedMilliseconds<11500){
+                        await Task.Delay(280);
+                        status=await Task.Run(()=>Probe(Local,850));
+                        if(status=="ready")break;
+                    }
+                    if(!Running)throw new IOException("Программа завершилась. Проверьте выбранный файл TorrServer.");
+                }
+                if(Closing){Stop();return;}
+                Check(status);
+                Save(new Choice{Address=Saved.Address,File=path,Digest=digest,UseFile=true});
+                Endpoint=Local;
+            }
+        } catch {Stop();throw;}
+        finally {Busy=false;}
+    }
+    public void Stop(){
+        Endpoint="";
+        var own=child;child=null;
+        if(own==null)return;
+        try{
+            if(!own.HasExited){
+                try {
+                    var req=(HttpWebRequest)WebRequest.Create(Local+"/shutdown");
+                    req.Proxy=null;req.Timeout=800;req.AllowAutoRedirect=false;
+                    using(req.GetResponse()){}
+                } catch(WebException){}
+                if(!own.WaitForExit(2000))own.Kill();
+            }
+        } catch(InvalidOperationException){}finally{own.Dispose();}
+    }
+}

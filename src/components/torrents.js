@@ -961,6 +961,19 @@ function component(object){
 
             Lampa.Listener.send('torrent',{type:'render',element,item})
 
+            if(window.saveTorrentResult && /btih:[a-f0-9]{40}/i.test(element.MagnetUri || element.Link || '')){
+                const save = document.createElement('button')
+                save.className = 'saveTorrentResult'
+                save.textContent = 'Скачать на диск'
+                for(const type of ['mousedown','pointerdown','mouseup','pointerup','click']){
+                    save.addEventListener(type, (event)=>{
+                        event.stopPropagation()
+                        event.preventDefault()
+                        if(type === 'click') window.saveTorrentResult(object.movie,element)
+                    })
+                }
+                item.append(save)
+            }
             scroll.append(item)
 
             if(append) Controller.collectionAppend(item)

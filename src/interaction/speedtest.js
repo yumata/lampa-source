@@ -32,7 +32,7 @@ function init(){
                         url: Torserver.url() + '/download/300'
                     }
 
-                    if(Storage.field('torrserver_auth')){
+                    if(!window.iskraDesktop && Storage.field('torrserver_auth')){
                         params.login    = Storage.get('torrserver_login')
                         params.password = Storage.value('torrserver_password')
                     }
