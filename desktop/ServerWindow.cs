@@ -122,7 +122,7 @@ internal sealed class ServerWindow:Form {
     string selected,digest;
     void Present(bool chooseFile,bool first=false){
         view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new {
-            address=server.Saved.Address, file=selected ?? "", useFile=chooseFile,
+            address=server.Saved.Address, file=selected ?? "", useFile=chooseFile&&!(server.AttachOnly&&server.External),
             connected=server.Endpoint, owned=server.Running, initial=initial,
             first=first, remember=server.Saved.Auto ?? true, saved=server.Saved.Auto!=null,
             problem=initial&&first ? server.RestoreError : null

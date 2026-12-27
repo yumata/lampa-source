@@ -19,7 +19,7 @@ internal sealed partial class PlayerWindow {
                 ServerWindow prompt=null;
                 foreach(Control c in Controls)if(c is ServerWindow)prompt=(ServerWindow)c;
                 if(prompt==null)continue;
-                if(Mode=="auto")throw new Exception("Unexpected startup prompt");
+                if(Mode=="auto")throw new Exception("Unexpected startup prompt. "+server.RestoreError+" canRestore="+server.CanRestore);
                 if(prompt.TopLevel || prompt.Parent!=this || prompt.Bounds!=ClientRectangle)
                     throw new Exception("Prompt does not fill the main window");
                 var surface=((WebView2)prompt.Controls[0]).CoreWebView2;

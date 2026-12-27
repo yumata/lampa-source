@@ -11,15 +11,20 @@ const server=http.createServer((req,res)=>{
 })
 async function check(){
  const address='http://127.0.0.1:'+server.address().port
- for(mode of ['connect','auto','failed','once','skip']){
+ const env={...process.env,ISKRA_QA_PORT:String(server.address().port)}
+ for(mode of ['connect','auto','failed','once','skip','legacy']){
   probes=0
+  if(mode==='legacy'){
+   // An old picker remembers paths even on cancellation. A service is up.
+   fs.writeFileSync(file('server-choice.json'),JSON.stringify({Address:address,File:path.join(dir,'Server.exe'),Digest:'A'.repeat(64),UseFile:true}))
+  }
   await new Promise((resolve,reject)=>{
-   const host=spawn(exe,[mode,address],{cwd:dir,windowsHide:true,timeout:35000})
+   const host=spawn(exe,[mode==='legacy'?'auto':mode,address],{env,cwd:dir,windowsHide:true,timeout:35000})
    host.on('error',reject)
    host.on('exit',code=>code===0?resolve():reject(Error('Startup failed: '+mode+' in '+dir)))
   })
   for(const log of ['error.txt','test.log']) if(fs.existsSync(file(log))) throw Error(fs.readFileSync(file(log),'utf8'))
-  assert.equal(fs.readFileSync(file('verified'),'utf8'),mode)
+  assert.equal(fs.readFileSync(file('verified'),'utf8'),mode==='legacy'?'auto':mode)
   if(mode==='skip')assert.equal(probes,0)
   else assert.ok(probes>=1)
   console.log(mode,'OK, probes',probes)
