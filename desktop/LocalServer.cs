@@ -50,6 +50,16 @@ internal sealed class LocalServer {
             Saved=choice;
         } finally {if(File.Exists(tmp)) File.Delete(tmp);}
     }
+    // Selecting a file is a preference. Starting it still requires a separate click.
+    public async Task<string> RememberFile(string path) {
+        if(Busy || Enabled || Closing)throw new InvalidOperationException("Дождитесь завершения подключения.");
+        Busy=true;
+        try {
+            var digest=await Task.Run(()=>Fingerprint(path));
+            if(!Closing)Save(new Choice{Address=Saved.Address,File=path,Digest=digest,UseFile=true});
+            return digest;
+        } finally { Busy=false; }
+    }
     public void Forget() {
         if(Busy || Enabled) return;
         if(File.Exists(settings)) File.Delete(settings);

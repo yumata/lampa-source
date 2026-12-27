@@ -1,4 +1,4 @@
-ISKRA 5.1.1 • Windows x64
+ISKRA 5.1.2 • Windows x64
 Исходный код ISKRA и изменения для Windows
 https://github.com/CyberRat-blip/ISKRA
 Lampa 3.5.5 • GPL-2.0 • Lampa.LICENSE.txt

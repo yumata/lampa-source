@@ -137,7 +137,7 @@ internal sealed class ServerWindow:Form {
                     }){
                         if(picker.ShowDialog(this)==DialogResult.OK){
                             string file=picker.FileName;
-                            digest=await System.Threading.Tasks.Task.Run(()=>LocalServer.Fingerprint(file));
+                            digest=await server.RememberFile(file);
                             selected=file;
                         }
                     }
