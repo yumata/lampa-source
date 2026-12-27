@@ -34,8 +34,49 @@ internal sealed partial class PlayerWindow {
         }
         throw new Exception("Browser timeout "+name);
     }
+    async Task TestSharedQueue(){
+        await Eval("document.querySelector('nav [data-go=media]').click()");
+        await Press("[data-go=subpage][data-val=downloads]");
+        await Until("document.querySelector('.dlRows .jobTitle')");
+        await Press(".dlRows .jobTitle");
+        await Until("document.querySelector('.filmHero [data-go=addTo]')");
+        await Press(".filmHero [data-go=addTo]");
+        await Press("[data-go=addTrack][data-i='-1']");
+        await Until("JSON.parse(localStorage['cinema-v2-local']).later.movie_90001");
+        await Eval("document.querySelector('nav [data-go=playlists]').click()");
+        await Until("document.querySelector('[data-go=listRoom]')");
+        await Eval("Lampa.Api.sources.tmdb.get=(path,opts,ok)=>ok({results:[{media_type:'movie',id:90003,title:'Local fixture Three',release_date:'2025-01-01'}]});window.iskraServer=true");
+        await Press("[data-go=listRoom]");
+        for(int i=0;i<100&&room?.view.CoreWebView2==null;i++)await Task.Delay(200);
+        var stage=room.view.CoreWebView2;
+        Func<string,Task> waitFor=async expression=>{
+            for(int i=0;i<150;i++){
+                if(await stage.ExecuteScriptAsync("!!("+expression+")")=="true")return;
+                await Task.Delay(200);
+            }
+            throw new Exception(expression+" "+await stage.ExecuteScriptAsync("document.body.innerText.slice(0,700)"));
+        };
+        await waitFor("document.querySelector('#setup:not([hidden])')");
+        await stage.ExecuteScriptAsync("document.querySelector('#start').click()");
+        await waitFor("document.querySelector('#listName').textContent==='На потом' && document.querySelector('#lineup .current')");
+        await stage.ExecuteScriptAsync("document.querySelector('#findFilm').value='Local fixture';document.querySelector('#suggest button').click()");
+        await waitFor("document.querySelector('#results button')");
+        await stage.ExecuteScriptAsync("document.querySelector('#results button').click()");
+        await waitFor("document.querySelector('.getItem')");
+        await stage.ExecuteScriptAsync("document.querySelector('.getItem').scrollIntoView({block:'center'})");
+        await Task.Delay(450);
+        var point=json.Deserialize<int[]>(await stage.ExecuteScriptAsync("(()=>{const r=document.querySelector('.getItem').getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]})()"));
+        foreach(var action in new[]{"mousePressed","mouseReleased"})
+            await stage.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type=action,x=point[0],y=point[1],button="left",clickCount=1}));
+        await waitFor("document.querySelector('#lineup li:last-child .playItem')");
+        await stage.ExecuteScriptAsync("document.querySelector('#lineup li:last-child .playItem').click()");
+        await waitFor("document.querySelector('#lineup li:last-child.current')");
+        File.WriteAllText(TestPath("complete"),"ok");
+        room.Close();Close();
+    }
     async Task Test(){
         await Until("window.appready && document.querySelector('#cinema .tools') && !document.querySelector('#dawn')");
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"--room")>=0){await TestSharedQueue();return;}
         await Eval("document.querySelector('nav [data-go=playlists]').click()");
         await Until("document.querySelector('[data-go=newList]')");
         await Eval("document.querySelector('[data-go=newList]').click();document.querySelector('dialog input').value='С компьютера';document.querySelector('[data-go=makeList]').click()");

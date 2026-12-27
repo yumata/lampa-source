@@ -797,7 +797,7 @@ function bindPlaylistSearch(){
   const term=norm(field.value),flat=term.split(/\s+/)
   let hits=0
   for(const el of $$('.rail,.publicList,.emptyList',main)){
-   const hay=norm(el.textContent)
+   const hay=norm(el.querySelector('.listTools')?[...el.querySelectorAll('h2,.tile')].map(x=>x.textContent).join(' '):el.textContent)
    el.hidden=!flat.every(w=>hay.includes(w))
    if(!el.hidden)hits++
   }
@@ -999,7 +999,6 @@ function tiers(){
 function shelf(){
  if(page==='playlists'){
   main.innerHTML=body(heading('Мои плейлисты','<button data-go="newList" class="primary">＋ Создать плейлист</button>')+input('Название плейлиста, автор или фильм','playlistSearch')+'<p class="matchHint" hidden>В твоих плейлистах нет совпадений.</p>'+ownLists()+
-  (state.playlists.length?'':'<p>Создайте первый плейлист или импортируйте список из файла.</p>')+
   '<div class="members"><button class="secondary" data-go="importCSV">Импорт CSV</button><button class="secondary" data-go="tab" data-val="types">Подборки по типу</button><button class="secondary" data-go="tab" data-val="people">Плейлисты зрителей</button></div>'+
   (Object.keys(state.lists).length?'<h2 class="pinnedHeading">Сохранённые подборки</h2><div class="listGrid">'+Object.values(state.lists).map(publicListCard).join('')+'</div>':''));return
  }
@@ -1471,7 +1470,7 @@ function applicationAction(e){
  }
  if(c){
   if(a==='open'||a==='play')openMovie(c,a==='play');
-  if(a==='laterToggle'){later(c);update(c)}
+  if(a==='laterToggle'){later(c);update(c);if(page==='playlists'&&!views.length)go(page,true)}
   if(a==='rate')rate(c);
   if(a==='setTier'){mark(c,val);update(c);if(page==='home'&&!root.hidden&&!views.length)go('home',true);tell(val?(activeBoard()?.name||state.primaryName||'Основной')+' · '+boardRank(id(c))?.name:'Просмотрено без оценки в этом списке')}
   if(a==='unmark'){
@@ -2105,14 +2104,14 @@ function downloadPage(){
  const selected=library.Items.filter(m=>!groupFilter||m.Groups?.includes(groupFilter));
  const rows=selected.filter(m=>(m.State==='ready')===done);
  if(done&&groupFilter)rows.sort((a,b)=>(a.Order?.[groupFilter]||0)-(b.Order?.[groupFilter]||0));
- const groupReady=groupFilter&&selected.length&&selected.every(m=>m.State==='ready');
+ const groupReady=groupFilter&&selected.some(m=>m.State==='ready');
  const head=heading((done?'Скачано':'В очереди')+' · '+rows.length,`${done?'<button data-go="together" class="secondary">'+ic('people')+'Смотреть файл с ПК вместе</button>':''}<button data-go="folder" class="secondary">${ic('gear')}Папка загрузок</button>`);
  main.innerHTML=body(mediaTabs()+head+`<p class="folderText">${esc(library.Folder||'При первой загрузке выберите папку на компьютере')}</p>
  ${!done?serverOff()?'<div class="networkTest"><div class="networkLine" role="status">Очередь ждёт подключения к Server</div><button class="primary" data-go="openServer">Подключить сервер</button></div>':'<div class="networkTest"><div class="networkLine" role="status">Проверяем Server…</div><button class="secondary" data-go="measure" title="32 МБ от выбранного Server в папку загрузки. Тестовый файл удалится автоматически.">Проверить скорость</button></div><div class="localResult" role="status"></div>':''}<div class="dlGroups">${groupNames.length?`<select name="group"><option value="">Все плейлисты</option>${groupNames.map(g=>`<option ${groupFilter===g?'selected':''}>${esc(g)}</option>`)}</select>`:''}
  ${groupReady?`<button data-go="groupRoom" class="joinBtn">${ic('people')}Смотреть плейлист вместе</button>`:''}</div>`+
- (done&&rows.length?mediaOptions():'')+(rows.length?`<div class="dlRows">${rows.map(m=>`<article data-job="${m.ID}">
- <div class="dlCover">${m.Poster?`<img alt="" src="${img(m.Poster,'w185')}">`:ic('play')}${m.State!=='ready'?wheel(m):''}</div>
- <div class="dlInfo"><b>${esc(m.Title)}</b><small>${esc([m.Year&&!m.Label?.includes(m.Year)?m.Year:'',m.Label,...(m.Groups||[])].filter(Boolean).join(' · '))}</small>${M.locationOf(m)?`<button data-go="trackOptions" class="trackButton" data-id="${m.ID}">${esc(trackSummary(m))}</button>`:''}<div class="dlMeter">${meter(m)}</div></div>${buttons(m)}</article>`).join('')}</div>`:empty(done?'Здесь появятся скачанные фильмы':'В очереди пока ничего нет','Откройте карточку фильма или целую подборку.')))
+ (done&&rows.length?mediaOptions():'')+(rows.length?`<div class="dlRows">${rows.map(m=>`<article data-job="${m.ID}" data-key="${esc(m.Key)}">
+ <button class="dlCover" data-go="open" aria-label="Открыть карточку «${esc(m.Title)}»">${m.Poster?`<img alt="" src="${img(m.Poster,'w185')}">`:ic('play')}${m.State!=='ready'?wheel(m):''}</button>
+ <div class="dlInfo"><button class="jobTitle" data-go="open">${esc(m.Title)}</button><small>${esc([m.Year&&!m.Label?.includes(m.Year)?m.Year:'',m.Label,...(m.Groups||[])].filter(Boolean).join(' · '))}</small>${M.locationOf(m)?`<button data-go="trackOptions" class="trackButton" data-id="${m.ID}">${esc(trackSummary(m))}</button>`:''}<div class="dlMeter">${meter(m)}</div></div>${buttons(m)}</article>`).join('')}</div>`:empty(done?'Здесь появятся скачанные фильмы':'В очереди пока ничего нет','Откройте карточку фильма или целую подборку.')))
  if(done)bindMedia();else if(!serverOff()){networkHealth();showMeasurement();refreshStats()}
 }
 let sourceRows=[],sourceCard=null,togetherMode=false,replacing=null;
@@ -2495,6 +2494,68 @@ window.saveTorrentResult=(movie,entry)=>{
  replacing=null;sourceCard=c;sourceRows=[{...entry,Hash:hash}];togetherMode=false;chooseFiles(0)
 };
 const autoNextOption='<label class="smartNext" title="Сработает, если в этой раздаче есть одна серия со следующим номером"><input class="smartEpisode" type="checkbox"> Скачать следующую серию, когда начну смотреть эту</label>'
+// Catalogue data stays in the main window. The room gets public titles and status for its queue only.
+let roomPlan=null,pendingRoomList=null
+function startListRoom(l,group=''){
+ if(!l?.items?.length)return
+ const entries=group?library.Items.filter(m=>m.Groups?.includes(group)).sort((a,b)=>(a.Order?.[group]||0)-(b.Order?.[group]||0)).map(m=>({card:catalog.get(m.Key),job:m.ID})):
+  many(l.items).map(card=>({card}))
+ const rows=entries.filter(x=>x.card).map(({card,job})=>({...roomTitle(card),job}))
+ const first=rows.find(x=>roomJob(x)?.State==='ready'&&supportedRoom(roomJob(x)))
+ if(!first){
+  const c=l.items[0];pendingRoomList=l
+  return showDownloadDialog(l.name,'<p>Для старта нужен фильм на диске.</p><div class="sourceRows listOptions">'+
+   '<button data-go="firstInRoom" data-key="'+id(c)+'">'+ic('download')+'Скачать «'+esc(title(c))+'» и начать просмотр</button>'+
+   (rows.length>1?'<button data-go="downloadRoomList">'+ic('download')+'Скачать весь плейлист</button>':'')+'</div>')
+ }
+ const file=roomJob(first)
+ roomPlan={first:file.ID,name:l.name,rows}
+ lib('room',{ID:file.ID})
+}
+const supportedRoom=m=>/\.(mp4|mov|m4v|mkv|webm)$/i.test(m?.Name||'')
+const roomTitle=c=>({key:id(c),title:title(c).slice(0,150),year:year(c)})
+const roomJob=x=>x.job?library.Items.find(m=>m.ID===x.job):library.Items.find(m=>m.Key===x.key&&m.State==='ready'&&supportedRoom(m))||itemFor(x.key)
+const roomKeys=new Set()
+window.iskraRoomSelection=key=>{
+ const c=catalog.get(key)
+ if(!roomKeys.has(key)||!c||serverOff())return null
+ const job=roomJob({key})
+ if(job)return ['paused','error'].includes(job.State)?{Cmd:'resume',ID:job.ID}:null
+ return {Cmd:'add',Choose:!library.Folder,Rows:[choice(c)]}
+}
+window.iskraRoomCatalog=async data=>{
+ const {action,ref}=data
+ const reply=value=>native('roomResult:'+JSON.stringify({action,ref,...value}))
+ if(action==='init'){
+  const ids=data.ids||[],first=library.Items.find(m=>m.ID===ids[0])
+  const plan=first&&roomPlan&&(first.ID===roomPlan.first||first.Key===roomPlan.startKey)?roomPlan:null
+  roomPlan=null;pendingRoomList=null;roomKeys.clear()
+  const rows=plan?plan.rows:ids.map(job=>{
+   const m=library.Items.find(x=>x.ID===job)
+   return m?{job,title:m.Title,key:m.Key,year:m.Year}:null
+  }).filter(Boolean)
+  rows.forEach(x=>roomKeys.add(x.key))
+  return reply({name:plan?.name||'',rows})
+ }
+ if(action==='search'){
+  const query=String(data.query||'').trim().slice(0,80)
+  if(query.length<2)return
+  const dataSet=await get('search/multi?include_adult=false&query='+encodeURIComponent(query)).catch(()=>null)
+  const rows=many(dataSet?.results).filter(c=>c.media_type==='movie').slice(0,10).map(roomTitle)
+  rows.forEach(x=>roomKeys.add(x.key))
+  return reply({rows,failed:!dataSet})
+ }
+ if(action==='state'&&Array.isArray(data.rows)){
+  const rows=data.rows.slice(0,100).map(x=>{
+   if(!x||!roomKeys.has(x.key))return null
+   const m=roomJob(x)
+   if(!m||m.Key!==x.key)return {key:x.key,state:x.key.startsWith('tv_')?'choose':serverOff()?'offline':'new'}
+   const state=m.State==='ready'&&!supportedRoom(m)?'format':m.State
+   return {key:m.Key,state,job:m.ID,percent:pct(m),audio:state==='ready'?M.preference(M.fileKey(m)).audio:-1}
+  })
+  reply({rows})
+ }
+}
 window.iskraRoomVoices=ids=>{
  const rows=new Map(library.Items.filter(m=>m.State==='ready').map(m=>[m.ID,m]))
  return ids.map(id=>rows.has(id)?M.preference(M.fileKey(rows.get(id))).audio:-1)
@@ -2585,7 +2646,7 @@ function libraryAction(a,el,c,i,val){
   else if(val==='pick')downloadChoice(catalog.get(m.Key),false,true);
   else if(val==='play'||val==='vlc')savedPlayer(m,val==='vlc');else if(val==='internal')lib('play',{ID:m.ID});else lib(val,{ID:m.ID})
  }
- if(a==='groupRoom'&&groupFilter)lib('room',{Group:groupFilter});
+ if(a==='groupRoom'&&groupFilter)startListRoom({name:groupFilter,items:library.Items},groupFilter);
  if(a==='acceptBatch'){pendingGroup=val;schedule(pendingBatch,val)}
  if(a==='batch'){
   const section=el.closest('.rail,.matches,.content');
@@ -2594,6 +2655,10 @@ function libraryAction(a,el,c,i,val){
  }
 }
 function onLibrary({data:msg}){
+ if(msg?.roomQuery){
+  try{window.iskraRoomCatalog(JSON.parse(msg.roomQuery)).catch(()=>{})}catch{}
+  return
+ }
  if(!msg?.library)return;
  const {library:evt,data}=msg;
  if(evt==='server'){
@@ -2668,12 +2733,13 @@ function onLibrary({data:msg}){
  }
 }
 if(window.chrome?.webview){window.chrome.webview.addEventListener('message',onLibrary);lib('status')}
+const canHostRoom=!!window.chrome?.webview&&(!window.iskraPlatform||!!window.iskraCross)
 let searchList=null,returnSearch=null
 function destination(){
- return page==='search'&&searchList&&state.playlists.includes(searchList)?searchList:null
+ return page==='search'&&searchList&&(searchList===laterList||state.playlists.includes(searchList))?searchList:null
 }
 function searchForList(i){
- const l=state.playlists[i];if(!l)return
+ const l=personalList(i);if(!l)return
  returnSearch={y:root.scrollTop,term:$('[name=playlistSearch]',main)?.value||'',query}
  searchList=l;query='';go('search')
 }
@@ -2696,25 +2762,40 @@ function targetButton(c,compactButton=false){
 function targetFilm(c){
  const l=destination()
  if(!c||!l||l.items.some(x=>id(x)===id(c)))return
- l.items.push(compact(c));save()
+ if(l===laterList)state.later[id(c)]=compact(c);else l.items.push(compact(c))
+ save()
  for(const el of $$('[data-key="'+id(c)+'"] .toTarget',root))el.outerHTML=targetButton(c,!!el.closest('.tile'))
  const counter=$('.listTotal',main);if(counter)counter.textContent=l.items.length
  tell('Добавлено в «'+l.name+'»')
 }
+const laterList={name:'На потом',get items(){return Object.values(state.later).reverse()}}
+const personalList=i=>+i===-1?laterList:state.playlists[i]
 function ownLists(){
- return state.playlists.map((l,n)=>{
-  const find='<button data-go="listFind" data-i="'+n+'" class="secondary listFind">'+ic('search')+'Найти фильм</button>'
-  const drop='<button data-go="dropList" data-i="'+n+'" class="inline">Удалить</button>'
-  return l.items.length?rail(l.name,many(l.items),find+batchBtn(l.name)+'<button class="inline" data-go="shareList" data-i="'+n+'">Поделиться</button>'+drop):
-   '<section class="emptyList"><h2>'+esc(l.name)+'</h2>'+find+drop+'</section>'
+ return [laterList,...state.playlists].map((l,index)=>{
+  const n=index-1,rows=many(l.items)
+  const controls='<span class="listSize">'+rows.length+'</span><div class="listTools">'+
+   '<button class="listFind" data-go="listFind" data-i="'+n+'">'+ic('plus')+'Добавить фильм</button>'+
+   (rows.length&&canHostRoom?'<button data-go="listRoom" data-i="'+n+'">'+ic('people')+'Смотреть вместе</button>':'')+
+   (rows.length||n>=0?btn('listMenu','more','Действия с плейлистом «'+l.name+'»','data-i="'+n+'"'):'')+'</div>'
+  return rows.length?rail(l.name,rows,controls):
+   '<section class="emptyList rail"><div class="railTitle"><h2>'+esc(l.name)+'</h2>'+controls+'</div></section>'
  }).join('')
+}
+function listMenu(i){
+ const l=personalList(i)
+ if(!l)return
+ const option=(action,icon,text)=>'<button data-go="'+action+'" data-i="'+i+'">'+ic(icon)+esc(text)+'</button>'
+ showDownloadDialog(l.name,'<div class="sourceRows listOptions">'+
+  (l.items.length?(canHostRoom?option('saveList','download','Скачать все на компьютер'):'')+option('shareList','people','Поделиться плейлистом'):'')+
+  (i>=0?option('dropList','close','Удалить плейлист'):'')+'</div>')
 }
 function addTo(c){
  if(destination())return targetFilm(c)
- if(state.playlists.length===1&&!state.playlists[0].items.some(x=>id(x)===id(c))){
-  const l=state.playlists[0];l.items.push(compact(c));save();tell('Добавлено в «'+l.name+'»');return
- }
- showDownloadDialog('В плейлист',`<div data-key="${id(c)}"><p>${esc(title(c))}</p><div class="sourceRows">${state.playlists.map((l,i)=>`<button data-go="addTrack" data-i="${i}">${esc(l.name)} · ${l.items.some(x=>id(x)===id(c))?'Убрать':'Добавить'}</button>`).join('')}</div><input class="clubField" placeholder="Название нового плейлиста" maxlength="65"><button class="primary" data-go="makeList">Создать и добавить</button></div>`)
+ const rows=[laterList,...state.playlists].map((l,n)=>{
+  const on=l.items.some(x=>id(x)===id(c))
+  return '<button data-go="addTrack" data-i="'+(n-1)+'" aria-pressed="'+on+'">'+ic(on?'check':'plus')+esc(l.name)+'</button>'
+ }).join('')
+ showDownloadDialog('В плейлист','<div data-key="'+id(c)+'"><p>'+esc(title(c))+'</p><div class="sourceRows listOptions">'+rows+'</div><input class="clubField" placeholder="Название нового плейлиста" maxlength="65"><button data-go="makeList" class="primary">Создать и добавить</button></div>')
 }
 function most(values){
  const counts=new Map();
@@ -3134,7 +3215,7 @@ function clubAction(a,el,c,val){
   L.Controller.toggle('settings');
   setTimeout(()=>L.Settings.main().render().find('[data-component="plugins"]').first().trigger('hover:enter'),260)
  }
- if(a==='share'||a==='shareList')share(a==='share'?null:state.playlists[i]);
+ if(a==='share'||a==='shareList')share(a==='share'?null:personalList(i));
  if(a==='friend')showDownloadDialog('Код друга',`<textarea class="clubField" maxlength="1000000" placeholder="Вставьте код из приложения «ISKRA»"></textarea><button class="primary" data-go="importFriend">Добавить</button>`);
  if(a==='importFriend')importFriend();
  if(a==='forgetFriend'){state.friends.splice(i,1);save();profilePage()}
@@ -3144,9 +3225,10 @@ function clubAction(a,el,c,val){
  if(a==='makeList'||a==='addTrack'){
   if(a==='makeList'){
    const name=$('input',dialog).value.trim();
-   if(!name||state.playlists.some(l=>l.name.toLowerCase()===name.toLowerCase()))return tell('Введите уникальное название');
+   if(!name||name.toLowerCase()==='на потом'||state.playlists.some(l=>l.name.toLowerCase()===name.toLowerCase()))return tell('Введите уникальное название');
    state.playlists.push({name,items:c?[compact(c)]:[]})
   }else{
+   if(+i===-1){later(c);update(c);if(page==='playlists')go('playlists',true);return}
    const l=state.playlists[i],idx=l.items.findIndex(x=>id(x)===id(c));
    if(idx>=0)l.items.splice(idx,1);else l.items.push(compact(c));
 
@@ -3352,6 +3434,16 @@ function extraAction(a,el,c,i,val){
   case 'weekType':weekType=val;el.closest('.weekRank').outerHTML=weeklyRail(homeData.trending,homeData.series);break
   case 'dismissResume':hideResume(c);break
   case 'listFind':searchForList(+i);break
+  case 'listMenu':listMenu(+i);break
+  case 'saveList':{const l=personalList(i);batch(l.name,l.items);break}
+  case 'listRoom':startListRoom(personalList(i));break
+  case 'downloadRoomList':if(pendingRoomList)batch(pendingRoomList.name,pendingRoomList.items);break
+  case 'firstInRoom':
+   if(c&&pendingRoomList){
+    roomPlan={startKey:id(c),name:pendingRoomList.name,rows:many(pendingRoomList.items).map(roomTitle)}
+    downloadChoice(c,true)
+   }
+   break
   case 'finishList':finishList();break
   case 'targetFilm':targetFilm(c);break
   case 'newList':showDownloadDialog('Создать плейлист',`<input class="clubField" maxlength="65" placeholder="Название плейлиста"><button class="primary" data-go="makeList">Создать</button>`);$('input',dialog).focus();break;
@@ -3414,16 +3506,18 @@ function syncPick(tile){
  if(state.seen[k]||rating.classList.contains('rated'))rating.outerHTML=tierButton(c)
 }
 function pickCard({c,reason,why}){
- const score=Number(c.vote_average);
- const meta=[year(c),c.media_type==='tv'?'Сериал':'',genres(c).map(g=>genre[g]).find(Boolean)].filter(Boolean);
+ const score=Number(c.vote_average)
+ const meta=[year(c),c.media_type==='tv'?'Сериал':'Фильм',...genres(c).map(g=>genre[g]).filter(Boolean).slice(0,2)].filter(Boolean)
  return `<article class="pick" data-key="${id(c)}">
- <button class="pickCover" data-go="open" aria-label="${esc(title(c))}" title="${esc(title(c)+' — '+reason)}">
- <span class="pickFrame">${picture(c)}</span><b>${esc(title(c))}</b>
- <span class="pickMeta">${score>0?`<span>${ic('star')}${score.toFixed(1)}</span>`:''}<i>${meta.map(esc).join(' · ')}</i></span><span class="pickReason">${esc(why||reason)}</span></button>
+ <button class="pickCover" data-go="open" aria-label="${esc(title(c))}">
+ <span class="pickFrame">${picture(c)}</span>
+ <span class="pickCopy"><span class="pickReason">${esc(why||reason)}</span><b>${esc(title(c))}</b>
+ <span class="pickMeta">${score>0?`<span>${ic('star')}${score.toFixed(1)}</span>`:''}<i>${meta.map(esc).join(' · ')}</i></span>
+ ${c.overview?'<span class="pickSynopsis">'+esc(c.overview)+'</span>':''}</span></button>
  <div class="pickTools">${btn('play','play','Смотреть')}${savePick(c)}${btn('skipPick','close','Скрыть из рекомендаций')}${tierButton(c)}</div></article>`
 }
 function quickPicks(area){
- area.innerHTML='<div class="picks"></div><div class="feedStatus" role="status"></div>';
+ area.innerHTML='<div class="picks suggestions"></div><div class="feedStatus" role="status"></div>';
  const liked=tracked().filter(c=>taste(state.seen[id(c)]?.tier)>=3).slice(0,3);
  const seeds=liked.length?liked:Object.values(state.later).reverse().slice(0,2);
  const sources=[
@@ -3552,7 +3646,7 @@ function sectionAction(k){
  const to={main:'home',subscribes:'news',favorite:'media',tiers:'tiers',downloads:'downloads',history:'history',playlists:'playlists'};
  if(Object.hasOwn(to,k))return showSection(to[k]);
  if(k==='settings')return showSettings();
- if(k==='about')return showDownloadDialog('ISKRA · 5.1.8','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
+ if(k==='about')return showDownloadDialog('ISKRA · 5.2.0','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
  legacyAction(k)
 }
 const sortNames={popular:'Популярные',taste:'Для тебя',rating:'Высшие оценки',votes:'По числу оценок',newest:'Сначала новые',oldest:'Сначала старые'}

@@ -102,6 +102,7 @@ internal sealed partial class PlayerWindow {
                     }
                     if(e.Data.StartsWith("{\"data\":[",StringComparison.Ordinal)){
                         var message=json.Deserialize<Dictionary<string,object>>(e.Data);
+                        if(message["library"] as string=="roomAppend"){room?.Append(json.Serialize(message["data"]));return;}
                         if(message["library"] as string=="room"){OpenSavedRoom(json.Serialize(message["data"]));return;}
                     }
                     web.PostWebMessageAsJson(e.Data);

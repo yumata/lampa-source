@@ -10,8 +10,45 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
+
+func TestRoomQueueAppend(t *testing.T) {
+	dir := t.TempDir()
+	video := filepath.Join(dir, "next.mp4")
+	if err := os.WriteFile(video, []byte("test"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var paths []string
+	var mu sync.RWMutex
+	h := serveRoomFiles(http.NotFoundHandler(), "local", &paths, &mu)
+	load := func(url string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		h.ServeHTTP(response, httptest.NewRequest("GET", url, nil))
+		return response
+	}
+	if load("/saved/local/0").Code != 404 {
+		t.Fatal("served a file before selection")
+	}
+	var input bytes.Buffer
+	enc := json.NewEncoder(&input)
+	for _, files := range [][]string{{"relative.mp4"}, {video, video}, {video + ".bad"}, {video}, {video}} {
+		if err := enc.Encode(files); err != nil {
+			t.Fatal(err)
+		}
+	}
+	readRoomFiles(json.NewDecoder(&input), &paths, &mu)
+	if len(paths) != 1 || load("/saved/local/0").Body.String() != "test" {
+		t.Fatal("bad appended playlist")
+	}
+	if load("/saved/foreign/0").Code != 404 || load("/saved/local/1").Code != 404 {
+		t.Fatal("unexpected file access")
+	}
+	if strings.Contains(load("/saved/local/list").Body.String(), dir) {
+		t.Fatal("leaked directory")
+	}
+}
 
 func TestLibraryResume(t *testing.T) {
 	t.Chdir(t.TempDir())

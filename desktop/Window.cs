@@ -62,7 +62,7 @@ internal sealed partial class PlayerWindow : Form {
         runServer.Click+=(s,e)=>ServerPrompt();
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("О приложении",null,(s,e)=>MessageBox.Show(this,
-            "ISKRA 5.1.8   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
+            "ISKRA 5.2.0   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
         menu.Items.Add("Лицензии и исходные проекты",null,(s,e)=>Folder(Path.Combine(App.Root,"Licenses")));
         menu.Items.Add("Выйти\tAlt+F4",null,(s,e)=>Close());
         menu.Items.Add(new ToolStripSeparator());
@@ -278,6 +278,9 @@ internal sealed partial class PlayerWindow : Form {
             };
             web.WebMessageReceived+=(s,args)=>{
                 if(closing||!args.Source.StartsWith(Origin+"/",StringComparison.Ordinal))return;
+                if(args.WebMessageAsJson.StartsWith("\"roomResult:",StringComparison.Ordinal)){
+                    room?.Reply(args.TryGetWebMessageAsString().Substring(11));return;
+                }
                 if(args.WebMessageAsJson=="\"devices:networks\""){DeviceOptions();return;}
                 if(args.WebMessageAsJson=="\"devices:stop\""){StopDevices();SendDevices("stopped");return;}
                 if(args.WebMessageAsJson.StartsWith("\"theme:",StringComparison.Ordinal)){

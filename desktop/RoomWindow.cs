@@ -50,6 +50,22 @@ internal sealed partial class PlayerWindow {
                 if(!closing){Fullscreen(manual);browser.Visible=true;browser.Focus();}
                 if(room==screen)room=null;
             };
+            screen.Query+=payload=>{
+                if(!closing&&room==screen)web.PostWebMessageAsJson(json.Serialize(new{roomQuery=payload}));
+            };
+            screen.AttachFile+=id=>{
+                if(!closing&&room==screen)LibrarySend(json.Serialize(new{Cmd="roomAppend",ID=id}));
+            };
+            screen.Download+=async key=>{
+                try{
+                    var selection=await web.ExecuteScriptAsync("window.iskraRoomSelection?.("+json.Serialize(key)+")");
+                    if(closing||room!=screen||screen.IsDisposed)return;
+                    if(selection=="null"||selection=="undefined")throw new InvalidOperationException();
+                    var cmd=json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(selection);
+                    if((string)cmd["Cmd"]!="add"&&(string)cmd["Cmd"]!="resume")return;
+                    LibraryMessage(json.Serialize("lib:"+selection),true);
+                }catch(Exception){screen.Reply("{\"action\":\"failed\"}");}
+            };
             screen.Mode+=value=>Fullscreen(value||manual);
             screen.view.KeyDown+=(s,k)=>{
                 if(k.KeyCode==Keys.F11){k.Handled=true;BeginInvoke((Action)(()=>SetManual(!full)));}
@@ -62,10 +78,21 @@ internal sealed partial class PlayerWindow {
     }
 }
 
-// Isolated in-place player, with no catalogue scripts or library bridge.
+// Only the loopback host can request titles and attach local files. Downloads need a native user gesture.
 internal sealed class RoomWindow:UserControl{
     internal readonly WebView2 view=new WebView2{Dock=DockStyle.Fill,AllowExternalDrop=false};
     internal event Action<bool> Mode;
+    internal event Action<string> Query,Download,AttachFile;
+    internal void Reply(string packet){
+        if(!IsDisposed&&origin!=null&&packet.Length<1048576&&view.CoreWebView2?.Source.StartsWith(origin+"/",StringComparison.Ordinal)==true)
+            view.CoreWebView2.PostWebMessageAsJson(packet);
+    }
+    internal void Append(string packet){
+        if(IsDisposed||helper==null||packet.Length>65536)return;
+        var bytes=Encoding.UTF8.GetBytes(packet+"\n");
+        helper.StandardInput.BaseStream.Write(bytes,0,bytes.Length);
+        helper.StandardInput.BaseStream.Flush();
+    }
     Process helper;
     string origin;
     readonly string playlist;
@@ -89,7 +116,12 @@ internal sealed class RoomWindow:UserControl{
             web.Settings.AreDevToolsEnabled=false;
             web.Settings.AreHostObjectsAllowed=false;
             web.Settings.IsStatusBarEnabled=false;
-            web.NewWindowRequested+=(s,a)=>a.Handled=true;
+            web.NewWindowRequested+=(s,a)=>{
+                a.Handled=true;
+                if(!a.IsUserInitiated||origin==null||!a.Uri.StartsWith(origin+"/download/",StringComparison.Ordinal))return;
+                var key=a.Uri.Substring(origin.Length+10);
+                if(System.Text.RegularExpressions.Regex.IsMatch(key,@"\A(movie|tv)_[0-9]{1,14}\z"))Download?.Invoke(key);
+            };
             web.DownloadStarting+=(s,a)=>a.Cancel=true;
             web.Settings.AreDefaultContextMenusEnabled=false;
             web.Settings.AreBrowserAcceleratorKeysEnabled=false;
@@ -99,7 +131,12 @@ internal sealed class RoomWindow:UserControl{
             web.PermissionRequested+=(s,a)=>a.State=CoreWebView2PermissionState.Deny;
             web.ContainsFullScreenElementChanged+=(s,a)=>Mode?.Invoke(web.ContainsFullScreenElement);
             web.WebMessageReceived+=(s,a)=>{
-                if(a.Source.StartsWith(origin+"/",StringComparison.Ordinal)&&a.WebMessageAsJson=="\"close\"")BeginInvoke((Action)Close);
+                if(origin==null||!a.Source.StartsWith(origin+"/",StringComparison.Ordinal)||a.WebMessageAsJson.Length>32768)return;
+                if(a.WebMessageAsJson=="\"close\""){BeginInvoke((Action)Close);return;}
+                if(!a.WebMessageAsJson.StartsWith("\"",StringComparison.Ordinal))return;
+                string value=a.TryGetWebMessageAsString();
+                if(value.StartsWith("query:",StringComparison.Ordinal))Query?.Invoke(value.Substring(6));
+                if(System.Text.RegularExpressions.Regex.IsMatch(value,@"\Aattach:[a-zA-Z0-9_-]{16}\z"))AttachFile?.Invoke(value.Substring(7));
             };
             var flags=playlist==null?"-auto":"-auto -saved";
 #if QA

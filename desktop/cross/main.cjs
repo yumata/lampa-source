@@ -50,14 +50,16 @@ const server=serverSettings.create(dir,value=>{
  library.endpointChanged(value)
  reply({library:'server',data:value})
 })
-const library=tools.create({dir,exe,owner:()=>main,dialog,endpoint:()=>server.endpoint,reply,room})
+const library=tools.create({dir,exe,owner:()=>main,dialog,endpoint:()=>server.endpoint,reply,room,
+ append:files=>{if(player&&helper?.stdin.writable)helper.stdin.write(JSON.stringify(files)+'\n')}
+})
 function lock(s){
  s.setPermissionRequestHandler((_wc,permission,cb)=>cb(permission==='clipboard-sanitized-write'||permission==='fullscreen'))
  s.setPermissionCheckHandler((_wc,p)=>p==='clipboard-sanitized-write'||p==='fullscreen')
  s.on('will-download',event=>event.preventDefault())
 }
 // Use the same virtual origin as the Windows build. There is no listening port
-// for the catalogue and no native bridge in a separate browser or room window.
+// for the catalogue. The isolated room has its own restricted message channel.
 async function respond(request){
  const url=new URL(request.url)
  const start=url.origin===new URL(SETUP).origin
@@ -134,6 +136,9 @@ async function start(){
   }else if(sender===main&&url.startsWith(HOME+'/')){
    if(message.startsWith('theme:')&&message.length<80&&validLook(message.slice(6))) {
     try{fs.writeFileSync(colors,message.slice(6),{mode:0o600})}catch{library.error('Не удалось сохранить оформление.')}
+   }
+   else if(message.startsWith('roomResult:')&&player&&!player.isDestroyed()&&message.length<1048576){
+    try{player.webContents.send('iskra:queue',JSON.parse(message.slice(11)))}catch{}
    }
    else if(gesture&&message==='server')openSettings()
    else if(gesture&&message==='desktop-menu')popup.popup({window:main})
@@ -232,9 +237,22 @@ async function room(files){
  }
  const partition='room-'+randomUUID()
  lock(session.fromPartition(partition))
- const win=player=new BrowserWindow(windowOptions({parent:main,title:'ISKRA · Смотрим вместе',webPreferences:{...prefs,partition}}))
+ const win=player=new BrowserWindow(windowOptions({parent:main,title:'ISKRA · Смотрим вместе',webPreferences:{...prefs,partition,preload}}))
  protect(win)
- win.once('closed',()=>{player=null;helper=null;tools.stop(proc)})
+ const onRoom=async(event,value,gesture)=>{
+  if(player!==win||event.sender!==win.webContents||event.senderFrame!==event.sender.mainFrame||new URL(event.senderFrame.url).origin!==new URL(target).origin||typeof value!=='string'||value.length>24000)return
+  if(value==='close')return win.close()
+  if(value.startsWith('query:'))return reply({roomQuery:value.slice(6)})
+  if(/^attach:[a-zA-Z0-9_-]{16}$/.test(value))return library.attach(value.slice(7))
+  if(!gesture||!/^download:(movie|tv)_\d{1,14}$/.test(value)||!catalogue())return
+  try{
+   const row=await main.webContents.executeJavaScript('window.iskraRoomSelection?.('+JSON.stringify(value.slice(9))+')')
+   if(player!==win||!row||!['add','resume'].includes(row.Cmd))throw Error()
+   await library.handle((row.Cmd==='add'?'selection:':'lib:')+JSON.stringify(row),true)
+  }catch{if(player===win)win.webContents.send('iskra:queue',{action:'failed'})}
+ }
+ ipcMain.on('iskra:room',onRoom)
+ win.once('closed',()=>{ipcMain.removeListener('iskra:room',onRoom);player=null;helper=null;tools.stop(proc)})
  win.setMenu(null)
  try{
   await win.loadURL(target)

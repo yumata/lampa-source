@@ -20,7 +20,7 @@ async function stop(proc){
  await Promise.race([end,delay(1600)])
  if(proc.exitCode===null&&proc.signalCode===null)proc.kill()
 }
-function create({dir,exe,owner,dialog,endpoint,reply,room}){
+function create({dir,exe,owner,dialog,endpoint,reply,room,append}){
  let service,closing=false,currentVlc=null
  const vlcFile=path.join(dir,'vlc.json')
  const available=file=>{
@@ -71,6 +71,8 @@ function create({dir,exe,owner,dialog,endpoint,reply,room}){
      if(data.library==='room'){
       if(Array.isArray(data.data)&&data.data.length&&data.data.length<=1500&&data.data.every(x=>path.isAbsolute(x)&&video.test(x)))
        room(data.data).catch(()=>error('Не удалось открыть совместный просмотр'))
+     }else if(data.library==='roomAppend'){
+      if(Array.isArray(data.data)&&data.data.length===1&&path.isAbsolute(data.data[0])&&video.test(data.data[0]))append(data.data)
      }else if(data.library==='vlc'){
       if(currentVlc&&currentVlc>Date.now()&&path.isAbsolute(data.data)&&video.test(data.data))play(data.data)
       currentVlc=null
@@ -136,6 +138,7 @@ function create({dir,exe,owner,dialog,endpoint,reply,room}){
  }
  return {
   handle,folder,error,
+  attach(id){if(/^[\w-]{16}$/.test(id))send({Cmd:'roomAppend',ID:id})},
   endpointChanged(value){if(service)send(value?{Cmd:'torOn',Endpoint:value}:{Cmd:'torOff'})},
   async close(){closing=true;await stop(service);service=null}
  }

@@ -322,6 +322,11 @@ func (l *library) handle(b []byte) {
 			}
 		}
 		l.Items = append(l.Items[:i], l.Items[i+1:]...)
+	case "roomAppend":
+		if f != nil && f.available() {
+			l.emit("roomAppend", []string{f.path()})
+		}
+		return
 	case "play", "room", "vlc":
 		var paths []string
 		ordered := append([]*MovieFile(nil), l.Items...)
@@ -825,10 +830,49 @@ func libraryMain(testPort bool) {
 
 // Mounted exclusively on the loopback host. Only files supplied over the native pipe.
 func withPlaylist(h http.Handler, key string) http.Handler {
+	decoder := json.NewDecoder(os.Stdin)
 	var paths []string
-	if json.NewDecoder(os.Stdin).Decode(&paths) != nil {
+	if decoder.Decode(&paths) != nil || len(paths) > 1500 {
 		os.Exit(1)
 	}
+	var roomFilesMu sync.RWMutex
+	go func() { readRoomFiles(decoder, &paths, &roomFilesMu); os.Exit(0) }()
+	return serveRoomFiles(h, key, &paths, &roomFilesMu)
+}
+
+func readRoomFiles(decoder *json.Decoder, paths *[]string, mu *sync.RWMutex) {
+	for {
+		var batch []string
+		if decoder.Decode(&batch) != nil {
+			return
+		}
+		if len(batch) != 1 {
+			continue
+		}
+		p := batch[0]
+		if !filepath.IsAbs(p) || !videoExt.MatchString(p) {
+			continue
+		}
+		info, err := os.Lstat(p)
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		mu.Lock()
+		found := false
+		for _, old := range *paths {
+			if old == p {
+				found = true
+				break
+			}
+		}
+		if !found && len(*paths) < 1500 {
+			*paths = append(*paths, p)
+		}
+		mu.Unlock()
+	}
+}
+
+func serveRoomFiles(h http.Handler, key string, files *[]string, mu *sync.RWMutex) http.Handler {
 	prefix := "/saved/" + key + "/"
 	return http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
 		if !strings.HasPrefix(q.URL.Path, prefix) {
@@ -836,6 +880,9 @@ func withPlaylist(h http.Handler, key string) http.Handler {
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
+		mu.RLock()
+		paths := *files
+		mu.RUnlock()
 		name := strings.TrimPrefix(q.URL.Path, prefix)
 		if name == "list" {
 			var rows []map[string]any

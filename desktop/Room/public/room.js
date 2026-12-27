@@ -22,7 +22,9 @@ function message(e){
 let direct=false,broadcast=null,receiver=null;
 const peers=new Map();
 let playlist=[],index=0,changing=false,filmSound=null;
-const channels=new Map(),votes=new Set();
+const channels=new Map(),queue=createRoomQueue();
+const nativeRoom=window.iskraRoomBridge||window.chrome?.webview
+const displayName=f=>f.name.replace(/\s*\[[\w-]{16}\](?=\.[^.]+$)/,'').replace(/\.[^.]+$/,'')
 function logLine(line){
  const row=document.createElement('p');row.textContent=line;
  const box=$('chat');box.append(row);if(box.childElementCount>80)box.firstChild.remove();box.scrollTop=box.scrollHeight
@@ -30,31 +32,26 @@ function logLine(line){
 function send(packet){
  for(const c of channels.values())if(c.readyState==='open'&&c.bufferedAmount<64000)c.send(JSON.stringify(packet))
 }
-function updateVotes(){
- const text='За следующий · '+votes.size;
- $('votes').textContent=text;
- if(!guest)send({votes:text,control:$('control').checked,title:playlist.length>1?'Фильм '+(index+1):'Совместный просмотр'})
-}
 function attach(pc,dc){
  if(channels.has(pc)||dc.label!=='lampa')return dc.close();
  channels.set(pc,dc);
  dc.onopen=()=>{
   $('lounge').hidden=false;$('grant').hidden=!!guest;
-  if(!guest)updateVotes()
+  if(!guest)queue.publish()
  };
- dc.onclose=()=>{channels.delete(pc);votes.delete(pc);updateVotes()};
- let last=0;
+ if(dc.readyState==='open')dc.onopen()
+ dc.onclose=()=>{channels.delete(pc);queue.leave(pc)};
+ let last=0,burst=0;
  dc.onmessage=ev=>{
-  if(typeof ev.data!=='string'||ev.data.length>4096)return;
+  if(typeof ev.data!=='string'||ev.data.length>(guest?32000:4096))return;
   let data;try{data=JSON.parse(ev.data)}catch{return}
   if(!data||typeof data!=='object')return;
-  if(!guest){if(Date.now()-last<200)return;last=Date.now()}
+  if(!guest){if(Date.now()-last>1000){last=Date.now();burst=0}if(++burst>10)return}
   if(typeof data.line==='string'){
    const line=data.line.slice(0,465);logLine(line);if(!guest)send({line})
   }
-  if(!guest&&data.vote){votes.add(pc);updateVotes()}
+  queue.packet(pc,data)
   if(!guest&&data.toggle&&$('control').checked){if(v.paused)v.play().catch(()=>{});else v.pause()}
-  if(guest&&typeof data.votes==='string'){$('votes').textContent=data.votes;$('remote').hidden=!data.control;if(data.title)$('now').textContent=data.title}
  }
 }
 $('send').onclick=()=>{
@@ -64,9 +61,8 @@ $('send').onclick=()=>{
  send({line});if(!guest)logLine(line);$('message').value=''
 };
 $('message').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
-$('control').onchange=updateVotes;
+$('control').onchange=queue.publish;
 $('remote').onclick=()=>send({toggle:true});
-$('vote').onclick=()=>{if(guest)send({vote:true});else{votes.add('host');updateVotes()}};
 async function soundFor(file){
  filmSound?.destroy();filmSound=null
  if(file?.url?.startsWith('/saved/')){
@@ -109,7 +105,16 @@ $('filmTrack').onchange=async e=>{
  }catch{report('Не удалось передать новую дорожку. Выберите другую.')}
  finally{changing=false;list.disabled=false}
 }
-$('monitorVolume').oninput=e=>{v.volume=e.target.value/100}
+function volume(){
+ const percentage=Math.round(v.volume*100)
+ $('monitorVolume').value=percentage;$('level').textContent=percentage+'%'
+}
+$('monitorVolume').oninput=e=>{
+ v.volume=e.target.value/100
+ if(v.volume>0&&v.muted&&!filmSound?.audio){v.muted=false;$('mute').textContent='Выключить звук'}
+ volume()
+}
+v.addEventListener('volumechange',volume);volume()
 v.addEventListener('soundblocked',()=>{
  $('resume').textContent='Включить звук фильма';$('resume').hidden=false
 })
@@ -121,14 +126,11 @@ async function switchFile(n){
   const loaded=ready();v.src=playlist[n].url;await loaded;await soundFor(playlist[n]);
   await v.play();
   await updateBroadcast();
-  index=n;media=playlist[n];$('pick').value=String(n);
-  $('next').disabled=n===playlist.length-1;$('now').textContent=media.name;votes.clear();updateVotes()
+  const old=index;index=n;media=playlist[n];$('now').textContent=displayName(media);queue.switched(old)
  }catch{report('Не удалось переключить фильм. Проверьте кодек или выберите другой файл.')}
  finally{changing=false}
 }
-$('pick').onchange=()=>switchFile(+$('pick').value);
-$('next').onclick=()=>switchFile(index+1);
-v.addEventListener('ended',()=>switchFile(index+1));
+v.addEventListener('ended',()=>{if(!guest&&direct&&running)queue.next()})
 function peer(){
  const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:global.stun.twilio.com:3478']}]});
  return pc;
@@ -150,7 +152,7 @@ $('copyCode').onclick=async()=>{
 };
 function stopDirect(){
  $('approval').hidden=true;$('copyCode').textContent='Скопировать код';
- channels.clear();votes.clear();$('lounge').hidden=true;
+ channels.clear();queue.stop();$('lounge').hidden=true;
  receiver?.close();receiver=null;
  for(const p of peers.values())p.close();
  peers.clear();
@@ -286,9 +288,9 @@ async function init(){
  if(document.body.hasAttribute('data-guest-only')&&(!guest||hostSecret)){
   status('Нет приглашения');report('Откройте полную ссылку от ведущего.');return
  }
- if(hostSecret&&window.chrome?.webview){
+ if(hostSecret&&nativeRoom){
   $('back').hidden=false;
-  $('back').onclick=()=>{if(running)finish('Просмотр завершён.');window.chrome.webview.postMessage('close')};
+  $('back').onclick=()=>{if(running)finish('Просмотр завершён.');nativeRoom.postMessage('close')};
  }
  if(guest){
   status('Приглашение');$('heading').textContent='Смотрим вместе';$('mode').textContent='ГОСТЬ';
@@ -299,7 +301,7 @@ async function init(){
    const data=await request('join',guest);
    viewer=data.viewer;meta=data.meta;direct=data.direct;sync.checked=!meta.Stream;
    if(direct)$('format').hidden=true;
-   if(direct)$('intro').textContent='Нажми «Присоединиться» и передай код ведущему для подтверждения. Установка и регистрация не нужны.';
+   if(direct)$('intro').textContent='После входа отправьте код ведущему.';
    if(direct)$('notice').textContent='Видео идёт по WebRTC. Участники могут видеть IP друг друга. Для связи используются localhost.run и STUN Google и Twilio. Передаётся только звук фильма.';
    $('syncBox').hidden=direct||!meta.Stream;
    $('choose').hidden=meta.Stream;
@@ -310,12 +312,12 @@ async function init(){
    try{
     playlist=await (await fetch('/saved/'+hostSecret+'/list')).json();media=playlist[0];
     if(!media)throw Error();
-    $('file').disabled=true;$('filename').textContent=media.name;
-    $('choose').querySelector('b').textContent='✓';
+    $('file').disabled=true;$('filename').textContent=displayName(media);$('choose').querySelector('small').textContent=playlist.length>1?'Фильмов · '+playlist.length:'На диске';
+    $('choose').querySelector('b').textContent='✓';queue.prime();
     $('intro').textContent=playlist.length>1?'В плейлисте фильмов · '+playlist.length+'. Следующий запустится автоматически.':'Фильм уже на диске. Создайте ссылку и отправьте её другу.';
     if(playlist.length>1){
      $('syncBox').hidden=true;
-     playlist.forEach((m,i)=>$('pick').add(new Option((i+1)+' · '+m.name,i)))
+
     }
    }catch{report('Не удалось открыть загрузки. Проверьте наличие файлов.');return}
   }
@@ -323,8 +325,8 @@ async function init(){
   $('mode').textContent=hostSecret?'ВЕДУЩИЙ  /  ЛОКАЛЬНАЯ СЕТЬ':'ВЕДУЩИЙ  /  СВОЙ СЕРВЕР';
   if(automatic){
    $('mode').hidden=true;
-   $('heading').textContent='Пригласить по ссылке';
-   $('intro').textContent='Друг откроет ссылку в браузере. Сверьте код в переписке и разрешите просмотр.';
+   $('heading').textContent='Смотреть вместе';
+   $('intro').textContent='Отправьте ссылку другу и сверьте код при входе.';
    $('start').textContent='Создать ссылку';
    $('notice').textContent='Ссылка действует до выхода или 6 часов. localhost.run обслуживает страницу и видит данные подключения. Поток идёт по WebRTC. Участники могут видеть IP друг друга. Для связи используются STUN Google и Twilio.';
   }
@@ -334,7 +336,7 @@ async function init(){
 }
 sync.onchange=()=>{
  if(guest)$('choose').hidden=!sync.checked;
- else if(automatic)$('intro').textContent=sync.checked?'Отправьте ссылку другу. У него должна быть своя копия фильма. По ссылке доступны только состояние плеера и синхронизация, без запроса на допуск.':'Друг откроет ссылку в браузере. Сверьте код в переписке и разрешите просмотр.'
+ else if(automatic)$('intro').textContent=sync.checked?'Только управление плеером. Вход по ссылке без подтверждения.':'Отправьте ссылку другу и сверьте код при входе.'
 };
 function type(file){
  const extension=file.name.split('.').pop().toLowerCase();
@@ -360,7 +362,9 @@ $('start').onclick=async()=>{
  const local=!guest||sync.checked;
  if(local&&(!media||!type(media)))return report('Выбери файл MP4, WebM или MKV.');
  if(!guest&&!hostSecret&&!$('secret').value.trim())return report('Укажи ключ своего сервера.');
- report('');busy=true;$('start').disabled=true;status('Подключение…');
+ report('');busy=true;const startLabel=$('start').textContent
+ $('start').disabled=true;$('start').setAttribute('aria-busy','true')
+ $('start').textContent=guest?'Подключаемся…':'Готовим видео…';status('Подключение…');
  try{
   release();
   if(guest&&direct&&!local){
@@ -397,14 +401,14 @@ $('start').onclick=async()=>{
    }
    inviteKey=r.guest;
    automatic=r.auto;
-   if(r.auto)status('Создаём ссылку…');
+   if(r.auto)loadingLink(false);
    else showInvite(r.lan||location.origin);
-   v.controls=true;$('sequence').hidden=playlist.length<2||!direct;
-   if(direct){$('lounge').hidden=false;updateVotes()}
+   v.controls=true;
   }
   running=true;$('stage').hidden=false;$('setup').hidden=true;
-  $('now').textContent=local?media.name:'Совместный просмотр';
-  $('info').textContent=guest?'Управляет ведущий':(meta.Stream?'Фильм передаётся по ссылке':'Только синхронизация')+' · Не закрывай приложение';
+  $('now').textContent=local?displayName(media):'Совместный просмотр';
+  if(!guest&&direct){$('lounge').hidden=$('grant').hidden=false;queue.start()}
+  $('info').textContent=guest?'Управляет ведущий':(meta.Stream?'':'Только синхронизация');
   v.onerror=()=>{if(running)report('Ошибка воспроизведения. Проверь сеть и поддержку кодеков. Перейди по ссылке ещё раз или выбери локальную копию.')};
   if(guest){
    $('expand').hidden=$('mute').hidden=false;$('leave').textContent='Выйти';
@@ -420,7 +424,7 @@ $('start').onclick=async()=>{
    publish();setInterval(publish,1000);
   }
  }catch(e){release();report(message(e));status('Не удалось начать')}
- finally{busy=false;$('start').disabled=false}
+ finally{busy=false;$('start').disabled=false;$('start').textContent=startLabel;$('start').removeAttribute('aria-busy')}
 };
 async function supply(){
  while(running){
@@ -433,13 +437,26 @@ async function supply(){
  }
 }
 let inflight=0;
+function loadingLink(retry){
+ $('sharing').hidden=$('generating').hidden=false
+ $('invite').hidden=$('copy').hidden=$('showLink').hidden=true
+ $('showLink').setAttribute('aria-expanded','false')
+ const label=retry?'Повторяем подключение…':'Создаём ссылку…'
+ $('generating').textContent=label
+ status(label)
+}
+$('showLink').onclick=()=>{
+ $('invite').hidden=!$('invite').hidden
+ $('showLink').setAttribute('aria-expanded',String(!$('invite').hidden))
+ if(!$('invite').hidden)$('invite').select()
+}
 function showInvite(address){
- if(address===lastURL)return;
- const replaced=!!lastURL;
+ if(address===lastURL&&$('generating').hidden)return;
+ const replaced=!!lastURL&&lastURL!==address;
  lastURL=address;
  $('invite').value=address+'/#join='+inviteKey;
- $('invite').hidden=$('copy').hidden=false;
- if(automatic)$('info').textContent=replaced?'Адрес изменился. Отправь другу новую ссылку.':'Ссылка готова. Не закрывай приложение.';
+ $('sharing').hidden=$('copy').hidden=$('showLink').hidden=false;$('generating').hidden=true;
+ if(automatic)$('info').textContent=replaced?'Адрес изменился. Отправь другу новую ссылку.':'Ссылка готова';
 }
 async function publish(){
  if(!running||inflight>=2)return;
@@ -451,9 +468,8 @@ async function publish(){
    latest=n;
    if(direct)admit(data.offers||[]);
    if(automatic&&!data.address){
-    $('invite').hidden=$('copy').hidden=true;
-    status(data.retrying?'Повторное подключение…':'Создаём ссылку…');
-    $('info').textContent=data.retrying?'Нет связи с localhost.run. Попробуем снова автоматически.':'Запускаем сервер и проверяем доступность ссылки…';
+    loadingLink(data.retrying);
+    $('info').textContent=data.retrying?'Нет связи с localhost.run':'';
     return;
    }
    if(automatic)showInvite(data.address);
@@ -498,7 +514,7 @@ $('resume').onclick=async()=>{
 };
 $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText($('invite').value)}
- catch{ $('invite').select();if(!document.execCommand('copy'))return report('Скопируй выделенную ссылку вручную.') }
+ catch{ if($('invite').hidden)$('showLink').click();$('invite').select();if(!document.execCommand('copy'))return report('Скопируй выделенную ссылку вручную.') }
  $('copy').textContent='Скопировано';setTimeout(()=>$('copy').textContent='Скопировать ссылку',1800);
 };
 $('mute').onclick=()=>{const sound=filmSound?.audio||v;sound.muted=!sound.muted;if(!sound.muted&&v.paused)v.play().catch(()=>$('resume').hidden=false);$('mute').textContent=sound.muted?'Включить звук':'Выключить звук'};

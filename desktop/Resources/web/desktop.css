@@ -309,3 +309,60 @@ body:has(.media-loading:not(.hide)) #cinemaToast{bottom:auto;top:clamp(12px,4vh,
  #cinema .profilePrefs .prefRow svg{grid-row:1 / 3}
  #cinema .profilePrefs .prefRow svg:last-child{grid-column:3}
 }
+
+/* Personal library */
+#cinema .dlCover{padding:0;border:0;cursor:pointer;transition:box-shadow .15s}
+#cinema .jobTitle{display:block;white-space:normal;text-align:left;font-size:1.25em;font-weight:700;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+#cinema .jobTitle:is(:hover,:focus-visible){color:var(--accent)}
+#cinema .dlCover:is(:hover,:focus-visible){box-shadow:0 0 0 2px var(--accent)}
+#cinema .railTitle:has(.listTools){flex-wrap:wrap;gap:.6em;margin-bottom:.45em}
+#cinema .emptyList.rail{display:block;padding:0;border:none;background:none}
+#cinema .listSize{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95em}
+#cinema .listTools{display:flex;align-items:center;gap:.3em;margin-left:auto;flex-wrap:wrap}
+#cinema .listTools+.arrows{margin-left:.6em}
+@media(min-width:980px){#cinema .rail:has(.listTools):not(:has(.tile:nth-child(4))) .arrows{display:none}}
+@media(max-width:650px){html:not(.portable) #cinema nav{gap:1.1em;overflow-x:auto;justify-content:start}}
+#cinema .listTools button{display:inline-flex;align-items:center;gap:.5em;background:none;color:var(--muted);font-size:.95em;border-radius:9px;min-height:2.45em;padding:.45em .78em;font-weight:550}
+#cinema .listTools button:is(:hover,:focus-visible){background:var(--surface);color:var(--paper)}
+#cinema .listTools svg,#cinemaDialog .listOptions svg{width:1.22em;height:1.22em;flex:none}
+#cinemaDialog .listOptions button{display:flex;align-items:center;justify-content:flex-start;gap:.85em}
+#cinemaDialog .listOptions button[aria-pressed=true]{color:var(--accent)}
+#cinemaDialog .listOptions [data-go=dropList]{color:#ff998c}
+#cinemaDialog .listOptions+.clubField{margin:1em 0}
+@media(max-width:770px){
+ #cinema .listTools{order:4;width:100%;gap:0;font-size:.95em}
+ #cinema .listTools button{padding:.4em}
+ #cinema .listTools+.arrows{margin-left:auto}
+}
+/* An editorial lead followed by pairs of short recommendations. */
+#cinema .picks.suggestions{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.55em 1.8em}
+#cinema .suggestions .pick{--frame:46%;margin:0;padding:0;contain-intrinsic-block-size:auto 13em;align-self:start}
+#cinema .suggestions .pickCover{display:grid;grid-template-columns:var(--frame) 1fr;align-items:center;border-radius:14px;overflow:hidden}
+#cinema .suggestions .pickCopy{min-width:0;white-space:normal;overflow-wrap:anywhere;display:block;padding:.55em 0 .55em 1.2em}
+#cinema .suggestions .pickReason{margin:0;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:.87em;font-weight:550}
+#cinema .suggestions .pickCover b{margin:.36em 0 .42em;line-height:1.12;font-size:clamp(18px,1.52vw,32px);letter-spacing:-.032em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#cinema .suggestions .pickFrame{aspect-ratio:1.52;align-self:stretch;min-height:100%;width:100%;position:relative}
+#cinema .suggestions .pickFrame img{position:absolute;inset:0}
+#cinema .suggestions .pickSynopsis{display:-webkit-box;margin-top:.62em;font-size:.94em;color:var(--muted);line-height:1.42;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#cinema .suggestions .pickTools{right:auto;top:50%;left:calc(var(--frame) / 2);translate:-50% -50%;gap:.38em;font-size:clamp(13px,1vw,18px)}
+#cinema .suggestions .pick:nth-child(7n+1){--frame:54%;grid-column:1/-1;background:var(--panel);border-radius:16px;contain-intrinsic-block-size:auto 24em;overflow:hidden}
+#cinema .suggestions .pick:nth-child(7n+1) .pickFrame{aspect-ratio:2.38;border-radius:0}
+#cinema .suggestions .pick:nth-child(7n+1) .pickCopy{padding:1.8em clamp(24px,3vw,70px)}
+#cinema .suggestions .pick:nth-child(7n+1) .pickCover b{font-size:clamp(26px,2.7vw,52px)}
+#cinema .suggestions .pick:nth-child(7n+1) .pickSynopsis{font-size:1.03em;-webkit-line-clamp:3}
+#cinema .suggestions .pick:nth-child(7n+1) .pickReason{white-space:normal}
+#cinema .suggestions .pick:nth-child(7n+1) .pickTools{font-size:1.18em}
+@media(max-width:1050px){
+ #cinema .picks.suggestions{grid-template-columns:1fr}
+ #cinema .suggestions .pick{--frame:40%}
+ #cinema .suggestions .pickFrame{aspect-ratio:1.85}
+}
+@media(max-width:650px){
+ .portable:not(.tv) #cinema .picks.suggestions,#cinema .picks.suggestions{grid-template-columns:1fr;gap:1.65em}
+ #cinema .suggestions .pick .pickCover{display:block}
+ #cinema .suggestions .pick:nth-child(n) .pickFrame{min-height:0;aspect-ratio:16/9;border-radius:12px}
+ #cinema .suggestions .pick:nth-child(n) .pickCopy{padding:.85em .2em 0}
+ #cinema .suggestions .pick:nth-child(n){background:none}
+ #cinema .suggestions .pick:nth-child(n) .pickCover b{font-size:1.45em}
+ #cinema .suggestions .pick:nth-child(n) .pickTools{font-size:14px;right:.7em;left:auto;top:.65em;translate:none}
+}

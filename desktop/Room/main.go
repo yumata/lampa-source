@@ -94,7 +94,7 @@ func (s *service) handler(guestOnly bool) http.Handler {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'")
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		path := q.URL.Path
-		if path == "/" || path == "/room.js" || path == "/room.css" || path == "/sound.js" || path == "/favicon.ico" {
+		if path == "/" || path == "/room.js" || path == "/queue.js" || path == "/room.css" || path == "/sound.js" || path == "/favicon.ico" {
 			if q.Method != "GET" {
 				fail(w, 405)
 				return
@@ -103,7 +103,7 @@ func (s *service) handler(guestOnly bool) http.Handler {
 				path = "/index.html"
 			}
 			data, _ := assets.ReadFile("public" + path)
-			w.Header().Set("Content-Type", map[string]string{"/index.html": "text/html; charset=utf-8", "/room.js": "text/javascript; charset=utf-8", "/room.css": "text/css; charset=utf-8", "/sound.js": "text/javascript; charset=utf-8", "/favicon.ico": "image/x-icon"}[path])
+			w.Header().Set("Content-Type", map[string]string{"/index.html": "text/html; charset=utf-8", "/room.js": "text/javascript; charset=utf-8", "/queue.js": "text/javascript; charset=utf-8", "/room.css": "text/css; charset=utf-8", "/sound.js": "text/javascript; charset=utf-8", "/favicon.ico": "image/x-icon"}[path])
 			if guestOnly && path == "/index.html" {
 				data = []byte(strings.Replace(string(data), "<body>", "<body data-guest-only>", 1))
 			}
@@ -437,8 +437,9 @@ func main() {
 		if *saved {
 			handler = withPlaylist(handler, s.key)
 			fragment = "&saved=1"
+		} else {
+			go func() { io.Copy(io.Discard, os.Stdin); os.Exit(0) }()
 		}
-		go func() { io.Copy(io.Discard, os.Stdin); os.Exit(0) }()
 		fmt.Println("http://" + host.Addr().String() + "/#host=" + s.key + "&auto=1" + fragment)
 		serve(host, handler)
 		return
