@@ -126,6 +126,7 @@
 #cinemaDialog .pairGuide ol{counter-reset:num;padding:0;list-style:none;display:grid;gap:.85em;margin:.35em 0 1em}
 #cinemaDialog .pairGuide li{display:flex;align-items:baseline;gap:.7em;color:var(--paper);line-height:1.42}
 #cinemaDialog .pairGuide li:before{content:counter(num);counter-increment:num;display:inline-grid;place-content:center;width:1.72em;height:1.72em;border-radius:100%;flex:none;font-size:.86em;font-weight:650;color:var(--accent);background:var(--surface)}
+#cinemaDialog .pairGuide details{margin-top:.65em}
 #cinemaDialog .pairGuide .pairAddress{margin:0;color:var(--accent);font-size:1.07em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #cinemaDialog .devicePanel .pairAuto input,#cinemaDialog .serverSetup .pairAuto input{width:19px;padding:0;min-height:0;height:19px;margin:0;cursor:pointer}
 #cinemaDialog .pairAuto{cursor:pointer}

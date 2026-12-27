@@ -27,13 +27,21 @@ window.IskraAddress=(()=>{
  function restore(){
   if(!window.iskraPlatform||window.iskraEndpoint)return
   try{
-   if(localStorage.getItem('iskra-server-remember')!=='yes')return
+   const choice=localStorage.getItem('iskra-server-remember')
+   // Old Android builds persisted only verified addresses, without a toggle.
+   if(choice!=='yes'&&(choice!==null||!['phone','tv'].includes(window.iskraPlatform)||location.origin!=='http://localhost:8181'))return
    const saved=localStorage.getItem('iskra-server-url')
    if(saved&&normalize(saved)===saved)window.iskraEndpoint=saved
   }catch{}
  }
+ // Choosing a paired source for a film never discards a previously verified address.
+ let manual=''
+ function choose(linked){
+  if(!window.iskraPlatform)return
+  window.iskraEndpoint=linked?'':manual;window.iskraServer=!!window.iskraEndpoint
+ }
  function save(origin,reuse){
-  window.iskraEndpoint=origin;window.iskraServer=!!origin
+  manual=origin;choose(false)
   localStorage.removeItem('iskra-server-remember')
   if(!origin)localStorage.removeItem('iskra-server-url')
   else{
@@ -131,6 +139,6 @@ window.IskraAddress=(()=>{
   if(!navigator.onLine)return 'Нет сети. Подключитесь к Wi-Fi и повторите попытку.'
   return locked?'Server не отвечает. Проверьте HTTPS и доступ из браузера. Для локального Server выберите «По коду».':'Нет ответа от Server. Проверьте порт и подключение к одной сети Wi-Fi.'
  }
- restore()
- return {segments,normalize,probe,save,message,locked}
+ restore();manual=window.iskraEndpoint||''
+ return {segments,normalize,probe,save,message,locked,choose,hasManual:()=>!!manual}
 })()

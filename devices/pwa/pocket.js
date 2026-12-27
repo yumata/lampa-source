@@ -49,7 +49,8 @@ window.IskraPocket=(()=>{
    const back=()=>source(c,'choose',selected)
    if(mode==='choose'||mode==='save'){
     wrap.innerHTML='<div class="pocketChoices">'+links.map((r,i)=>action('open'+i,'play',tv?'Сезон '+r.season+' · Серия '+r.episode:r.file?'Смотреть на устройстве':'Смотреть онлайн',info(r))).join('')+
-     (c&&mode!=='save'&&linked()?action('server','play','Смотреть через устройство','Использовать Server на связанном ПК или ТВ'):'')+
+     (c&&mode!=='save'&&linked()?action('server','play','Смотреть через '+linked(),'Оставьте ISKRA открытой на обоих устройствах'):'')+
+     (c&&mode!=='save'&&linked()&&window.IskraAddress.hasManual()?action('manual','gear','Мой Server'):'')+
      action('url','plus','По ссылке','Видео или поток HLS')+
      action('file','download','Из файлов','Сохранить копию в ISKRA')+
      (c&&mode!=='save'?action('plugins','menu','Источники плагинов')+(linked()?'':action('server','gear',window.iskraServer?'Смотреть через Server':'Подключить Server')):'')+'</div>'
@@ -57,7 +58,7 @@ window.IskraPocket=(()=>{
      const which=e.target.closest('[data-pick]')?.dataset.pick
      if(!which)return
      if(which==='plugins'){dialog.close();plugins(c)}
-     else if(which==='server'){dialog.close();server(c)}
+     else if(which==='server'||which==='manual'){dialog.close();server(c,which==='server'&&!!linked())}
      else if(which.startsWith('open'))play(links[Number(which.slice(4))])
      else source(c,which,selected)
     }

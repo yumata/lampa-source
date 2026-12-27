@@ -16,8 +16,8 @@ using System.Drawing;
 [assembly: AssemblyTitle("ISKRA")]
 [assembly: AssemblyProduct("ISKRA")]
 [assembly: AssemblyDescription("Lampa 3.5.5 • Windows x64")]
-[assembly: AssemblyVersion("5.1.4.0")]
-[assembly: AssemblyFileVersion("5.1.4.0")]
+[assembly: AssemblyVersion("5.1.5.0")]
+[assembly: AssemblyFileVersion("5.1.5.0")]
 
 internal static class App {
     public const string Title = "ISKRA";

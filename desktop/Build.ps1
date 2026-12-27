@@ -6,7 +6,7 @@ $root=(Resolve-Path ..).Path
 if(!$SkipWeb) {
     Push-Location $root
     try {
-        if(!(Test-Path 'node_modules/.bin/gulp.cmd') -or !(Test-Path 'node_modules/peerjs/dist/peerjs.min.js') -or !(Test-Path 'node_modules/jsqr/dist/jsQR.js')) {
+        if(!(Test-Path 'node_modules/.bin/gulp.cmd') -or !(Test-Path 'node_modules/peerjs/dist/peerjs.min.js') -or !(Test-Path 'node_modules/jsqr/dist/jsQR.js') -or !(Test-Path 'node_modules/mediabunny/dist/bundles/mediabunny.min.mjs')) {
             npm.cmd install --ignore-scripts --no-fund --no-audit
             if($LASTEXITCODE){throw "Could not install web dependencies"}
         }

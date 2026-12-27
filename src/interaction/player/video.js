@@ -742,6 +742,11 @@ function load(src){
 
     TsStream.destroy()
 
+    // Linked media may need an in-page stream on mobile browsers.
+    if(window.IskraStream && window.IskraStream.attach(video, src, play, (error)=>{
+        listener.send('error', {error, fatal: true})
+    })) return
+
     video.src = src
 
     console.log('Player','video load url:', src)
@@ -1010,6 +1015,7 @@ function destroy(savemeta, keepPip){
     if(!keepPip) exitFromPIP()
 
     if(video && !keepPip && !(hls_destroyed || dash_destroyed)){
+        if(window.IskraStream) window.IskraStream.detach(video)
         if(video.destroy) video.destroy()
         else{
             video.removeAttribute('src')

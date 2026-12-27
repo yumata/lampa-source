@@ -126,7 +126,10 @@ window.IskraDevices=(()=>{
     if(msg.op==='pair')return answer({status:'ok'})
     if(!['read','write'].includes(msg.op))return {error:'bad'}
     const local=validate(snapshot()),rev=encode(digest(json(local)))
-    if(msg.op==='read')return answer({rev,data:rev===msg.rev?null:local})
+    if(msg.op==='read'){
+     const playback=peerHost()&&cfg.peers[id]?.mobile?{device:pc?'ПК':'ТВ',state:!cfg.peers[id].watch?'permission':window.iskraEndpoint?'ready':'server'}:null
+     return answer({rev,data:rev===msg.rev?null:local,playback})
+    }
     if(msg.rev!==rev)return answer({status:'stale'})
     validate(msg.data)
     apply(msg.data)
@@ -276,11 +279,14 @@ window.IskraDevices=(()=>{
      add('small','Адрес для браузера',how)
      add('b',host,how).className='pairAddress'
     }else{
-     add('li',ios?'Наведите камеру iPhone на QR и откройте ссылку в Safari.':'Отсканируйте QR камерой и откройте в Chrome.',list)
-     add('li',ios?'Для установки выберите «Поделиться» → «На экран Домой». Откройте ISKRA с иконки.':'Для установки откройте меню ⋮ → «Добавить на главный экран» или используйте приложение ISKRA.',list)
-     add('li','В ISKRA нажмите значок телефона → «Сканировать QR» → «Подключить». Сверьте цифры на обоих экранах.',list)
-     add('small','Код устройства',how)
+     add('li',ios?'Наведите камеру iPhone на QR и откройте ссылку в Safari.':'Откройте QR камерой в Chrome или нажмите «Сканировать QR» в приложении ISKRA.',list)
+     add('li','Нажмите «Подключить» на телефоне. Сверьте шесть цифр на обоих экранах.',list)
+     add('li','Для видео отметьте «Просмотр через Server» и нажмите «Разрешить» здесь.',list)
+     add('small','Код для ручного ввода',how)
      add('b',direct.format(cfg.code),how).className='pairAddress'
+     const more=add('details','',how)
+     add('summary',ios?'Как установить на iPhone':'Как установить на Android',more)
+     add('p',(ios?'В Safari выберите «Поделиться» → «На экран Домой».':'В меню Chrome выберите «Добавить на главный экран».')+' Перед привязкой откройте новую иконку ISKRA, нажмите значок телефона → «Сканировать QR».',more)
     }
    }
    for(const [id,label] of [['iphone','iPhone'],['android','Android']]){
@@ -321,7 +327,7 @@ window.IskraDevices=(()=>{
     }catch{message('Введите код из 16 символов с другого экрана.')}
     finally{start.disabled=false}
    },true)
-   field.onkeydown=e=>{if(e.key==='Enter')start.click()}
+   field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();start.click()}}
    panel.appendChild(start)
    if(!cross&&(web||window.iskraPlatform==='phone')){
     const photo=add('input','')
@@ -339,7 +345,7 @@ window.IskraDevices=(()=>{
     panel.appendChild(button('Сканировать QR',()=>photo.click()))
    }
    if(web&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches&&/iPad|iPhone|Macintosh/.test(navigator.userAgent)){
-    add('small','На iPhone сначала выберите «Поделиться» → «На экран Домой». Привяжите профиль, открыв новую иконку.').className='pairNote'
+    add('small','Если хотите установить ISKRA, до привязки выберите «Поделиться» → «На экран Домой» и откройте новую иконку.').className='pairNote'
    }
    const info=add('details','')
    add('summary','Как работает синхронизация',info)
@@ -380,7 +386,7 @@ window.IskraDevices=(()=>{
    const client=manual(()=>{mode='client';drawClient()})
    if(cfg.host)client.textContent='Управлять подключением'
    panel.appendChild(client)
-   if(networks.length)add('small','Локальная версия работает только в этой сети, пока ПК включён и ISKRA открыта.').className='pairNote'
+   if(networks.length)add('small','Локальный QR синхронизирует профиль в вашей сети. Для просмотра через ПК используйте «Связать телефон».').className='pairNote'
   }
   function drawHost(){
    panel.replaceChildren()
@@ -389,7 +395,7 @@ window.IskraDevices=(()=>{
     else{
      mobileOption()
      add('b','В домашней сети').className='pairSubhead'
-     add('p','Временный доступ с телефона или ПК через ваш роутер.')
+     add('p','Локальный QR синхронизирует профиль. Для просмотра через ТВ выберите «Связать телефон».')
      panel.appendChild(button('Включить и показать QR',()=>{
       const result=prompt('ISKRA:start','')
       if(result===null)return
@@ -448,8 +454,16 @@ window.IskraDevices=(()=>{
    }))
   }
 
-  let active=false,epoch=0,status='',timer,progress,offlineAttempts=0,codeMode=window.iskraPlatform==='phone'&&!window.iskraHome,notifyTimer
-  let pinLabel
+  let active=false,epoch=0,status='',timer,progress,offlineAttempts=0,codeMode=cross||window.iskraPlatform==='phone'&&!window.iskraHome,notifyTimer
+  let pinLabel,playback
+  function playbackHint(){
+   if(!direct.known(cfg.url))return 'Локальный QR синхронизирует профиль. Для просмотра через компьютер выберите «Связать телефон» на ПК.'
+   if(!playback)return 'Для просмотра через это устройство обновите ISKRA на обоих экранах.'
+   const source=playback.device==='ТВ'?'ТВ':'ПК'
+   if(playback.state==='permission')return 'Откройте «Мои устройства» на '+source+' и разрешите просмотр для этого телефона.'
+   if(playback.state==='server')return 'На '+source+' откройте настройки и подключите Server.'
+   return web?'Для просмотра выберите фильм → «Смотреть» → «Смотреть через '+source+'».':'В карточке фильма нажмите «Смотреть». Для просмотра оставьте ISKRA на '+source+' открытой.'
+  }
   const message=(s,code)=>{
    status=s;pinLabel?.remove();pinLabel=null
    if(!progress?.isConnected)return
@@ -529,7 +543,17 @@ window.IskraDevices=(()=>{
      if(cfg.host!==id||cfg.url!==url){cfg.host=id;cfg.url=url;save()}
      if(viaPeer){window.iskraInvitation='';offlineAttempts=0}
      message('Обновлено в '+new Date().toLocaleTimeString('ru'))
-     if(first&&visible())drawClient()
+     playback=r.playback||null
+     if(first&&visible()){
+      const resume=panel.onLinked
+      if(viaPeer&&resume&&playback?.state==='ready'){
+       panel.onLinked=null;panel.closest('dialog').close()
+       queueMicrotask(resume)
+      }else drawClient()
+     }else if(visible()&&mode==='client'){
+      const hint=panel.querySelector('.pairPlayback')
+      if(hint)hint.textContent=playbackHint()
+     }
      return
     }
     throw Error('busy')
@@ -555,9 +579,10 @@ window.IskraDevices=(()=>{
    if(cfg.host){
     add('p',direct.known(cfg.url)?'Профиль связан с другим устройством':'Подключено · '+new URL(cfg.url).hostname)
     add('small',clientName+' · '+me.slice(0,6)).className='pairNote'
+    if(!pc)add('p',playbackHint()).className='pairPlayback'
     panel.appendChild(button('Обновить',()=>{if(!active){message('Синхронизация…');connect(cfg.url)}},true))
     panel.appendChild(button('Отключить',()=>{
-     ++epoch;clearTimeout(timer);status='';channel.close();media.close();window.iskraInvitation=''
+     ++epoch;clearTimeout(timer);status='';channel.close();media.close();playback=null;window.iskraInvitation=''
      localStorage.removeItem(baseKey)
      if(pc){
       delete cfg.host;delete cfg.url;save()
@@ -591,10 +616,11 @@ window.IskraDevices=(()=>{
    if(pc)panel.appendChild(button('Назад',()=>{if(!cfg.host)epoch++;mode='host';drawHost()}))
    progress=add('p',status);progress.className='pairStatus';progress.setAttribute('role','status')
   }
-  function show(){
+  function show(onLinked){
    identity()
    mode=pc||tv?'host':'client'
    panel=open('<div class="devicePanel"></div>').querySelector('.devicePanel')
+   panel.onLinked=typeof onLinked==='function'?onLinked:null
    panel.closest('dialog').addEventListener('close',()=>{
     stopPair()
     if(!cfg.host){epoch++;status='';channel.close()}
@@ -614,7 +640,7 @@ window.IskraDevices=(()=>{
    if(cfg.host)schedule(1500)
    if((window.iskraHome||web&&window.iskraInvitation)&&!cfg.host)setTimeout(()=>{if(!document.querySelector('dialog[open]'))show()},1800)
   }
-  return {show,linked:()=>!!cfg.host,remote:()=>linkedTarget()&&!pc&&!tv?media:null,edited(){
+  return {show,linked:()=>!!cfg.host,source:()=>playback?.device==='ТВ'?'ТВ':playback?.device==='ПК'?'ПК':'устройство',remote:()=>linkedTarget()&&!pc&&!tv?media:null,edited(){
    if(mobileHost){clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>mobileHost?.changed(),300)}
    if(!active&&cfg.host)schedule(650)
   }}

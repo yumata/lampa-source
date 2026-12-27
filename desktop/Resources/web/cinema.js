@@ -1394,7 +1394,10 @@ function torrentBrowser(c){
  L.Activity.push({url:'',title:'Торренты',component:'torrents',movie:{...c,title:title(c),original_title:c.original_title||c.original_name||title(c)},search:title(c),search_one:title(c),search_two:c.original_title||c.original_name||title(c),page:1})
 }
 function streamFallback(c){
- if(window.iskraPlatform)return '<div class="dlBtns" data-key="'+id(c)+'"><button class="secondary" data-go="retryStream">Повторить поиск</button><button class="secondary" data-go="streamServer">Другой Server</button></div>'
+ if(window.iskraPlatform){
+  const paired=window.iskraEndpoint&&devices?.remote?.()?'Через '+devices.source():''
+  return '<div class="dlBtns" data-key="'+id(c)+'"><button class="secondary" data-go="retryStream">Повторить поиск</button>'+(paired?'<button class="secondary" data-go="linkedStream">'+paired+'</button>':'')+'<button class="secondary" data-go="streamServer">Другой Server</button></div>'
+ }
  return `<div class="dlBtns" data-key="${id(c)}"><button class="secondary" data-go="torrentBrowse">Расширенный поиск</button><button class="secondary" data-go="pluginSources">Источники плагинов</button></div>`
 }
 function applicationAction(e){
@@ -1429,6 +1432,7 @@ function applicationAction(e){
  if(a==='settings')return showSettings();
  if(a==='openServer')return openServer();
  if(a==='streamServer'&&c)return portableServer(()=>downloadChoice(c,false,true,true))
+ if(a==='linkedStream'&&c&&devices.remote())return playServer(c,true)
  if(a==='retryStream'&&c)return downloadChoice(c,false,true,true)
  if(a==='subpage'){groupFilter='';go(val)}
  if(a==='retry'){memo.clear();go(page)}
@@ -1571,6 +1575,12 @@ window.addEventListener('keydown',e=>{
  if(!dialog.open&&!homeVisible())return;
  if(e.key==='F10'||e.key==='F11'||e.key==='F5'||e.ctrlKey&&e.key==='r')return;
  e.stopImmediatePropagation();
+ if(dialog.open&&e.target.matches?.('.ipEntry input,[data-mobile-code],.serverSetup input[type=url]')){
+  // This capture listener isolates Lampa shortcuts. Forward input actions
+  // before they can be swallowed by keyboard navigation.
+  e.target.onkeydown?.(e)
+  if(e.defaultPrevented)return
+ }
  if(e.target.closest?.('.boardPicker')?.boardKey?.(e)){e.preventDefault();return}
  const inField=e.target.matches('input,select,textarea');
  if(dialog.open&&$('.identityStudio',dialog)?.onCropKey?.(e)){e.preventDefault();return}
@@ -1727,7 +1737,8 @@ function schedule(rows,group='',jobID=''){
  if(!rows.length)return tell('Нет доступных фильмов');
  if(rows.length>1500)return tell('В одном задании можно добавить до 1500 фильмов');
  const request={Cmd:jobID?'episodes':'add',Choose:!library.Folder,ID:jobID,Rows:rows,Group:group};
- if(!window.chrome?.webview)return tell('Откройте приложение для Windows');
+ if(!window.chrome?.webview)return tell('Откройте настольную версию ISKRA');
+ if(window.iskraCross)return native('selection:'+JSON.stringify(request))
  const ticket=crypto.randomUUID();
  queueTickets.set(ticket,'lib:'+JSON.stringify(request));
  window.open(location.origin+'/queue/'+ticket,'_blank');
@@ -1771,11 +1782,17 @@ function renderServerState(){
  const label=$('[data-server] small',dialog)
  if(label)label.textContent=remoteServer()?'Через устройство':serverOff()?'Не подключён':'Подключён'
 }
+function playServer(c,viaLinked){
+ window.IskraAddress.choose(viaLinked&&!!devices.remote())
+ const play=()=>downloadChoice(c,false,true,true)
+ return serverOff()?portableServer(play):play()
+}
 function portableServer(after){
  const address=window.IskraAddress,linked=devices?.linked?.()
  const canPair=!!(window.iskraPWA||window.iskraPlatform==='phone')&&!window.iskraCross
  const box=showDownloadDialog('Server','<form class="serverSetup" novalidate>'+
   (canPair?'<button type="button" class="secondary" data-code>'+ic('phone')+'<span>'+(linked?'Мои устройства':'По коду')+'</span>'+ic('right')+'</button>':'')+
+  (window.iskraHome?'<small>Локальный QR синхронизирует профиль. Для просмотра без IP выберите «Связать телефон» на ПК или ТВ.</small>':'')+
   '<div role="group" class="methodTabs" aria-label="Ввести адрес"><button type="button" data-method="url">Адрес</button><button type="button" data-method="ip">IP по цифрам</button></div>'+
   '<input type="url" class="clubField" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="'+(address.locked?'https://server.example':'192.168.1.20:8090')+'" aria-label="Адрес Server">'+
   '<div data-numbers></div><small data-hint></small>'+
@@ -1806,7 +1823,10 @@ function portableServer(after){
  mode(!saved&&!address.locked&&!window.iskraPWA&&!window.iskraCross)
  if(window.iskraCross&&!saved)field.value='http://127.0.0.1:8090'
  field.oninput=()=>reset()
- if(canPair)$('[data-code]',box).onclick=()=>{reset();dialog.close();devices.show()}
+ field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit.click()}}
+ if(canPair)$('[data-code]',box).onclick=()=>{
+  reset();devices.show(after?()=>{if(devices.remote())address.choose(true);after()}:null)
+ }
  forget.onclick=()=>{reset();address.save('',false);dialog.close();tell('Адрес удалён')}
  dialog.addEventListener('close',()=>controller?.abort(),{once:true})
  form.onsubmit=async e=>{
@@ -1831,7 +1851,8 @@ function portableServer(after){
 
 function openServer(){
  if(window.iskraPlatform)return portableServer()
- if(!window.chrome?.webview)return tell('Управление сервером доступно в приложении для Windows')
+ if(!window.chrome?.webview)return tell('Управление сервером доступно в настольной версии ISKRA')
+ if(window.iskraCross)return native('server')
  window.open(location.origin+'/server','_blank')
 }
 function requireServer(){
@@ -1909,7 +1930,7 @@ function showMeasurement(){
  if(btn)btn.disabled=!!localCheck?.waiting
 }
 function measureSpeed(){
- if(!window.chrome?.webview)return tell('Тест доступен в приложении для Windows')
+ if(!window.chrome?.webview)return tell('Тест доступен в настольной версии ISKRA')
  if(localCheck?.waiting)return
  localCheck={waiting:true,id:library.Items.find(x=>x.State==='active')?.ID}
  showMeasurement();refreshStats()
@@ -2072,18 +2093,23 @@ async function tsAPI(path,body){
   }
   throw Error('Подключите Server в настройках')
  }
- const res=await fetch(base+path,{credentials:'omit',redirect:'error',method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(14000)});
- if(!res.ok)throw Error('Проверьте соединение с Server');
- return res.json();
+ let res
+ try{
+  res=await fetch(base+path,{credentials:'omit',redirect:'error',method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(14000)})
+ }catch{throw Error('Нет ответа от Server. Проверьте адрес и подключение к сети.')}
+ if(res.status===401||res.status===403)throw Error('Server требует авторизацию. Подключение с паролем пока не поддерживается.')
+ if(!res.ok)throw Error('Проверьте соединение с Server.')
+ try{return await res.json()}catch{throw Error('Server вернул неожиданный ответ. Проверьте адрес и порт.')}
 }
 function hashOf(e){return (e.Magnet||e.Link||'').match(/btih:([0-9a-f]{40})/i)?.[1]?.toLowerCase()||(/^[a-f0-9]{40}$/i.test(e.Hash)?e.Hash.toLowerCase():'')}
 const peerStat=(v)=>v!=null&&v!==''&&Number.isFinite(+v)?(+v).toLocaleString('ru'):'—';
 let vlcReady
 function installVlc(invalid=false){
- showDownloadDialog(invalid?'Проверь выбранный файл':'VLC не найден','<p>'+(invalid?'Нужен локальный файл vlc.exe из папки VLC media player.':'Если VLC уже установлен, выбери vlc.exe в его папке. ISKRA запомнит путь на этом компьютере.')+'</p><div class="dlBtns"><button class="primary" data-go="chooseVlc">Выбрать в проводнике</button><button class="secondary" data-go="vlcSite">Сайт VideoLAN</button></div>')
+ showDownloadDialog(invalid?'Проверь выбранный файл':'VLC не найден','<p>'+(invalid?'Выберите установленный VLC media player.':'Если VLC установлен, выберите его в папке приложения. ISKRA запомнит путь.')+'</p><div class="dlBtns"><button class="primary" data-go="chooseVlc">Выбрать VLC</button><button class="secondary" data-go="vlcSite">Сайт VideoLAN</button></div>')
 }
 function openExternal(request){
- if(!window.chrome?.webview)return tell('Откройте версию для Windows')
+ if(!window.chrome?.webview)return tell('Откройте настольную версию ISKRA')
+ if(window.iskraCross)return native('selection:'+JSON.stringify(request))
  const ticket=crypto.randomUUID()
  queueTickets.set(ticket,'lib:'+JSON.stringify(request))
  window.open(location.origin+'/queue/'+ticket,'_blank')
@@ -2095,7 +2121,7 @@ function savedPlayer(m,force=false){
  openExternal({Cmd:'vlc',ID:m.ID})
 }
 function playerSetting(){
- return '<div class="choosePlayer"><b>Плеер</b>'+['iskra','vlc'].map(k=>'<button class="'+((state.player||'iskra')===k?'primary':'secondary')+'" data-go="playerSetting" data-val="'+k+'">'+k.toUpperCase()+'</button>').join('')+'<button class="inline" data-go="chooseVlc">'+(vlcReady?'Изменить путь к VLC':'Найти VLC в проводнике')+'</button><small>Совместный просмотр работает в ISKRA.</small></div>'
+ return '<div class="choosePlayer"><b>Плеер</b>'+['iskra','vlc'].map(k=>'<button class="'+((state.player||'iskra')===k?'primary':'secondary')+'" data-go="playerSetting" data-val="'+k+'">'+k.toUpperCase()+'</button>').join('')+'<button class="inline" data-go="chooseVlc">'+(vlcReady?'Изменить путь к VLC':'Найти VLC на компьютере')+'</button><small>Совместный просмотр работает в ISKRA.</small></div>'
 }
 // A ticket is created by a real click. Only the index in that release can be filled in later.
 let pendingStream=null
@@ -2397,7 +2423,8 @@ async function downloadChoice(c,together=true,force=false,stream=false,previous=
   const search=async q=>{
    if(remote)return remote.run({task:'search',query:q,alternate:paths.includes('/torznab/search/')})
    const result=await Promise.allSettled(paths.map(path=>tsAPI(path+'?query='+encodeURIComponent(q))))
-   if(result.every(r=>r.status==='rejected'))throw Error('Server не ответил на поиск. Проверьте подключение.')
+   if(result.every(r=>r.status==='rejected'))throw result[0].reason
+   if(result.every(r=>!Array.isArray(r.value)))throw Error('На этом Server не настроен поиск. Проверьте источники.')
    return result.flatMap(r=>r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[])
   }
   if(remote)await remote.ready()
@@ -2864,7 +2891,8 @@ function createNetwork(){
    if(working)return tell('Идёт синхронизация');
    const serial=++requestNo;
    connecting=what;problem='';paint();
-   window.open(location.origin+'/contacts/invite','_blank');
+   if(window.iskraCross)native('selection:'+JSON.stringify({Cmd:'clubStart'}))
+   else window.open(location.origin+'/contacts/invite','_blank');
    lib('clubInfo');
    run(async()=>{
     try{
@@ -2944,7 +2972,7 @@ if(window.iskraPWA&&window.IskraPocket){
  shortcut.title='На устройстве';shortcut.setAttribute('aria-label',shortcut.title)
  pocket=window.IskraPocket.init({
   L,owner:me.uid,root,main,dialog,show:showDownloadDialog,go,ic,esc,id,compact,title,remember,tell,track:rememberPlayback,
-  linked:()=>!!remoteServer(),server:c=>serverOff()?portableServer(()=>downloadChoice(c,false,true,true)):downloadChoice(c,false,true,true),
+  linked:()=>devices?.remote?.()?devices.source():'',server:playServer,
   plugins:c=>{root.hidden=true;L.Activity.push({url:'',component:'full',method:c.media_type,id:c.id,card:{...c},source:c.source||'tmdb'})},
   refresh(){
    if(page==='media'&&!views.length)mediaOverview()
@@ -3462,7 +3490,7 @@ function sectionAction(k){
  const to={main:'home',subscribes:'news',favorite:'media',tiers:'tiers',downloads:'downloads',history:'history',playlists:'playlists'};
  if(Object.hasOwn(to,k))return showSection(to[k]);
  if(k==='settings')return showSettings();
- if(k==='about')return showDownloadDialog('ISKRA · 5.1.4','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
+ if(k==='about')return showDownloadDialog('ISKRA · 5.1.5','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
  legacyAction(k)
 }
 const sortNames={popular:'Популярные',taste:'Для тебя',rating:'Высшие оценки',votes:'По числу оценок',newest:'Сначала новые',oldest:'Сначала старые'}

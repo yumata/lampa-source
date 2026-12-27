@@ -1,4 +1,4 @@
-ISKRA 5.1.4 • Windows x64
+ISKRA 5.1.5 • Windows x64
 Исходный код ISKRA и изменения для Windows
 https://github.com/CyberRat-blip/ISKRA
 Lampa 3.5.5 • GPL-2.0 • Lampa.LICENSE.txt
@@ -13,3 +13,4 @@ golang.org/x/crypto v0.62.0, golang.org/x/sys v0.51.0 • Go.LICENSE.txt (BSD-3-
 Синхронизация устройств • TweetNaCl.js 1.0.3 • Public domain • https://github.com/dchest/tweetnacl-js
 Прямое подключение • PeerJS 1.5.5 • MIT • https://github.com/peers/peerjs
 Чтение QR • jsQR 1.4.0 • Apache-2.0 • https://github.com/cozmo/jsQR
+Mediabunny 1.66.8 • MPL-2.0 • vendor/mediabunny-LICENSE.txt • https://www.npmjs.com/package/mediabunny/v/1.66.8

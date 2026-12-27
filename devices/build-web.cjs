@@ -35,7 +35,7 @@ const index=fs.readFileSync(path.join(app,'index.html'),'utf8')
 if(!index.includes('./pocket.js'))throw Error('Missing app entry')
 write('index.html',index)
 write('LICENSE.txt',fs.readFileSync(path.join(root,'LICENSE')))
-write('SOURCES.txt','ISKRA · https://github.com/CyberRat-blip/ISKRA/tree/iskra-tv\nLampa · GPL-2.0 · LICENSE.txt\nPeerJS · MIT · vendor/peerjs-LICENSE.txt\njsQR · Apache 2.0 · vendor/jsqr-LICENSE.txt\nTweetNaCl.js · public domain · vendor/TweetNaCl-LICENSE.txt\n')
+write('SOURCES.txt','ISKRA · https://github.com/CyberRat-blip/ISKRA/tree/iskra-tv\nLampa · GPL-2.0 · LICENSE.txt\nPeerJS · MIT · vendor/peerjs-LICENSE.txt\njsQR · Apache 2.0 · vendor/jsqr-LICENSE.txt\nMediabunny 1.66.8 · MPL-2.0 · vendor/mediabunny-LICENSE.txt · https://www.npmjs.com/package/mediabunny/v/1.66.8\nTweetNaCl.js · public domain · vendor/TweetNaCl-LICENSE.txt\n')
 const assets=[...files].filter(name=>/^[^/]+\.(?:js|css|html|png|webmanifest)$|^(icons|css|vendor)\//.test(name)||
  /^(vender\/(?:jquery|keypad|navigator|notify|qrcode|scrollbar|hls|dash)\/|webos\/webOSTV\.js|lang\/(?:ru|en|meta)\.js|fonts\/.*\.woff$)/.test(name)).sort()
 const worker=fs.readFileSync(path.join(pwa,'sw.js'),'utf8')

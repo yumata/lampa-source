@@ -3,7 +3,7 @@ param([switch]$Phone,[switch]$SkipWeb,[string]$Sdk=$env:ANDROID_HOME,[string]$Jd
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 if(!$SkipWeb){
- if(!(Test-Path 'node_modules/.bin/gulp.cmd') -or !(Test-Path 'node_modules/peerjs/dist/peerjs.min.js') -or !(Test-Path 'node_modules/jsqr/dist/jsQR.js')){npm.cmd install --ignore-scripts --no-fund --no-audit;if($LASTEXITCODE){throw 'npm install'}}
+ if(!(Test-Path 'node_modules/.bin/gulp.cmd') -or !(Test-Path 'node_modules/peerjs/dist/peerjs.min.js') -or !(Test-Path 'node_modules/jsqr/dist/jsQR.js') -or !(Test-Path 'node_modules/mediabunny/dist/bundles/mediabunny.min.mjs')){npm.cmd install --ignore-scripts --no-fund --no-audit;if($LASTEXITCODE){throw 'npm install'}}
  npm.cmd run build:iskra
 }else{node desktop/prepare.cjs}
 if($LASTEXITCODE){throw 'Web build failed'}
@@ -40,7 +40,7 @@ if($Phone){
 }
 $manifest | Set-Content "$out\AndroidManifest.xml" -Encoding utf8
 Invoke-AndroidTool "$tools\aapt2.exe" @('compile','--dir',"$out\res",'-o',"$out\res.zip")
-Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code','50104','--version-name','5.1.4','-o',"$out\app.apk","$out\res.zip")
+Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code','50105','--version-name','5.1.5','-o',"$out\app.apk","$out\res.zip")
 Copy-Item -Recurse -LiteralPath 'android/app/src' -Destination "$out\src"
 Push-Location $out
 try {

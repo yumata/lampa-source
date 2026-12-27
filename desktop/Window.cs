@@ -15,7 +15,7 @@ internal sealed partial class PlayerWindow : Form {
     readonly System.Windows.Forms.Timer monitor=new System.Windows.Forms.Timer{Interval=4500};
     readonly LocalServer server;
     readonly WebView2 browser=new WebView2();
-    readonly Label splash=new Label {Dock=DockStyle.Fill,Text="",TextAlign=ContentAlignment.MiddleCenter,Font=new Font("Segoe UI",32,FontStyle.Bold),ForeColor=Color.White};
+    readonly Label splash=new Label {Dock=DockStyle.Fill,Text="",TextAlign=ContentAlignment.MiddleCenter,Font=new Font("Segoe UI",16,FontStyle.Regular),ForeColor=Color.White};
     readonly Dictionary<string,ZipArchiveEntry> files=new Dictionary<string,ZipArchiveEntry>(StringComparer.Ordinal);
     readonly ContextMenuStrip menu=new ContextMenuStrip();
     readonly ToolStripMenuItem runServer=new ToolStripMenuItem("Управление Server…");
@@ -62,7 +62,7 @@ internal sealed partial class PlayerWindow : Form {
         runServer.Click+=(s,e)=>ServerPrompt();
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("О приложении",null,(s,e)=>MessageBox.Show(this,
-            "ISKRA 5.1.4   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
+            "ISKRA 5.1.5   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
         menu.Items.Add("Лицензии и исходные проекты",null,(s,e)=>Folder(Path.Combine(App.Root,"Licenses")));
         menu.Items.Add("Выйти\tAlt+F4",null,(s,e)=>Close());
         menu.Items.Add(new ToolStripSeparator());
