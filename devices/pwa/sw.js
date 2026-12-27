@@ -4,6 +4,9 @@ const scope=new URL(self.registration.scope)
 const prefix='iskra-shell:'+scope.pathname+':',current=prefix+revision
 const urls=assets.map(name=>new URL(name,scope).href)
 const allowed=new Set(urls)
+self.addEventListener('message',event=>{
+ if(event.data==='iskra:activate')event.waitUntil(self.skipWaiting())
+})
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(current)
  // Small batches avoid a burst of speculative requests on cellular data.

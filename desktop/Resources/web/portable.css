@@ -1,4 +1,16 @@
 /* The mobile and TV shells can stream but do not own the Windows file queue. */
+#cinema .tools .updateIcon[hidden]{display:none!important}
+#cinema .tools button.updateIcon:not([hidden]){border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);width:2.22em!important;height:2.22em;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+#cinema .tools button.updateIcon:is(:hover,:focus-visible){background:var(--accent);color:var(--canvas)}
+#cinema .tools button.updateIcon svg{width:1.3em;height:1.3em}
+#cinema .tools button.updateIcon[aria-busy=true] svg{display:none}
+#cinema .tools button.updateIcon[aria-busy=true]::before{content:"";width:.98em;height:.98em;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:iskraCheck .8s linear infinite}
+@keyframes iskraCheck{to{transform:rotate(1turn)}}
+@media(max-width:380px){
+ .portable:not(.tv) #cinema header:has(.updateIcon:not([hidden])) .tools{gap:1px}
+ .portable:not(.tv) #cinema header:has(.updateIcon:not([hidden])) .tools button{width:10vw!important;max-width:36px;height:10vw;max-height:36px}
+ .portable:not(.tv) #cinema header:has(.updateIcon:not([hidden])) .brand{width:22vw}
+}
 .portable #cinema :is(.jobsIcon,.movieTogether,.movieSave,.batch,[data-go=desktop],[data-go=together],[data-go=subpage][data-val=queue],[data-go=subpage][data-val=downloads],[data-go=folder],[data-go=chooseVlc],.playerSetting),
 .portable #cinemaDialog :is(.sourcePlayer label,.batch,[data-go=desktop],[data-go=chooseVlc]),
 .portable .network [data-val=invite],.portable .network [data-val=device]{display:none!important}

@@ -1,4 +1,4 @@
-# ISKRA 5.2.0 для Windows x64
+# ISKRA 5.2.1 для Windows x64
 
 Закройте предыдущую версию и запустите ISKRA.exe. Настройки, плагины и медиатека сохраняются в прежнем профиле. Для работы нужны .NET Framework 4.8 и Microsoft Edge WebView2 Runtime.
 

@@ -20,6 +20,7 @@ const icons={
  phone:'<rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M11 18.5h2"/>',
  bell:'<path d="M5 10a7 7 0 0 1 14 0c0 6 2 6 2 7H3c0-1 2-1 2-7M9 20a4 4 0 0 0 6 0"/>',
  download:'<path d="M12 2v13m-5-5 5 5 5-5M3 16v5h18v-5"/>',
+ upgrade:'<path d="M12 17V4m-5 5 5-5 5 5M6 20h12"/>',
  profile:'<circle cx="12" cy="8" r="4"/><path d="M3 21c0-9 18-9 18 0"/>',
  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2c0-5 14-5 14 0v2m0-15a3.5 3.5 0 0 1 0 6.5M18 14q4 1 4 4v2"/>',
  play:'<path fill="currentColor" stroke="none" d="M5 3.8q0-2 2-1l14 8.2q1.6 1 0 2L7 21.2q-2 1-2-1Z"/>',
@@ -86,7 +87,7 @@ root.innerHTML=`<header><button class="brand" data-go="home" aria-label="ISKRA �
  <button data-go="catalog">Каталог</button>
  <button data-go="browse">Рекомендации</button><button data-go="media">Медиатека</button>
  <button data-go="playlists">Плейлисты</button><button data-go="tiers">Тир-листы</button></nav>
-<div class="tools">${btn('devices','phone','Мои устройства')}${btn('downloads','download','Загрузки и очередь','class="jobsIcon"')}${btn('search','search','Поиск')}<button class="avatar32" data-go="profile" aria-label="Профиль и друзья" title="Профиль и друзья">${avatar(me)}</button>${btn('options','menu','Меню','aria-expanded="false"')}</div></header><main></main>`;
+<div class="tools">${btn('devices','phone','Мои устройства')}${btn('upgrade','upgrade','Обновить ISKRA','class="updateIcon" hidden')}${btn('downloads','download','Загрузки и очередь','class="jobsIcon"')}${btn('search','search','Поиск')}<button class="avatar32" data-go="profile" aria-label="Профиль и друзья" title="Профиль и друзья">${avatar(me)}</button>${btn('options','menu','Меню','aria-expanded="false"')}</div></header><main></main>`;
 document.body.append(root);
 document.dispatchEvent(new Event('iskra-ready'));
 const desk=document.createElement('div');
@@ -116,6 +117,7 @@ dialog.addEventListener('cancel',()=>{joinAfter=''});
 const toast=document.createElement('div');toast.id='cinemaToast';toast.setAttribute('role','status');document.body.append(toast);
 let toastTimer,devices,pocket;
 function tell(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2200)}
+window.IskraUpdates?.attach($('.updateIcon',root),tell)
 function save(){try{$$('.linkedLists').forEach(el=>el.refreshLists?.());localStorage.setItem(key,JSON.stringify(state));devices?.edited()}catch{tell('Недостаточно места для сохранения изменений')}}
 const id=c=>(c.media_type==='tv'||c.original_name||c.first_air_date?'tv':'movie')+'_'+Number(c.id);
 const title=c=>c.title||c.name||c.original_title||c.original_name||'Без названия';
@@ -227,18 +229,34 @@ root.addEventListener('pointerover',e=>{
  stopPreview()
  const c=catalog.get(tile.dataset.key),frame=$('.tileOpen,.pickFrame',tile)
  if(!c||!frame)return
+ const inline=tile.matches('.suggestions .pick:nth-child(7n+1)')
  const controller=new AbortController(),signal=controller.signal
  let clip,interval,watchdog,card
  const alive=()=>!signal.aborted&&tile.isConnected&&!root.hidden&&!dialog.open&&!document.hidden
  const done=stopPreview=()=>{
+  if(signal.aborted)return
   controller.abort();clearTimeout(timer);clearInterval(interval);clearTimeout(watchdog)
-  if(clip instanceof HTMLVideoElement){clip.pause();clip.removeAttribute('src');clip.load()}
+  if(clip instanceof HTMLVideoElement){
+   clip.onerror=clip.onseeked=clip.onloadedmetadata=clip.onplaying=clip.ontimeupdate=null
+   clip.pause();clip.removeAttribute('src');clip.load()
+  }
+  if(inline)frame.querySelector('.teaser')?.remove()
   card?.remove()
+  if(stopPreview===done)stopPreview=()=>{}
  }
  // The preview stays outside the scrolling rail. Its footer forwards actions
  // to the real card, including playlist and recommendation-specific buttons.
  function show(media){
   if(!alive())return done()
+  if(inline){
+   clearTimeout(watchdog)
+   const old=$('.teaser',frame)
+   if(old===media)return
+   if(old)old.replaceWith(media)
+   else frame.append(media)
+   requestAnimationFrame(()=>{if(!signal.aborted)media.classList.add('ready')})
+   return
+  }
   if(!card){
    if($('.quick button:hover,.pickTools button:hover,.toTarget:hover',tile))return done()
    const r=frame.getBoundingClientRect()
@@ -3646,7 +3664,7 @@ function sectionAction(k){
  const to={main:'home',subscribes:'news',favorite:'media',tiers:'tiers',downloads:'downloads',history:'history',playlists:'playlists'};
  if(Object.hasOwn(to,k))return showSection(to[k]);
  if(k==='settings')return showSettings();
- if(k==='about')return showDownloadDialog('ISKRA · 5.2.0','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
+ if(k==='about')return showDownloadDialog('ISKRA · '+window.IskraUpdates.version,'<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
  legacyAction(k)
 }
 const sortNames={popular:'Популярные',taste:'Для тебя',rating:'Высшие оценки',votes:'По числу оценок',newest:'Сначала новые',oldest:'Сначала старые'}

@@ -352,6 +352,12 @@ body:has(.media-loading:not(.hide)) #cinemaToast{bottom:auto;top:clamp(12px,4vh,
 #cinema .suggestions .pick:nth-child(7n+1) .pickSynopsis{font-size:1.03em;-webkit-line-clamp:3}
 #cinema .suggestions .pick:nth-child(7n+1) .pickReason{white-space:normal}
 #cinema .suggestions .pick:nth-child(7n+1) .pickTools{font-size:1.18em}
+#cinema .suggestions .pick:nth-child(7n+1) .pickFrame img{filter:none;transform:none}
+@media(hover:hover) and (min-width:651px){
+ #cinema .suggestions .pick:nth-child(7n+1) .pickTools{top:auto;bottom:1.05em;left:1.1em;translate:none;gap:.5em}
+ #cinema .suggestions .pick:nth-child(7n+1) .pickFrame::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(20deg,#0009,transparent 42%);opacity:0;transition:opacity .18s}
+ #cinema .suggestions .pick:nth-child(7n+1):is(:hover,:focus-within) .pickFrame::after{opacity:1}
+}
 @media(max-width:1050px){
  #cinema .picks.suggestions{grid-template-columns:1fr}
  #cinema .suggestions .pick{--frame:40%}

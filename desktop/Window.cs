@@ -62,7 +62,7 @@ internal sealed partial class PlayerWindow : Form {
         runServer.Click+=(s,e)=>ServerPrompt();
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("О приложении",null,(s,e)=>MessageBox.Show(this,
-            "ISKRA 5.2.0   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
+            "ISKRA 5.2.1   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
         menu.Items.Add("Лицензии и исходные проекты",null,(s,e)=>Folder(Path.Combine(App.Root,"Licenses")));
         menu.Items.Add("Выйти\tAlt+F4",null,(s,e)=>Close());
         menu.Items.Add(new ToolStripSeparator());
@@ -208,7 +208,7 @@ internal sealed partial class PlayerWindow : Form {
 #if QA && !CHECKSTART
             endpoint="http://127.0.0.1:18090";
 #endif
-            var script="window.iskraDeviceHost=true;window.iskraLook='"+Appearance.Value+"';window.iskraEndpoint="+json.Serialize(endpoint)+";";
+            var script="window.iskraUpdateTarget='win-x64';window.iskraDeviceHost=true;window.iskraLook='"+Appearance.Value+"';window.iskraEndpoint="+json.Serialize(endpoint)+";";
             e.Response=web.Environment.CreateWebResourceResponse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(script)),200,"OK","Content-Type: application/javascript\r\nCache-Control: no-store");
             return;
         }
@@ -310,6 +310,19 @@ internal sealed partial class PlayerWindow : Form {
             };
             web.NewWindowRequested+=(s,args)=>{
                 args.Handled=true;
+                const string upgrade=Origin+"/app-update/";
+                if(args.Uri.StartsWith(upgrade,StringComparison.Ordinal)){
+                    var version=args.Uri.Substring(upgrade.Length);
+                    if(!args.IsUserInitiated || closing || args.OriginalSourceFrameInfo?.Source?.StartsWith(Origin+"/",StringComparison.Ordinal)!=true ||
+                        !System.Text.RegularExpressions.Regex.IsMatch(version,@"^\d{1,5}\.\d{1,5}\.\d{1,5}\z") ||
+                        !Version.TryParse(version+".0",out var next) || next<=typeof(PlayerWindow).Assembly.GetName().Version)return;
+                    var url="https://github.com/CyberRat-blip/ISKRA/releases/download/v"+version+"/ISKRA-Devices-"+version+"-win-x64.exe";
+                    BeginInvoke((Action)(()=>{
+                        try{Process.Start(new ProcessStartInfo(url){UseShellExecute=true});}
+                        catch(Exception){App.ShowError("Не удалось открыть браузер для загрузки ISKRA.");}
+                    }));
+                    return;
+                }
                 if(args.Uri==Origin+"/server"){
                     if(args.IsUserInitiated&&!closing)BeginInvoke((Action)ServerPrompt);
                     return;

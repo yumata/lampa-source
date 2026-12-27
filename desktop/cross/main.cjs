@@ -6,6 +6,8 @@ const tools=require('./library.cjs')
 const serverSettings=require('./server.cjs')
 const HOME='http://localhost:8181',SETUP='http://setup.iskra.invalid/'
 const web=path.join(__dirname,'site')
+const updateOS=process.platform==='darwin'?'macOS':'Linux'
+const updateTarget=updateOS+'-'+process.arch
 const dir=app.getPath('userData')
 const colors=path.join(dir,'appearance.txt')
 const validLook=s=>/^(?:ember|ocean|pine|iris|rose|slate),(?:#[0-9a-f]{6})?(?:,#[0-9a-f]{6}){3}$/i.test(s)
@@ -74,7 +76,7 @@ async function respond(request){
   }
   const name=decodeURIComponent(url.pathname.slice(1))||'index.html'
   if(name==='session.js'){
-   const body='window.iskraCross=true;window.iskraDeviceHost=true;window.iskraEndpoint='+JSON.stringify(server.endpoint)+';'
+   const body='window.iskraUpdateTarget='+JSON.stringify(updateTarget)+';window.iskraCross=true;window.iskraDeviceHost=true;window.iskraEndpoint='+JSON.stringify(server.endpoint)+';'
    return new Response(body,{headers:{...headers,'Content-Type':'application/javascript'}})
   }
   if(/[:\\\0]/.test(name)||name.split('/').some(part=>!part||part.startsWith('.')))return deny()
@@ -139,6 +141,14 @@ async function start(){
    }
    else if(message.startsWith('roomResult:')&&player&&!player.isDestroyed()&&message.length<1048576){
     try{player.webContents.send('iskra:queue',JSON.parse(message.slice(11)))}catch{}
+   }
+   else if(gesture&&/^update:\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(message)){
+    const v=message.slice(7),installed=require('./package.json').version.split('.').map(Number)
+    const change=v.split('.').map((part,i)=>Number(part)-installed[i]).find(n=>n!==0)
+    if(!(change>0))return
+    const file='ISKRA-'+v+'-'+updateTarget+(updateOS==='macOS'?'.zip':'.tar.gz')
+    shell.openExternal('https://github.com/CyberRat-blip/ISKRA/releases/download/v'+v+'/'+file)
+     .catch(()=>library.error('Не удалось открыть браузер для загрузки ISKRA.'))
    }
    else if(gesture&&message==='server')openSettings()
    else if(gesture&&message==='desktop-menu')popup.popup({window:main})

@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
     private WebView browser;
     private ValueCallback<Uri[]> picker;
     private boolean tv;
+    private UpdateDownload updates;
     private volatile DeviceServer server;
     private void stopHome(){
         DeviceServer old=server;
@@ -85,6 +86,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         tv = getPackageName().endsWith(".tv");
         browser = new WebView(this);
+        updates=new UpdateDownload(this,browser);
         setContentView(browser);
         browser.setBackgroundColor(0xff121113);
         WebSettings cfg=browser.getSettings();
@@ -133,6 +135,15 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
                 if(!req.isForMainFrame())return false;
                 Uri target=req.getUrl();
+                if(target.toString().startsWith(HOME+"app-update/")){
+                    if(browser.getUrl()!=null && browser.getUrl().startsWith(HOME)){
+                        String value=target.toString().substring((HOME+"app-update/").length());
+                        if(req.hasGesture())updates.request(value);
+                        else new AlertDialog.Builder(MainActivity.this).setTitle("Обновить ISKRA?")
+                            .setNegativeButton("Отмена",null).setPositiveButton("Продолжить",(d,w)->updates.request(value)).show();
+                    }
+                    return true;
+                }
                 if(target.toString().startsWith(HOME))return false;
                 if(req.hasGesture()&&"https".equals(target.getScheme())&&target.getHost()!=null){
                     new AlertDialog.Builder(MainActivity.this).setTitle("Открыть в браузере?")
@@ -202,10 +213,11 @@ public final class MainActivity extends Activity {
         });
     }
     @Override protected void onPause(){
+        updates.pause();
         browser.evaluateJavascript("document.querySelectorAll('video,audio').forEach(v=>v.pause())",null);
         browser.onPause();super.onPause();
     }
-    @Override protected void onResume(){super.onResume();browser.onResume();}
+    @Override protected void onResume(){super.onResume();browser.onResume();updates.resume();}
     @Override protected void onDestroy(){
         stopHome();
         if(picker!=null)picker.onReceiveValue(null);

@@ -30,7 +30,7 @@ foreach($item in Get-Content 'build/iskra-assets.txt'){
  Copy-Item -LiteralPath "build/iskra/$item" -Destination "$assets\$item"
 }
 $mode=if($Phone){'phone'}else{'tv'}
-"window.iskraPlatform='$mode';" | Set-Content "$assets\session.js" -Encoding utf8
+"window.iskraPlatform='$mode';window.iskraUpdateTarget='$mode';" | Set-Content "$assets\session.js" -Encoding utf8
 Copy-Item -LiteralPath 'android/NanoHTTPD-LICENSE.txt' -Destination $assets
 Copy-Item -LiteralPath 'LICENSE' -Destination "$assets\LICENSE.txt"
 Copy-Item -Recurse -LiteralPath 'android/app/res' -Destination "$out\res"
@@ -40,8 +40,8 @@ if($Phone){
 }
 $manifest | Set-Content "$out\AndroidManifest.xml" -Encoding utf8
 Invoke-AndroidTool "$tools\aapt2.exe" @('compile','--dir',"$out\res",'-o',"$out\res.zip")
-$versionCode=if($Phone){'50200'}else{'50201'}
-Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code',$versionCode,'--version-name','5.2.0','-o',"$out\app.apk","$out\res.zip")
+$versionCode='50202'
+Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code',$versionCode,'--version-name','5.2.1','-o',"$out\app.apk","$out\res.zip")
 Copy-Item -Recurse -LiteralPath 'android/app/src' -Destination "$out\src"
 Push-Location $out
 try {
