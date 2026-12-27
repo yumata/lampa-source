@@ -117,7 +117,17 @@
   if(action==='pause'&&v?.paused||action==='resume'&&!v?.paused)return
   $('[data-act='+(action==='forward'||action==='reverse'?action:'play')+']',video())?.click()
  }
- if(!tv)return
+ if(!tv){
+  const narrow=matchMedia('(max-width:900px)')
+  const shorten=()=>{for(const [name,short] of Object.entries({browse:'Для вас',media:'Моё',playlists:'Списки',tiers:'Тиры'})){
+   const button=$('#cinema nav [data-go='+name+']')
+   if(!button)continue
+   button.title ||= button.textContent
+   button.textContent=narrow.matches?short:button.title
+  }}
+  narrow.addEventListener('change',shorten);window.addEventListener('load',shorten);document.addEventListener('iskra-ready',shorten)
+  return
+ }
  doc.documentElement.classList.add('keysOnly')
  doc.addEventListener('DOMContentLoaded',()=>{
   new MutationObserver(records=>{

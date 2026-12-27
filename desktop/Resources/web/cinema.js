@@ -87,6 +87,7 @@ root.innerHTML=`<header><button class="brand" data-go="home" aria-label="ISKRA �
  <button data-go="playlists">Плейлисты</button><button data-go="tiers">Тир-листы</button></nav>
 <div class="tools">${btn('downloads','download','Загрузки и очередь','class="jobsIcon"')}${btn('search','search','Поиск')}<button class="avatar32" data-go="profile" aria-label="Профиль и друзья" title="Профиль и друзья">${avatar(me)}</button>${btn('options','menu','Меню','aria-expanded="false"')}</div></header><main></main>`;
 document.body.append(root);
+document.dispatchEvent(new Event('iskra-ready'));
 const desk=document.createElement('div');
 desk.id='deskMenu';desk.hidden=true;
 desk.innerHTML=[['news','bell','Уведомления и подписки'],['settings','gear','Настройки'],['plugins','plus','Плагины'],['desktop','more','Приложение · F10']].map(([k,i,n])=>`<button data-go="${k}">${ic(i)}${n}</button>`).join('');

@@ -1,5 +1,5 @@
 # PowerShell 7. Build an APK for local testing using an installed Android SDK.
-param([switch]$SkipWeb,[string]$Sdk=$env:ANDROID_HOME,[string]$Jdk=$env:JAVA_HOME)
+param([switch]$Phone,[switch]$SkipWeb,[string]$Sdk=$env:ANDROID_HOME,[string]$Jdk=$env:JAVA_HOME)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 if(!$SkipWeb){
@@ -24,10 +24,15 @@ foreach($item in Get-Content 'build/iskra-assets.txt'){
  [void][IO.Directory]::CreateDirectory((Split-Path "$assets\$item"))
  Copy-Item -LiteralPath "build/iskra/$item" -Destination "$assets\$item"
 }
-"window.iskraPlatform='tv';" | Set-Content "$assets\session.js" -Encoding utf8
+$mode=if($Phone){'phone'}else{'tv'}
+"window.iskraPlatform='$mode';" | Set-Content "$assets\session.js" -Encoding utf8
 Copy-Item -LiteralPath 'LICENSE' -Destination "$assets\LICENSE.txt"
 Copy-Item -Recurse -LiteralPath 'android/app/res' -Destination "$out\res"
-Copy-Item -LiteralPath 'android/app/AndroidManifest.xml' -Destination $out
+$manifest=Get-Content -Raw 'android/app/AndroidManifest.xml'
+if($Phone){
+ $manifest=$manifest.Replace('app.iskra.tv','app.iskra.phone').Replace('required="true"','required="false"').Replace('LEANBACK_LAUNCHER','LAUNCHER').Replace('"landscape"','"fullUser"')
+}
+$manifest | Set-Content "$out\AndroidManifest.xml" -Encoding utf8
 Invoke-AndroidTool "$tools\aapt2.exe" @('compile','--dir',"$out\res",'-o',"$out\res.zip")
 Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code','50102','--version-name','5.1.2','-A',"$out\assets",'-o',"$out\app.apk","$out\res.zip")
 Copy-Item -Recurse -LiteralPath 'android/app/src' -Destination "$out\src"
@@ -41,7 +46,7 @@ Invoke-AndroidTool 'jar.exe' @('uf',"$out\app.apk",'-C',$out,'classes.dex')
 Invoke-AndroidTool "$tools\zipalign.exe" @('-f','4',"$out\app.apk","$out\aligned.apk")
 $ks="$env:USERPROFILE\.android\debug.keystore"
 if(!(Test-Path -LiteralPath $ks)){throw 'Create the standard debug keystore in Android Studio first'}
-$apk=Join-Path $out 'ISKRA-TV.apk'
+$apk=Join-Path $out $(if($Phone){'ISKRA-Phone.apk'}else{'ISKRA-TV.apk'})
 Invoke-AndroidTool "$tools\apksigner.bat" @('sign','--ks',$ks,'--ks-pass','pass:android','--key-pass','pass:android','--ks-key-alias','androiddebugkey','--out',$apk,"$out\aligned.apk")
 Invoke-AndroidTool "$tools\apksigner.bat" @('verify','--verbose',$apk)
 } finally { Pop-Location }

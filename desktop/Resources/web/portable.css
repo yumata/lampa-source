@@ -15,7 +15,7 @@
 .tv #cinema .heroCopy p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tv #cinema .heroCopy button{min-height:2.9em}
 .tv #cinema .track{padding-block:.8em;overflow-y:hidden}
-.tv #cinema .track .tile{flex:0 0 26vw}
+.tv #cinema .track{grid-auto-columns:24vw}
 .tv #cinema :is(.tiles,.picks){grid-template-columns:repeat(3,minmax(0,1fr))}
 .tv #cinema :is(.arrows,.quick,.pickTools,.dots),.tv .previewFloat{display:none!important}
 .tv :is(#cinema,#cinemaDialog,#iskraControls) :focus{outline:.18em solid #fff!important;outline-offset:3px!important;box-shadow:0 0 0 .3em #19171b!important;position:relative;z-index:2}
@@ -39,3 +39,36 @@
 .tv #cinema .brand{flex-shrink:0}
 .tv #cinema nav button{font-size:.92em;padding:.5em}
 .tv #cinema .track{scroll-behavior:auto}
+/* Touch navigation stays reachable above the system gesture area. */
+.portable #deskMenu [data-go=desktop]{display:none}
+@media(max-width:900px){
+ .portable:not(.tv) #cinema{--edge:4vw;font-size:15px;padding-bottom:calc(4.6em + env(safe-area-inset-bottom))}
+ .portable:not(.tv) #cinema header{height:62px;min-height:0;flex-wrap:nowrap;padding:0 var(--edge);gap:6px}
+ .portable:not(.tv) #cinema .brand{width:88px;flex:none}
+ .portable:not(.tv) #cinema .tools{margin-left:auto;gap:.22em}
+ .portable:not(.tv) #cinema .tools button{display:flex;width:40px;height:40px}
+ .portable:not(.tv) #cinema nav{display:flex;position:fixed;inset:auto 0 0;width:auto;max-width:none;gap:0;justify-content:space-around;padding:.48em .5em calc(.48em + env(safe-area-inset-bottom));background:var(--ink);box-shadow:0 -5px 24px #0004;overflow-x:auto;border-top:1px solid #fff2;font-size:14px}
+ .portable:not(.tv) #cinema nav button{font-size:clamp(10px,2.93vw,14px);padding:0 .26em;min-height:44px;flex:none}
+ .portable:not(.tv) #cinema nav button.active{color:var(--accent)}
+ .portable:not(.tv) #cinema .hero{margin-top:-62px;min-height:410px;height:64vh;align-items:flex-end}
+ .portable:not(.tv) #cinema .hero:before{background:linear-gradient(#060609aa,transparent 27%,#0a090b69 48%,var(--ink) 100%)}
+ .portable:not(.tv) #cinema .heroCopy{width:92vw;max-width:none;margin:0 var(--edge) 3.4em}
+ .portable:not(.tv) #cinema .heroCopy h1{font-size:clamp(28px,8.7vw,46px)}
+ .portable:not(.tv) #cinema .heroCopy p{width:auto;font-size:14px;-webkit-line-clamp:2}
+ .portable:not(.tv) #cinema .heroActions{font-size:14px;gap:7px;margin-top:14px;flex-wrap:wrap}
+ .portable:not(.tv) #cinema .heroActions button{min-height:44px}
+ .portable:not(.tv) #cinema :is(.dots,.arrows){display:none}
+ .portable:not(.tv) #cinema .track{grid-auto-columns:clamp(195px,58vw,300px)}
+ .portable:not(.tv) #cinema :is(.tiles,.picks,.listGrid,.programGrid){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .portable:not(.tv) #cinema :is(.tile,.pick){min-width:0}
+ .portable:not(.tv) #cinema .railTitle h2{font-size:1.18em}
+ .portable:not(.tv) #cinema :is(.filmCopy,.filmHero p,.filmHero h1,.filmText){max-width:100%;width:auto}
+ .portable:not(.tv) #cinema :is(.actionSpace,.fanBar,.exploreBar,.heading,.sourcePlayer,.heroActions,.movieActions,.publicBar){flex-wrap:wrap}
+ .portable:not(.tv) #cinema .filmHero{padding-top:25vh}
+ .portable:not(.tv) #cinema .filmHero h1{font-size:2em}
+ .portable:not(.tv) #cinemaDialog{max-width:96vw;font-size:14px}
+ .portable:not(.tv) #cinemaDialog .dlDialog{max-width:96vw;padding:20px 16px}
+ .portable:not(.tv) #cinemaDialog h2{padding-right:28px;font-size:1.28em}
+ .portable:not(.tv) #cinemaDialog :is(.sourceRow,.sourceFilters,.sourcePlayer,.dlBtns){flex-wrap:wrap}
+ .portable:not(.tv) :is(#cinema,#cinemaDialog) :is(input,select){min-width:0;font-size:16px;max-width:100%}
+}
