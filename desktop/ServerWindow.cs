@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -43,14 +44,26 @@ internal sealed class ServerWindow:Form {
         server=service;initial=startup;
         Text=startup?"ISKRA":"ISKRA   ·   Server";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        layout.Apply(this);
+        if(startup){
+            TopLevel=false;FormBorderStyle=FormBorderStyle.None;Dock=DockStyle.Fill;
+        } else layout.Apply(this);
         BackColor=view.DefaultBackgroundColor=Appearance.ColorAt(2);
         view.Dock=DockStyle.Fill;view.AllowExternalDrop=false;
         Controls.Add(view);
         FormClosing+=(s,e)=>{
-            if(starting&&e.CloseReason==CloseReason.UserClosing)e.Cancel=true;
-            if(initial&&!e.Cancel&&DialogResult==DialogResult.OK)layout.Capture(this);
+            if(starting&&DialogResult!=DialogResult.OK&&e.CloseReason==CloseReason.UserClosing)e.Cancel=true;
         };
+    }
+    public Task<bool> ShowInside(Form owner){
+        var done=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Disposed+=(s,e)=>done.TrySetResult(DialogResult==DialogResult.OK);
+        owner.Controls.Add(this);
+        BringToFront();Show();
+        return done.Task;
+    }
+    void Continue(){
+        DialogResult=DialogResult.OK;
+        if(initial)Close();
     }
     protected override void OnHandleCreated(EventArgs e){
         base.OnHandleCreated(e);int mode=1;DwmSetWindowAttribute(Handle,20,ref mode,4);
@@ -107,10 +120,12 @@ internal sealed class ServerWindow:Form {
     }
     readonly System.Web.Script.Serialization.JavaScriptSerializer json=new System.Web.Script.Serialization.JavaScriptSerializer();
     string selected,digest;
-    void Present(bool chooseFile){
+    void Present(bool chooseFile,bool first=false){
         view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new {
             address=server.Saved.Address, file=selected ?? "", useFile=chooseFile,
-            connected=server.Endpoint, owned=server.Running, initial=initial
+            connected=server.Endpoint, owned=server.Running, initial=initial,
+            first=first, remember=server.Saved.Auto ?? true, saved=server.Saved.Auto!=null,
+            problem=initial&&first ? server.RestoreError : null
         }));
     }
     async void HandleChoice(string action){
@@ -119,14 +134,17 @@ internal sealed class ServerWindow:Form {
             switch(action){
                 case "ready":
                     selected=server.Saved.File;digest=server.Saved.Digest;
+                    Present(server.Saved.UseFile,true);return;
+                case "skip": Continue();return;
+                case "auto:on": case "auto:off":
+                    if(!initial&&server.Enabled)server.SetAuto(action=="auto:on");
                     Present(server.Saved.UseFile);return;
-                case "skip": DialogResult=DialogResult.OK;return;
                 case "help":
                     Process.Start(new ProcessStartInfo(Releases+"/latest"){UseShellExecute=true});return;
                 case "forget":
                     server.Forget();selected=digest=null;Present(false);return;
                 case "stop":
-                    if(!initial&&server.Enabled)DialogResult=DialogResult.Yes;
+                    if(!initial&&server.Enabled){server.SetAuto(false);DialogResult=DialogResult.Yes;}
                     return;
                 case "choose":
                     if(server.Enabled)return;
@@ -143,18 +161,19 @@ internal sealed class ServerWindow:Form {
                     }
                     if(!IsDisposed)Present(true);
                     return;
-                case "launch":
+                case "launch": case "launch-once":
                     if(server.Enabled||selected==null)return;
                     starting=true;
-                    await server.Start(selected,digest);
+                    await server.Start(selected,digest,action=="launch");
                     break;
                 default:
-                    if(!action.StartsWith("connect:",StringComparison.Ordinal)||server.Enabled)return;
+                    bool once=action.StartsWith("once:",StringComparison.Ordinal);
+                    if((!once&&!action.StartsWith("connect:",StringComparison.Ordinal))||server.Enabled)return;
                     starting=true;
-                    await server.Connect(action.Substring(8));
+                    await server.Connect(action.Substring(once?5:8),!once);
                     break;
             }
-            if(!IsDisposed&&server.Enabled) DialogResult=DialogResult.OK;
+            if(!IsDisposed&&server.Enabled) Continue();
         }catch(Exception err){
             if(!IsDisposed)view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new {error=err.GetBaseException().Message}));
         }finally{starting=false;}

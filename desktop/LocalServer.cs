@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
 // Only the isolated startup window can change the endpoint or select a program.
-// A saved preference is not permission to connect on the next launch.
+// A newly selected file remains inert until a successful, explicitly remembered launch.
 internal sealed class LocalServer {
     internal const string Local = "http://127.0.0.1:8090";
     internal sealed class Choice {
@@ -16,6 +16,8 @@ internal sealed class LocalServer {
         public string File { get; set; }
         public string Digest { get; set; }
         public bool UseFile { get; set; }
+        public bool? Auto { get; set; }
+        public bool Pending { get; set; }
     }
     readonly string settings;
     readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16384 };
@@ -26,6 +28,8 @@ internal sealed class LocalServer {
     public bool Running => child != null && !child.HasExited;
     public bool Busy { get; private set; }
     public bool Closing;
+    public bool CanRestore => Saved.Auto == true && !Saved.Pending;
+    public string RestoreError { get; private set; }
     public string State => !Enabled ? "Не подключён" : External ? "Подключён · "+Endpoint : "Работает на этом ПК";
     Process child;
 
@@ -35,8 +39,15 @@ internal sealed class LocalServer {
             if(new FileInfo(settings).Length > 16384) return;
             var choice = json.Deserialize<Choice>(File.ReadAllText(settings));
             choice.Address = Normalize(choice.Address);
-            if(string.IsNullOrEmpty(choice.Digest) || !ValidFileName(choice.File)) {
+            if(!Regex.IsMatch(choice.Digest ?? "", "^[A-F0-9]{64}$") || !ValidFileName(choice.File)) {
+                if(choice.UseFile)return; // Never silently switch to another origin.
                 choice.File = null; choice.Digest = null; choice.UseFile = false;
+            }
+            // Old URL records were only stored after /echo succeeded. Older file
+            // records could also be an abandoned selection from the file picker.
+            if(choice.Auto==null && !choice.Pending){
+                if(choice.UseFile) choice.Pending=true;
+                else choice.Auto=true;
             }
             Saved = choice;
         } catch (Exception) { /* Missing or invalid preferences never trigger a connection. */ }
@@ -56,9 +67,24 @@ internal sealed class LocalServer {
         Busy=true;
         try {
             var digest=await Task.Run(()=>Fingerprint(path));
-            if(!Closing)Save(new Choice{Address=Saved.Address,File=path,Digest=digest,UseFile=true});
+            if(!Closing)Save(new Choice{Address=Saved.Address,File=path,Digest=digest,UseFile=true,Pending=true});
             return digest;
         } finally { Busy=false; }
+    }
+    public void SetAuto(bool enabled) {
+        if(Busy || Closing || Saved.Pending || !Enabled)return;
+        Save(new Choice { Address=Saved.Address, File=Saved.File, Digest=Saved.Digest,
+            UseFile=Saved.UseFile, Auto=enabled });
+    }
+    public async Task Restore() {
+        if(!CanRestore || Busy || Enabled || Closing)return;
+        RestoreError=null;
+        try {
+            if(Saved.UseFile) await Start(Saved.File,Saved.Digest,true);
+            else await Connect(Saved.Address,true);
+        } catch(Exception err) {
+            RestoreError=err.GetBaseException().Message;
+        }
     }
     public void Forget() {
         if(Busy || Enabled) return;
@@ -126,18 +152,19 @@ internal sealed class LocalServer {
         if(status=="other")throw new IOException("Server не найден по этому адресу. Проверьте порт.");
         if(status!="ready")throw new IOException("Нет ответа. Проверьте адрес и убедитесь, что Server запущен.");
     }
-    public async Task Connect(string input) {
+    public async Task Connect(string input,bool remember=true) {
         if(Busy || Enabled || Closing)return;
         var address=Normalize(input);
         Busy=true;
         try {
             Check(await Task.Run(()=>Probe(address)));
             if(Closing)return;
-            Save(new Choice{Address=address, File=Saved.File,Digest=Saved.Digest});
+            if(Saved.UseFile || Saved.Address!=address || Saved.Auto!=remember || Saved.Pending)
+                Save(new Choice{Address=address, File=Saved.File,Digest=Saved.Digest,Auto=remember});
             Endpoint=address;
         } finally { Busy=false; }
     }
-    public async Task Start(string path,string expected) {
+    public async Task Start(string path,string expected,bool remember=true) {
         if(Busy || Enabled || Closing)return;
         Busy=true;
         try {
@@ -162,7 +189,8 @@ internal sealed class LocalServer {
                 }
                 if(Closing){Stop();return;}
                 Check(status);
-                Save(new Choice{Address=Saved.Address,File=path,Digest=digest,UseFile=true});
+                if(!Saved.UseFile || Saved.File!=path || Saved.Digest!=digest || Saved.Auto!=remember || Saved.Pending)
+                    Save(new Choice{Address=Saved.Address,File=path,Digest=digest,UseFile=true,Auto=remember});
                 Endpoint=Local;
             }
         } catch {Stop();throw;}

@@ -1,4 +1,4 @@
-param([switch]$Test,[switch]$TestPlayer,[switch]$SkipWeb,[switch]$TestConnection,[switch]$TestDevices)
+param([switch]$Test,[switch]$TestPlayer,[switch]$SkipWeb,[switch]$TestConnection,[switch]$TestDevices,[switch]$TestStartup)
 $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
@@ -46,7 +46,7 @@ try {
     } finally { $web.Dispose() }
 } finally { $stream.Dispose() }
 New-Item -ItemType Directory -Force bin/Playback | Out-Null
-$out=if($TestDevices){'bin/DeviceTest.exe'}elseif($TestConnection){'bin/ConnectionTest.exe'}elseif($TestPlayer){'bin/Playback/IskraPlayerTest.exe'}elseif($Test){'bin/LampaTest.exe'}else{'bin/ISKRA.exe'}
+$out=if($TestStartup){'bin/StartupTest.exe'}elseif($TestDevices){'bin/DeviceTest.exe'}elseif($TestConnection){'bin/ConnectionTest.exe'}elseif($TestPlayer){'bin/Playback/IskraPlayerTest.exe'}elseif($Test){'bin/LampaTest.exe'}else{'bin/ISKRA.exe'}
 $flags=@('/nologo','/target:winexe','/platform:x64','/optimize+','/langversion:latest','/nostdlib+','/win32icon:Resources/web/icons/iskra.ico',"/out:$out","/resource:$zip,web.zip",'/resource:../LICENSE,Lampa.LICENSE.txt',"/resource:$wv/runtimes/win-x64/native/WebView2Loader.dll,WebView2Loader.dll")
 foreach ($lib in 'mscorlib','System','System.Core','System.Drawing','System.Windows.Forms','System.IO.Compression','System.Net.Http'){$flags+="/reference:$fx/$lib.dll"}
 foreach ($lib in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll'){
@@ -55,7 +55,7 @@ foreach ($lib in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinFo
 }
 foreach ($file in 'WebView2.LICENSE.txt','WebView2.NOTICE.txt','SOURCES.txt'){$flags+="/resource:Resources/$file,$file"}
 $flags+='/resource:bin/LampaRoom.exe,LampaRoom.exe','/resource:Room/Go.LICENSE.txt,Go.LICENSE.txt'
-if($TestDevices){$flags+='/define:QA,DEVICE_TEST';$flags+='DeviceTest.cs'}elseif($TestPlayer){$flags+='/define:QA';$flags+='PlayerTest.cs'}elseif($Test){$flags+='/define:QA';$flags+='Test.cs'}
+if($TestStartup){$flags+='/define:QA,CHECKSTART';$flags+='StartupTest.cs'}elseif($TestDevices){$flags+='/define:QA,DEVICE_TEST';$flags+='DeviceTest.cs'}elseif($TestPlayer){$flags+='/define:QA';$flags+='PlayerTest.cs'}elseif($Test){$flags+='/define:QA';$flags+='Test.cs'}
 $flags+="/reference:$fx/System.Web.Extensions.dll"
 $flags+='/resource:Resources/start.html,start.html','/resource:Resources/web/palette.js,palette.js','/resource:Resources/web/icons/iskra.svg,iskra.svg'
 if($TestConnection){$flags+='/target:exe','/main:ConnectionTest','ConnectionTest.cs'}

@@ -36,6 +36,8 @@ input,.file{width:100%;background:var(--panel);border:1px solid #ffffff21;paddin
 .links button{background:none;font-size:13px;color:var(--muted);padding:6px}
 .links button:hover{background:none;color:var(--paper)}
 #warning{margin:12px 0 0;color:var(--accent-hover);font-size:14px;text-align:left;overflow-wrap:anywhere}
+.auto{display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;font-size:14px;color:var(--paper);margin:14px 0}
+.auto input{accent-color:var(--accent);padding:0;min-height:0;height:17px;width:17px;cursor:pointer;margin:0}
 #trust{font-size:13px;margin:7px 0 0}
 @media(max-height:540px){body{padding:12px 16px}header svg{width:108px;margin-bottom:12px}p{margin-bottom:12px}.links{margin-top:6px}h1{font-size:20px}}
 </style>
@@ -55,10 +57,14 @@ input,.file{width:100%;background:var(--panel);border:1px solid #ffffff21;paddin
 <button type="button" class="file" id="choose"><span id="filename">Server.exe</span><strong id="browse">Выбрать</strong></button>
 <p id="trust">Выберите файл из источника, которому доверяете.</p>
 </div>
-<div role="alert" id="warning" hidden></div>
+<div id="autoSlot"></div>
 <button id="submit" disabled>Подключиться</button>
 </form>
 <div id="where" hidden></div>
+<div id="activeSlot"><div id="options">
+<label class="auto"><input type="checkbox" id="remember" checked><span id="autoLabel">Подключаться при запуске</span></label>
+<div role="alert" id="warning" hidden></div>
+</div></div>
 <button id="stop" hidden></button>
 <button id="skip">Без сервера · Открыть каталог</button>
 <div class="links">
@@ -87,7 +93,8 @@ function mode(file){
  $('filename').title=state.file||''
  $('browse').textContent='Изменить'
  $('submit').textContent=file?(state.file?'Запустить Server':'Выбрать файл Server'):'Подключиться'
- $('note').textContent=file?'Запуск только по нажатию кнопки':'Введите адрес работающего сервера'
+ $('note').textContent=file?'Выберите установленный Server':'Введите адрес работающего сервера'
+ $('autoLabel').textContent=file?'Запускать Server вместе с ISKRA':'Подключаться при запуске ISKRA'
 }
 bridge.addEventListener('message',({data})=>{
  busy(false)
@@ -95,24 +102,34 @@ bridge.addEventListener('message',({data})=>{
   mode(fileMode)
   $('warning').hidden=false
   $('warning').textContent=data.error
+  if(state.connected)$('remember').checked=state.remember
   return
  }
  state=data
  const active=!!state.connected
+ $(active?'activeSlot':'autoSlot').append($('options'))
+ if(data.first||active||!state.file)$('remember').checked=data.remember
  $('form').hidden=active
  $('stop').hidden=$('where').hidden=!active
  $('where').textContent=state.connected
  $('stop').textContent=state.owned?'Остановить сервер':'Отключиться'
  $('skip').textContent=state.initial?'Без сервера · Открыть каталог':'Закрыть'
  $('help').hidden=active
- $('forget').hidden=active||(!state.file&&state.address==='http://127.0.0.1:8090')
+ $('forget').hidden=active||(!state.file&&!state.saved)
  $('address').value=state.address
  mode(!!state.useFile)
+ if(state.problem){
+  $('warning').hidden=false
+  $('warning').textContent=state.problem
+ }
  if(active){
   $('title').textContent='Server подключён'
   $('note').textContent=state.owned?'Запущен из выбранного файла':'Сервер работает отдельно от ISKRA'
  }
 })
+$('remember').onchange=()=>{
+ if(state.connected){busy(true);send($('remember').checked?'auto:on':'auto:off')}
+}
 $('urlMode').onclick=()=>{mode(false);$('address').select()}
 $('fileMode').onclick=()=>mode(true)
 $('address').onfocus=()=>$('address').select()
@@ -124,7 +141,8 @@ $('form').onsubmit=e=>{
  busy(true)
  $('warning').hidden=true
  $('submit').textContent=fileMode?'Запускаем…':'Проверяем подключение…'
- send(fileMode?'launch':'connect:'+$('address').value.trim())
+ const remember=$('remember').checked
+ send(fileMode?(remember?'launch':'launch-once'):(remember?'connect:':'once:')+$('address').value.trim())
 }
 for(const id of ['stop','help','forget','skip'])$(id).onclick=()=>send(id)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('skip').click()})

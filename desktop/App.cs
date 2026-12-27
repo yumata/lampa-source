@@ -98,18 +98,12 @@ internal static class App {
         var server=new LocalServer();
         var layout=new WindowLayout();
         try{
-#if !QA || CHECKSTART
-            using(var prompt=new ServerWindow(server,layout,true)){
-                if(prompt.ShowDialog()!=DialogResult.OK)return;
-            }
-#endif
             using(var form=new PlayerWindow(server,layout))Application.Run(form);
         }finally{server.Closing=true;server.Stop();}
     }
 }
 
-// Pass the actual desktop bounds across the two independent WebViews, including
-// changes made by the user on the launch screen. Never persist window geometry.
+// Match the Server settings dialog to the current player window.
 internal sealed class WindowLayout {
     Rectangle bounds;
     bool maximized,borderless;

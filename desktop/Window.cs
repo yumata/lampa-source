@@ -32,7 +32,7 @@ internal sealed partial class PlayerWindow : Form {
         Text=App.Title;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         layout.Apply(this);
-#if DEVICE_TEST
+#if DEVICE_TEST || CHECKSTART
         Opacity=0;ShowInTaskbar=false;
 #endif
         BackColor=Appearance.ColorAt(2);
@@ -234,6 +234,28 @@ internal sealed partial class PlayerWindow : Form {
     protected override async void OnShown(EventArgs e){
         base.OnShown(e);
         try {
+#if CHECKSTART
+            WatchStartup();
+#endif
+#if !QA || CHECKSTART
+            if(server.CanRestore){
+                splash.Text="Подключаем Server…";
+                await server.Restore();
+                if(closing)return;
+                splash.Text="";
+            }
+            if(!server.Enabled){
+                // Keep the taskbar window and activation across the transition.
+                // The isolated prompt has its own WebView2 profile and no plugins.
+                using(var prompt=new ServerWindow(server,null,true)){
+                    promptOpen=true;
+                    bool proceed=await prompt.ShowInside(this);
+                    promptOpen=false;
+                    if(closing)return;
+                    if(!proceed){ Close();return; }
+                }
+            }
+#endif
             LoadFiles();
             var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(App.Root,"Profile"));
             if(closing)return;
@@ -330,7 +352,7 @@ internal sealed partial class PlayerWindow : Form {
                 if(work!=null){k.Handled=true;k.SuppressKeyPress=true;BeginInvoke(work);}
             };
             web.NavigationCompleted+=(s,a)=>{
-                if(a.IsSuccess){splash.Hide();browser.Focus();}
+                if(a.IsSuccess){splash.Hide();if(Form.ActiveForm==this)browser.Focus();}
                 else if(splash.Visible){splash.Text="Ошибка загрузки\n"+a.WebErrorStatus;}
             };
             web.Navigate(Origin+"/");

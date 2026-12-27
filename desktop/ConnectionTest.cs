@@ -38,7 +38,8 @@ internal static class ConnectionTest {
         try{
             var address=listener.LocalEndpoint.ToString();
             var svc=new LocalServer(dir);
-            Expect(!svc.Enabled&&!svc.Running&&!listener.Pending(),"Startup network activity");
+            await svc.Restore();
+            Expect(!svc.Enabled&&!svc.Running&&!listener.Pending()&&!svc.CanRestore,"Startup network activity");
             foreach(string reply in new[]{"302 Moved\r\nLocation: https://example.invalid\r\nContent-Length: 0\r\n\r\n","401 Unauthorized\r\nContent-Length: 0\r\n\r\n","200 OK\r\nContent-Length: 5\r\n\r\nother"}){
                 var answer=Handle(listener,reply);
                 try {await svc.Connect(address);throw new Exception("Accepted unexpected server");} catch(IOException){}
@@ -52,6 +53,30 @@ internal static class ConnectionTest {
             svc.Stop();
             var restored=new LocalServer(dir);
             Expect(!restored.Enabled && restored.Saved.Address=="http://"+address && !listener.Pending(),"Reconnected or stopped external server");
+            var config=Path.Combine(dir,"server-choice.json");
+            success=Handle(listener,"200 OK\r\nContent-Length: 10\r\n\r\nMatriX.153");
+            await restored.Restore();
+            Expect(restored.Enabled&&restored.External&&restored.CanRestore,"Restart lost connection");
+            await success;
+            restored.SetAuto(false);
+            restored.Stop();
+            restored=new LocalServer(dir);
+            await restored.Restore();
+            Expect(!restored.Enabled&&!listener.Pending()&&!restored.CanRestore,"Reconnect after disconnect");
+            success=Handle(listener,"200 OK\r\nContent-Length: 10\r\n\r\nMatriX.153");
+            await restored.Connect(address,false);
+            await success;
+            Expect(!restored.CanRestore,"Connect once persisted");
+            restored.SetAuto(true);
+            restored.Stop();
+            // A successful URL in the old format is enough to restore a connection.
+            File.WriteAllText(config,"{\"Address\":\"http://"+address+"\",\"UseFile\":false}");
+            restored=new LocalServer(dir);
+            Expect(restored.CanRestore,"Legacy address ignored");
+            var wrong=Handle(listener,"200 OK\r\nContent-Length: 5\r\n\r\nother");
+            await restored.Restore();
+            await wrong;
+            Expect(!restored.Enabled&&restored.CanRestore&&!string.IsNullOrEmpty(restored.RestoreError),"Restore failure not surfaced");
             restored.Forget();
             Expect(!File.Exists(Path.Combine(dir,"server-choice.json")),"Forget failed");
             string sample=Path.Combine(dir,"Server.exe");
@@ -61,10 +86,20 @@ internal static class ConnectionTest {
                 restored=new LocalServer(dir);
                 Expect(restored.Saved.UseFile && restored.Saved.File==sample && restored.Saved.Digest==hash,"File selection lost on restart");
                 Expect(!restored.Enabled && !restored.Running,"Remembering the file must not start it");
+                await restored.Restore();
+                Expect(!restored.CanRestore&&!restored.Enabled,"Unconfirmed executable started");
                 File.AppendAllText(sample," v2");
+                var saved=restored.Saved;
+                saved.Auto=true;saved.Pending=false;
+                File.WriteAllText(config,new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(saved));
+                restored=new LocalServer(dir);
+                await restored.Restore();
+                Expect(restored.RestoreError.Contains("изменился")&&!restored.Enabled,"Changed file restored");
                 try {await restored.Start(sample,hash);throw new Exception("Accepted changed executable");}
                 catch(IOException ex){Expect(ex.Message.Contains("изменился"),ex.Message);}
                 File.Delete(sample);
+                await restored.Restore();
+                Expect(restored.RestoreError.Contains("не найден")&&!restored.Enabled,"Missing file restored");
                 try {await restored.Start(sample,hash);throw new Exception("Missing file accepted");}
                 catch(IOException ex){Expect(ex.Message.Contains("не найден"),ex.Message);}
                 restored.Forget();
