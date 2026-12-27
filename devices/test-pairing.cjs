@@ -39,10 +39,10 @@ async function setup(page,host){
     if(msg==='devices:stop')post('stopped')
    }
   }
-  window.launches=[]
+  window.launches=[];window.failBind=true
   window.open=url=>{
    window.launches.push(url)
-   if(url.endsWith('/devices/open/192.168.0.12'))post('ready','http://192.168.0.12:18765')
+   if(url.endsWith('/devices/open/192.168.0.12'))post(window.failBind?'bindFailed':'ready','http://192.168.0.12:18765')
   }
  })
 }
@@ -94,7 +94,13 @@ async function test(){
   await host.locator('.pairStatus').filter({hasText:/WebRTC|прям/}).waitFor()
   assert.deepEqual(await host.evaluate(()=>window.launches),[])
   await click('[data-pair=start]')
+  await host.locator('.pairStatus').filter({hasText:'порт 18765'}).waitFor()
+  assert.equal(await host.locator('.pairRow img').count(),0)
+  await host.evaluate(()=>window.failBind=false)
+  await click('[data-pair=start]')
   await host.locator('.pairRow img').waitFor()
+  await host.locator('.pairProgress').filter({hasText:'Сервер запущен'}).waitFor()
+  assert.match(await host.locator('[data-pair-time]').innerText(),/Wi-Fi · [0-5]:\d{2}/)
   assert.equal(await host.locator('.pairAddress').innerText(),new URL(home).host)
   const qr=await host.locator('.pairRow img').screenshot({type:'png'})
   await shot('dialog','wifi')
@@ -119,6 +125,11 @@ async function test(){
   assert.equal(pin,await mobile.locator('.pairPin').innerText())
   await click('.devicePanel .primary')
   await mobile.locator('.pairStatus').filter({hasText:'Обновлено'}).waitFor()
+  await mobile.locator('dialog[open] .cancel').tap()
+  await mobile.waitForSelector('dialog[open]',{state:'detached'})
+  await mobile.evaluate(()=>{location.hash='#pair'})
+  await mobile.locator('.devicePanel').filter({hasText:'Подключено'}).waitFor()
+  assert.equal(await host.locator('.pairPin').count(),0)
   assert.deepEqual(errors,[])
   console.log('Internet QR failure → scan actual Wi-Fi QR → WebKit local page → confirmed PIN and sync OK')
  }finally{await chrome.close();await safari.close()}

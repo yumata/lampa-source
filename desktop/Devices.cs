@@ -89,13 +89,21 @@ internal sealed partial class PlayerWindow {
             await SendWebBundle(host);
             if(host!=devicesProcess||closing)return;
             var ready=host.StandardOutput.ReadLineAsync();
-            if(await Task.WhenAny(ready,Task.Delay(6500))!=ready||await ready!="ready")throw new IOException();
+            if(await Task.WhenAny(ready,Task.Delay(6500))!=ready)throw new IOException();
+            var result=await ready;
             if(host!=devicesProcess||closing)return;
+            if(result=="bind-failed"){
+                StopDevices();
+                SendDevices("bindFailed");
+                return;
+            }
+            if(result!="ready")throw new IOException();
             SendDevices("ready","http://"+address+":18765");
             while(host==devicesProcess&&!closing){
                 var packet=await host.StandardOutput.ReadLineAsync();
                 if(host!=devicesProcess||closing)return;
                 if(packet==null || packet.Length>1500000)throw new IOException();
+                if(packet=="page"){SendDevices("page");continue;}
                 // Treat the validated envelope as data, never as script text.
                 var answer=await web.ExecuteScriptAsync("window.iskraHandle?.("+json.Serialize(packet)+")");
                 if(host!=devicesProcess||closing)return;

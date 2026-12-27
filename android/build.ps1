@@ -40,7 +40,7 @@ if($Phone){
 }
 $manifest | Set-Content "$out\AndroidManifest.xml" -Encoding utf8
 Invoke-AndroidTool "$tools\aapt2.exe" @('compile','--dir',"$out\res",'-o',"$out\res.zip")
-Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code','50107','--version-name','5.1.7','-o',"$out\app.apk","$out\res.zip")
+Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code','50108','--version-name','5.1.8','-o',"$out\app.apk","$out\res.zip")
 Copy-Item -Recurse -LiteralPath 'android/app/src' -Destination "$out\src"
 Push-Location $out
 try {

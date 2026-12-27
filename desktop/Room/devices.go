@@ -20,6 +20,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -32,6 +33,8 @@ type deviceSite struct {
 	network   netip.Prefix
 	assets    *zip.Reader
 	exchange  func(context.Context, []byte) ([]byte, error)
+	onPage    func()
+	lastPage  atomic.Int64
 }
 
 func deviceNetwork(addr netip.Addr, test bool) (netip.Prefix, error) {
@@ -79,6 +82,13 @@ func (s *deviceSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if name == "session.js" {
+		// A page load is a diagnostic signal, never authorization. Ignore local self-checks.
+		if r.Method == http.MethodGet && s.onPage != nil && (remote.Addr().IsLoopback() || remote.Addr().String()+":"+devicePort != s.authority) {
+			now, prev := time.Now().Unix(), s.lastPage.Load()
+			if now > prev && s.lastPage.CompareAndSwap(prev, now) {
+				s.onPage()
+			}
+		}
 		h.Set("Content-Type", "application/javascript; charset=utf-8")
 		io.WriteString(w, "window.iskraPlatform='web';window.iskraHome=location.origin;window.iskraHomeKind='pc';")
 		return
@@ -259,12 +269,17 @@ func devicesMain(ip string, test bool) error {
 	authority := net.JoinHostPort(addr.String(), devicePort)
 	listener, err := net.Listen("tcp4", authority)
 	if err != nil {
+		fmt.Fprintln(os.Stdout, "bind-failed")
 		return err
 	}
 	defer listener.Close()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	site := &deviceSite{make(chan struct{}, 4), authority, netmask, assets, devicePipe(ctx, cancel, os.Stdin, os.Stdout)}
+	site := &deviceSite{
+		slots: make(chan struct{}, 4), authority: authority, network: netmask, assets: assets,
+		exchange: devicePipe(ctx, cancel, os.Stdin, os.Stdout),
+		onPage:   func() { fmt.Fprintln(os.Stdout, "page") },
+	}
 	server := &http.Server{Handler: site, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 12 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 16384}
 	go func() { <-ctx.Done(); server.Close() }()
 	fmt.Fprintln(os.Stdout, "ready")

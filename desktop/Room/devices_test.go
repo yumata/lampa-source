@@ -34,13 +34,15 @@ func TestDeviceSite(t *testing.T) {
 		t.Fatal(err)
 	}
 	passed := 0
-	api := &deviceSite{make(chan struct{}, 4), "192.168.0.10:18765", netip.MustParsePrefix("192.168.0.0/24"), z, func(ctx context.Context, b []byte) ([]byte, error) {
-		if bytes.ContainsAny(b, "\n\r") {
-			t.Fatal("unexpected frame delimiter")
-		}
-		passed++
-		return []byte("{\"known\":false}"), nil
-	}}
+	pages := 0
+	api := &deviceSite{slots: make(chan struct{}, 4), authority: "192.168.0.10:18765", network: netip.MustParsePrefix("192.168.0.0/24"), assets: z,
+		onPage: func() { pages++ }, exchange: func(ctx context.Context, b []byte) ([]byte, error) {
+			if bytes.ContainsAny(b, "\n\r") {
+				t.Fatal("unexpected frame delimiter")
+			}
+			passed++
+			return []byte("{\"known\":false}"), nil
+		}}
 	same := "http://" + api.authority
 	call := func(method, path, origin, addr, body string, want int) *httptest.ResponseRecorder {
 		t.Helper()
@@ -64,8 +66,17 @@ func TestDeviceSite(t *testing.T) {
 	if w := call("GET", "/", "", ip, "", 200); w.Body.String() != "file:index.html" || w.Header().Get("Referrer-Policy") != "no-referrer" {
 		t.Fatal("missing app shell")
 	}
+	call("GET", "/session.js", "", "192.168.0.10", "", 200)
+	call("GET", "/session.js", "", "192.168.10.44", "", 403)
+	call("HEAD", "/session.js", "", ip, "", 200)
+	if pages != 0 {
+		t.Fatal("false remote page event")
+	}
 	if w := call("GET", "/session.js", "", ip, "", 200); !strings.Contains(w.Body.String(), "iskraHomeKind='pc'") || strings.Contains(w.Body.String(), "file:") {
 		t.Fatal("desktop session exposed")
+	}
+	if pages != 1 {
+		t.Fatal("missing remote page event")
 	}
 	call("GET", "/css/test.css?v=1", "", ip, "", 200)
 	for _, p := range []string{"/plugins/user.js", "/config.ini", "/library.json", "/queue", "/server", "/stream", "/video", "/../index.html", "/%2e%2e/index.html", "//index.html"} {

@@ -246,7 +246,21 @@ async function run(){
    assert.equal(await guest.locator('.serverSetup').count(),0)
    assert.match(await guest.locator('dialog h2').innerText(),/Ролик/)
    console.log('Pairing from a film resumes the chosen title without a Server form')
-  }
+   await pc.getByRole('button',{name:'Показать QR'}).click()
+  }else await pc.locator('[data-pair=mobile]').click()
+  await pc.locator('.pairRow img').waitFor()
+  await phone.goto(base+'?rescan#pair='+code,{waitUntil:'domcontentloaded'})
+  await appReady(phone)
+  const repair=phone.getByRole('button',{name:'Связать заново'})
+  await repair.waitFor()
+  assert.doesNotMatch(await phone.locator('.devicePanel').innerText(),/Подключено|Проверяем подключение/)
+  assert.equal(await pc.locator('.pairPin').count(),0)
+  await repair.click()
+  assert.equal(await pc.locator('.pairPin').innerText(),await phone.locator('.pairPin').innerText())
+  await refresh(pc)
+  await synced(phone)
+  assert.equal((await read(phone)).playlists.length,2)
+  console.log('Internet QR restores a revoked pairing after explicit approval')
  }catch(error){
   for(const [i,p] of profiles.entries()){
    await snap(p,'error'+i).catch(()=>{})

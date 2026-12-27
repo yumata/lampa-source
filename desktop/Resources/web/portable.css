@@ -121,7 +121,9 @@
 #cinemaDialog:has(.pairRow){width:min(692px,94vw)}
 #cinemaDialog .pairRow .pairVisual{flex:none;text-align:center}
 #cinemaDialog .pairRow .pairVisual img{width:clamp(166px,21vw,204px);margin:auto}
-#cinemaDialog .pairRow .pairVisual small{margin-top:.75em}
+#cinemaDialog .pairRow .pairVisual small{margin-top:.75em;font-variant-numeric:tabular-nums}
+#cinemaDialog .devicePanel .pairProgress{font-size:.95em;font-weight:600}
+#cinemaDialog .pairProgress::before{content:"";display:inline-block;width:.58em;height:.58em;background:#88d3b1;border-radius:50%;vertical-align:.1em;margin-right:.66em}
 #cinemaDialog .pairRow .pairGuide{flex:1;min-width:0;font-size:.96em;line-height:1.4}
 #cinemaDialog .pairGuide ol{counter-reset:num;padding:0;list-style:none;display:grid;gap:.85em;margin:.35em 0 1em}
 #cinemaDialog .pairGuide li{display:flex;align-items:baseline;gap:.7em;color:var(--paper);line-height:1.42}

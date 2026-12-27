@@ -3,6 +3,10 @@
  const mode=window.iskraPlatform
  if(!mode)return
  const tv=mode==='tv'
+ if(window.iskraHome&&location.hash==='#pair'){
+  window.iskraHomeInvite=true
+  history.replaceState(history.state,'',location.pathname+location.search)
+ }
  const doc=document, $=(s,node=doc)=>node.querySelector(s)
  doc.documentElement.classList.add('portable',mode)
  // HTTP on a home network may not expose randomUUID.

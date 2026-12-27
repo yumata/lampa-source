@@ -49,7 +49,12 @@ internal sealed partial class PlayerWindow {
         await Until("document.querySelector('.pairRow img')");
         if(direct)File.WriteAllText(TestPath("invitation"),json.Deserialize<string>(await Eval("document.querySelector('.pairRow img').dataset.invitation")));
         await SavePreview("qr");
+        await Until("document.querySelector('.pairProgress[data-step=\"0\"]')");
         File.WriteAllText(TestPath("ready"),"ok");
+        if(!direct){
+            await Until("document.querySelector('.pairProgress[data-step=\"1\"]')");
+            File.WriteAllText(TestPath("page"),"ok");
+        }
         await Until("document.querySelector('.pairPin')");
         await SavePreview("code");
         var pin=json.Deserialize<string>(await Eval("document.querySelector('.pairPin').textContent"));
@@ -82,6 +87,12 @@ internal sealed partial class PlayerWindow {
         await Press(".pairPeer button");
         File.WriteAllText(TestPath("revoked"),"ok");
         await AwaitBrowser("denied");
+        await Until("document.querySelector('.pairPin')");
+        await AwaitBrowser("renew");
+        if(json.Deserialize<string>(await Eval("document.querySelector('.pairPin').textContent"))!=File.ReadAllText(TestPath("renew")))throw new Exception("Renewal PIN mismatch");
+        await Press(".devicePanel .primary");
+        await Until("document.querySelector('.pairPeer')");
+        await AwaitBrowser("restored");
         await Press(".devicePanel>button.secondary:last-child");
         await Until("document.querySelector('[data-pair=start]')");
         if(devicesProcess!=null)throw new Exception("Device server still running");

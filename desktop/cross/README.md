@@ -1,13 +1,13 @@
-# ISKRA 5.1.7 для Linux и macOS
+# ISKRA 5.1.8 для Linux и macOS
 
 Скачайте архив под свой процессор. Все четыре варианта содержат настольное приложение и службу медиатеки ISKRA. Server подключается отдельно.
 
 | Система | Архив | Как открыть |
 | --- | --- | --- |
-| macOS 13 или новее, Apple Silicon (M1 и новее) | `ISKRA-5.1.7-macOS-arm64.zip` | Распакуйте в Finder и перенесите ISKRA.app в «Программы». |
-| macOS 13 или новее, Intel | `ISKRA-5.1.7-macOS-x64.zip` | Распакуйте в Finder и перенесите ISKRA.app в «Программы». |
-| Linux, Intel или AMD 64 бит | `ISKRA-5.1.7-Linux-x64.tar.gz` | Распакуйте папку целиком и откройте `ISKRA/iskra`. |
-| Linux, ARM 64 бит | `ISKRA-5.1.7-Linux-arm64.tar.gz` | Распакуйте папку целиком и откройте `ISKRA/iskra`. |
+| macOS 13 или новее, Apple Silicon (M1 и новее) | `ISKRA-5.1.8-macOS-arm64.zip` | Распакуйте в Finder и перенесите ISKRA.app в «Программы». |
+| macOS 13 или новее, Intel | `ISKRA-5.1.8-macOS-x64.zip` | Распакуйте в Finder и перенесите ISKRA.app в «Программы». |
+| Linux, Intel или AMD 64 бит | `ISKRA-5.1.8-Linux-x64.tar.gz` | Распакуйте папку целиком и откройте `ISKRA/iskra`. |
+| Linux, ARM 64 бит | `ISKRA-5.1.8-Linux-arm64.tar.gz` | Распакуйте папку целиком и откройте `ISKRA/iskra`. |
 
 Это тестовые сборки. Для macOS у них нет подписи Developer ID и нотариального заверения Apple. macOS может заблокировать первый запуск. [Как macOS проверяет приложения](https://support.apple.com/ru-ru/102445). До запуска проверьте источник и контрольную сумму архива. В этой ветке также доступен [веб-клиент](https://cyberrat-blip.github.io/ISKRA/).
 
