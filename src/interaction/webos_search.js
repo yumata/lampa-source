@@ -18,7 +18,12 @@ export function searchText(raw){
     }
     else if(intent && (intent.intent === 'SearchContent' || intent.intent === 'PlayContent')){
         text = intent.intentParam
-        if(typeof text === 'string') text = text.trim().replace(/^(?:найди|найти|поищи|включи|запусти|воспроизведи|play|search for)\s+/i,'')
+        if(typeof text === 'string'){
+            // LG can remove the app name but leave "в приложении" in the spoken query.
+            text = text.trim()
+                .replace(/^(?:найди|найти|поищи|включи|запусти|воспроизведи|play|search for)\s+/i,'')
+                .replace(/\s+в\s+(?:приложении(?:\s+(?:лампа|lampa))?|лампе|lampa)[.!?]?$/i,'')
+        }
     }
     if(typeof text !== 'string' || text.length > 120 || /[<>\x00-\x1f]/.test(text)) return ''
     return text.trim()
