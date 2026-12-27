@@ -11,7 +11,7 @@ const profile=path.join(dir,'TestProfile')
 const file=name=>path.join(profile,name)
 const flag=(name,value='ok')=>fs.writeFileSync(file(name),value)
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
-const local='http://127.0.0.1:18765',testOrigin='http://192.168.1.147:18765'
+const local='http://127.0.0.1:18765',testOrigin='http://192.168.1.123:18765'
 const exe=path.join(dir,'DeviceTest.exe')
 fs.copyFileSync('desktop/bin/DeviceTest.exe',exe)
 console.log('QA:',dir)

@@ -76,34 +76,6 @@
   max-height: 18em !important;
 }
 
-@font-face {
-  font-family: "SegoeUI";
-  font-display: swap;
-  src: url("../fonts/SegoeUI/SegoeUI-Light.eot") format("embedded-opentype"), url("../fonts/SegoeUI/SegoeUI-Light.woff") format("woff"), url("../fonts/SegoeUI/SegoeUI-Light.ttf") format("truetype");
-  font-weight: 300;
-  font-style: normal;
-}
-@font-face {
-  font-family: "SegoeUI";
-  font-display: swap;
-  src: url("../fonts/SegoeUI/SegoeUI.eot") format("embedded-opentype"), url("../fonts/SegoeUI/SegoeUI.woff") format("woff"), url("../fonts/SegoeUI/SegoeUI.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-}
-@font-face {
-  font-family: "SegoeUI";
-  font-display: swap;
-  src: url("../fonts/SegoeUI/SegoeUI-SemiBold.eot") format("embedded-opentype"), url("../fonts/SegoeUI/SegoeUI-SemiBold.woff") format("woff"), url("../fonts/SegoeUI/SegoeUI-SemiBold.ttf") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-}
-@font-face {
-  font-family: "SegoeUI";
-  font-display: swap;
-  src: url("../fonts/SegoeUI/SegoeUI-Bold.eot") format("embedded-opentype"), url("../fonts/SegoeUI/SegoeUI-Bold.woff") format("woff"), url("../fonts/SegoeUI/SegoeUI-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-}
 * {
   -webkit-box-sizing: border-box;
      -moz-box-sizing: border-box;
@@ -209,7 +181,7 @@ body {
   font-size: 16px;
   color: #ffffff;
   position: relative;
-  font-family: "SegoeUI", sans-serif;
+  font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   background: #1d1f20;
   padding: 0;
   margin: 0;
@@ -10933,7 +10905,7 @@ body.mouse--controll:not(.true--mobile) .search .search__bar {
   border: 0;
   padding: 0;
   color: #fff;
-  font-family: "SegoeUI", sans-serif;
+  font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 .simple-keyboard-input::-webkit-input-placeholder {
   color: rgba(255, 255, 255, 0.5);

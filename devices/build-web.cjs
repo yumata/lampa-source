@@ -10,7 +10,7 @@ function write(name,body){
  files.add(name)
 }
 for(const entry of fs.readFileSync(path.join(build,'iskra-assets.txt'),'utf8').trim().split(/\r?\n/)){
- if(['lang/README.md','fonts/SegoeUI/demo.html'].includes(entry))continue
+ if(entry==='lang/README.md')continue
  write(entry,fs.readFileSync(path.join(build,'iskra',entry)))
 }
 for(const name of ['session.js','manifest.webmanifest','iskra-180.png','iskra-192.png','iskra-512.png','shelf-db.js','file-writer.js','pocket.js','pocket.css']){
@@ -37,7 +37,7 @@ write('index.html',index)
 write('LICENSE.txt',fs.readFileSync(path.join(root,'LICENSE')))
 write('SOURCES.txt','ISKRA · https://github.com/CyberRat-blip/ISKRA/tree/iskra-tv\nLampa · GPL-2.0 · LICENSE.txt\nPeerJS · MIT · vendor/peerjs-LICENSE.txt\njsQR · Apache 2.0 · vendor/jsqr-LICENSE.txt\nMediabunny 1.66.8 · MPL-2.0 · vendor/mediabunny-LICENSE.txt · https://www.npmjs.com/package/mediabunny/v/1.66.8\nTweetNaCl.js · public domain · vendor/TweetNaCl-LICENSE.txt\n')
 const assets=[...files].filter(name=>/^[^/]+\.(?:js|css|html|png|webmanifest)$|^(icons|css|vendor)\//.test(name)||
- /^(vender\/(?:jquery|keypad|navigator|notify|qrcode|scrollbar|hls|dash)\/|webos\/webOSTV\.js|lang\/(?:ru|en|meta)\.js|fonts\/.*\.woff$)/.test(name)).sort()
+ /^(vender\/(?:jquery|keypad|navigator|notify|qrcode|scrollbar|hls|dash)\/|webos\/webOSTV\.js|lang\/(?:ru|en|meta)\.js)/.test(name)).sort()
 const worker=fs.readFileSync(path.join(pwa,'sw.js'),'utf8')
 const hash=crypto.createHash('sha256').update(worker)
 for(const name of assets)hash.update(name).update(fs.readFileSync(path.join(app,name)))

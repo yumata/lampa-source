@@ -16,7 +16,7 @@ function include(source, name) {
   fs.copyFileSync(source,target)
   files.add(name.replaceAll('\\','/'))
 }
-for(const dir of ['css','fonts','img','sound','vender']) include(path.join(root,'public',dir),dir)
+for(const dir of ['css','img','sound','vender']) include(path.join(root,'public',dir),dir)
 include(path.join(root,'public/youtube.html'),'youtube.html')
 include(path.join(root,'index/github/webos'),'webos')
 include(path.join(root,'src/lang'),'lang')
