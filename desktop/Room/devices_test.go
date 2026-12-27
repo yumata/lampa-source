@@ -90,7 +90,12 @@ func TestDeviceSite(t *testing.T) {
 			t.Fatal("invalid CORS")
 		}
 	}
-	if passed != 2 {
+	watch := strings.TrimSuffix(hello, "}") + `,"watch":"start"}`
+	call("POST", "/sync", same, ip, watch, 200)
+	call("POST", "/sync", same, ip, strings.Replace(watch, "start", "unknown", 1), 400)
+	call("POST", "/sync", same, ip, strings.Replace(watch, "start", strings.Repeat("a", 32), 1), 200)
+	call("POST", "/sync", same, ip, strings.Replace(watch, "start", strings.Repeat("a", 9000), 1), 400)
+	if passed != 4 {
 		t.Fatal("missing replies")
 	}
 	for _, addr := range []string{"0.0.0.0", "127.0.0.1", "::", "198.51.100.1", "169.254.1.1"} {

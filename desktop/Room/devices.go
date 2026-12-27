@@ -161,8 +161,13 @@ func (s *deviceSite) sync(w http.ResponseWriter, r *http.Request) {
 		Hello bool   `json:"hello,omitempty"`
 		Nonce string `json:"nonce,omitempty"`
 		Box   string `json:"box,omitempty"`
+		Watch string `json:"watch,omitempty"`
 	}
 	if json.Unmarshal(input, &p) != nil || len(p.ID) != 44 || (!p.Hello && (len(p.Nonce) != 32 || len(p.Box) < 24)) || (p.Hello && (p.Nonce != "" || p.Box != "")) {
+		fail(w, 400)
+		return
+	}
+	if p.Watch != "" && (len(input) > 8192 || (p.Watch != "start" && (!p.Hello || len(p.Watch) != 32))) {
 		fail(w, 400)
 		return
 	}

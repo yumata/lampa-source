@@ -127,7 +127,11 @@
 #cinemaDialog .pairGuide li{display:flex;align-items:baseline;gap:.7em;color:var(--paper);line-height:1.42}
 #cinemaDialog .pairGuide li:before{content:counter(num);counter-increment:num;display:inline-grid;place-content:center;width:1.72em;height:1.72em;border-radius:100%;flex:none;font-size:.86em;font-weight:650;color:var(--accent);background:var(--surface)}
 #cinemaDialog .pairGuide details{margin-top:.65em}
-#cinemaDialog .pairGuide .pairAddress{margin:0;color:var(--accent);font-size:1.07em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#cinemaDialog .pairGuide .pairAddress{margin-top:.35em;color:var(--accent);font-size:1.25em;overflow-wrap:anywhere;background:var(--surface);padding:.45em .7em;box-sizing:border-box;border-radius:10px;width:fit-content}
+#cinemaDialog .pairGuide [data-short-code]{font-size:1.55em;letter-spacing:.1em;line-height:1.15}
+#cinemaDialog .devicePanel [data-home-link]{display:block;padding:.8em 1em;border-radius:.7em;text-decoration:none;background:var(--accent);color:var(--canvas)}
+#cinemaDialog .devicePanel [data-manual-server]{width:100%;background:none;color:var(--muted);font-weight:500}
+#cinemaDialog .devicePanel [data-manual-server]:hover{background:var(--surface);color:var(--paper)}
 #cinemaDialog .devicePanel .pairAuto input,#cinemaDialog .serverSetup .pairAuto input{width:19px;padding:0;min-height:0;height:19px;margin:0;cursor:pointer}
 #cinemaDialog .pairAuto{cursor:pointer}
 #cinemaDialog:has(.serverSetup){width:min(442px,94vw)}

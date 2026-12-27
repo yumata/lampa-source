@@ -1785,17 +1785,20 @@ function renderServerState(){
 function playServer(c,viaLinked){
  window.IskraAddress.choose(viaLinked&&!!devices.remote())
  const play=()=>downloadChoice(c,false,true,true)
- return serverOff()?portableServer(play):play()
+ return serverOff()?connectForFilm(play):play()
+}
+function connectForFilm(after,local){
+ if(window.iskraCross||!(window.iskraHome||window.iskraPWA||window.iskraPlatform==='phone'))return portableServer(after)
+ devices.show(after?()=>{window.IskraAddress.choose(true);after()}:null,()=>portableServer(after),local)
 }
 function portableServer(after){
  const address=window.IskraAddress,linked=devices?.linked?.()
- const canPair=!!(window.iskraPWA||window.iskraPlatform==='phone')&&!window.iskraCross
+ const canPair=!!(window.iskraHome||window.iskraPWA||window.iskraPlatform==='phone')&&!window.iskraCross
  const box=showDownloadDialog('Server','<form class="serverSetup" novalidate>'+
   (canPair?'<button type="button" class="secondary" data-code>'+ic('phone')+'<span>'+(linked?'Мои устройства':'По коду')+'</span>'+ic('right')+'</button>':'')+
-  (window.iskraHome?'<small>Локальный QR синхронизирует профиль. Для просмотра без IP выберите «Связать телефон» на ПК или ТВ.</small>':'')+
   '<div role="group" class="methodTabs" aria-label="Ввести адрес"><button type="button" data-method="url">Адрес</button><button type="button" data-method="ip">IP по цифрам</button></div>'+
   '<input type="url" class="clubField" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="'+(address.locked?'https://server.example':'192.168.1.20:8090')+'" aria-label="Адрес Server">'+
-  '<div data-numbers></div><small data-hint></small>'+
+  '<div data-numbers></div>'+
   '<label class="pairAuto"><input type="checkbox" data-remember>Подключаться при запуске</label>'+
   '<p role="status" aria-live="polite"></p><div class="formFoot"><button type="button" class="secondary" data-reset>Забыть</button><button class="primary" type="submit" data-connect>Подключиться</button></div></form>')
  const form=$('form',box),field=$('[type=url]',box),status=$('[role=status]',box),submit=$('[data-connect]',box)
@@ -1816,7 +1819,6 @@ function portableServer(after){
   else if(!numbers.hidden){try{field.value=ip.read()}catch{}}
   reset();field.hidden=numeric;numbers.hidden=!numeric
   for(const b of $$('[data-method]',box))b.setAttribute('aria-pressed',String((b.dataset.method==='ip')===numeric))
-  $('[data-hint]',box).textContent=numeric?(address.locked?'Точки уже стоят. В браузере нужен Server с HTTPS.':'Точки уже стоят. Последнее поле — порт.'):(address.locked?'Для просмотра без ПК укажите адрес Server с HTTPS.':'Укажите адрес работающего Server.')
  }
  numbers.hidden=true
  for(const b of $$('[data-method]',box))b.onclick=()=>mode(b.dataset.method==='ip')
@@ -1825,7 +1827,7 @@ function portableServer(after){
  field.oninput=()=>reset()
  field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit.click()}}
  if(canPair)$('[data-code]',box).onclick=()=>{
-  reset();devices.show(after?()=>{if(devices.remote())address.choose(true);after()}:null)
+  reset();connectForFilm(after)
  }
  forget.onclick=()=>{reset();address.save('',false);dialog.close();tell('Адрес удалён')}
  dialog.addEventListener('close',()=>controller?.abort(),{once:true})
@@ -1834,7 +1836,13 @@ function portableServer(after){
   if(submit.disabled)return
   const request=controller=new AbortController()
   try{
-   const origin=address.normalize(numbers.hidden?field.value:ip.read())
+   const raw=numbers.hidden?field.value:ip.read()
+   const local=canPair&&address.home(raw)
+   if(local){
+    reset()
+    return connectForFilm(after,local)
+   }
+   const origin=address.normalize(raw)
    submit.disabled=true;submit.textContent='Проверяем…';status.textContent='Проверяем связь с Server'
    await address.probe(origin,request)
    if(!current()||request!==controller)return
@@ -2411,7 +2419,11 @@ async function downloadChoice(c,together=true,force=false,stream=false,previous=
   if(existing.State==='ready'&&together){if(/\.(avi|ts|m2ts)$/i.test(existing.Name))return tell('Для совместного просмотра выберите MP4, MKV или WebM');return lib('room',{ID:existing.ID})}
   if(existing.State!=='error'||existing.Done)return liveDialog(existing)
  }
- if(serverOff())return window.iskraPlatform?portableServer(()=>downloadChoice(c,together,force,stream,previous)):requireServer();
+ if(serverOff()){
+  if(!window.iskraPlatform)return requireServer()
+  const resume=()=>downloadChoice(c,together,force,stream,previous)
+  return stream?connectForFilm(resume):portableServer(resume)
+ }
  if(!stream&&!library.Folder)return folderThen(()=>downloadChoice(c,together,force,false,previous));
  sourceCard=c;togetherMode=together;replacing=previous;
  const gen=++sourceGeneration;
@@ -3490,7 +3502,7 @@ function sectionAction(k){
  const to={main:'home',subscribes:'news',favorite:'media',tiers:'tiers',downloads:'downloads',history:'history',playlists:'playlists'};
  if(Object.hasOwn(to,k))return showSection(to[k]);
  if(k==='settings')return showSettings();
- if(k==='about')return showDownloadDialog('ISKRA · 5.1.5','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
+ if(k==='about')return showDownloadDialog('ISKRA · 5.1.6','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
  legacyAction(k)
 }
 const sortNames={popular:'Популярные',taste:'Для тебя',rating:'Высшие оценки',votes:'По числу оценок',newest:'Сначала новые',oldest:'Сначала старые'}

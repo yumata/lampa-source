@@ -1,5 +1,6 @@
 // Run after desktop/Build.ps1 -TestDevices. No traffic is sent to a LAN device.
 // A WebKit page sees a non-secure home address, mapped onto the QA loopback server.
+// --video <path> tests a 96s 480px H.264/AAC MP4 over the home connection.
 // --published opts into WebRTC between a QA WebView2 and the public PWA.
 const {webkit,chromium,devices}=require('playwright')
 const live=process.argv.includes('--published')
@@ -10,10 +11,42 @@ const profile=path.join(dir,'TestProfile')
 const file=name=>path.join(profile,name)
 const flag=(name,value='ok')=>fs.writeFileSync(file(name),value)
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
-const local='http://127.0.0.1:18765',testOrigin='http://192.168.0.12:18765'
+const local='http://127.0.0.1:18765',testOrigin='http://192.168.1.147:18765'
 const exe=path.join(dir,'DeviceTest.exe')
 fs.copyFileSync('desktop/bin/DeviceTest.exe',exe)
 console.log('QA:',dir)
+const clip=process.argv.includes('--video')&&path.resolve(process.argv[process.argv.indexOf('--video')+1])
+let fake,ranges=0,bytes=0,add=0,search=0
+if(clip){
+ const http=require('node:http')
+
+ const size=fs.statSync(clip).size
+
+ fake=http.createServer((req,res)=>{
+  const url=new URL(req.url,'http://127.0.0.1:18090')
+  res.setHeader('Access-Control-Allow-Origin','http://localhost:8181')
+  res.setHeader('Access-Control-Expose-Headers','Content-Range')
+  res.setHeader('Access-Control-Allow-Headers','Range, Content-Type')
+  res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS')
+  res.setHeader('Cache-Control','no-store')
+  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return}
+  if(req.url==='/echo')return res.end('MatriX.151')
+  if(url.pathname==='/search/'){search++;return res.end(JSON.stringify([{Title:'Тестовый ролик 96 секунд',Hash:'d'.repeat(40),Seed:7,Size:size}]))}
+  if(url.pathname==='/torrents'){add++;return res.end(JSON.stringify({file_stats:[{id:1,path:'QA/clip.mp4',length:size}]}))}
+  if(url.pathname==='/stream/clip.mp4'&&url.searchParams.get('link')==='d'.repeat(40)&&url.searchParams.get('index')==='1'){
+   const m=/^bytes=(\d+)-(\d+)$/.exec(req.headers.range||'')
+   assert(m)
+   const start=+m[1],end=+m[2]
+   assert(start>=0&&end>=start&&end<size&&end-start<384*1024)
+   ranges++;bytes+=end-start+1
+   res.writeHead(206,{'Accept-Ranges':'bytes','Content-Type':'video/mp4','Content-Length':end-start+1,'Content-Range':'bytes '+start+'-'+end+'/'+size})
+   return fs.createReadStream(clip,{start,end}).pipe(res)
+  }
+  res.writeHead(404);res.end()
+ })
+ fake.on('error',err=>{console.error(err.message);process.exit(1)})
+ fake.listen(18090,'127.0.0.1')
+}
 const host=spawn(exe,live?['--published']:[],{windowsHide:true,cwd:dir})
 host.on('error',err=>console.error(err))
 async function until(name){
@@ -28,7 +61,7 @@ async function until(name){
 async function check(){
  await until('ready')
  console.log('WebView2 opened QR after a real button click')
- const browser=await webkit.launch({headless:true})
+ const browser=clip?await chromium.launch({executablePath:process.env.CHROME,headless:true,chromiumSandbox:true,args:['--mute-audio']}):await webkit.launch({headless:true})
  try{
   const page=await browser.newPage({...devices['iPhone 13'],locale:'ru-RU'})
   page.setDefaultTimeout(17000)
@@ -52,6 +85,11 @@ async function check(){
    await route.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),contentType:res.headers.get('content-type')||'application/octet-stream'})
    }catch(e){console.warn('Resource failed',e.message);await route.abort().catch(()=>{})}
   })
+  if(clip){
+   await page.addInitScript(()=>{
+    if(!localStorage.getItem('cinema-v2-local'))localStorage.setItem('cinema-v2-local',JSON.stringify({history:[{id:7001,title:'Ролик',original_title:'QA',media_type:'movie',source:'tmdb'}]}))
+   })
+  }
   await page.goto(testOrigin+'/#pair',{waitUntil:'domcontentloaded'})
   const waitFor=text=>page.locator('.pairStatus').filter({hasText:text}).waitFor()
   await page.waitForSelector('.devicePanel .primary')
@@ -69,15 +107,36 @@ async function check(){
   await waitFor('Обновлено')
   const names=()=>page.evaluate(()=>JSON.parse(localStorage['cinema-v2-local']).playlists.map(x=>x.name))
   assert((await names()).includes('С компьютера'))
-  console.log('Matching codes and approval, PC → WebKit OK')
+  console.log('Matching codes and approval, PC → phone OK')
   await page.screenshot({scale:'css',path:file('iphone-linked.png')})
   await page.locator('dialog .cancel').tap()
+  if(clip){
+   const one=s=>page.locator(s).first()
+   await one('nav [data-go=media]').click()
+   await one('.tile[data-key="movie_7001"] .tileOpen').click()
+   await one('.filmHero [data-go=play]').click()
+   assert.equal(await page.locator('.serverSetup').count(),0)
+   await one('.sourceUnit .sourceMain').click()
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('video')).some(v=>IskraStream.source(v)&&v.currentTime>.15&&v.readyState>=2),null,{timeout:18000})
+   const stats=await page.evaluate(()=>{
+    const v=[...document.querySelectorAll('video')].find(v=>IskraStream.source(v))
+    const s={time:v.currentTime,duration:v.duration,width:v.videoWidth,audio:v.webkitAudioDecodedByteCount,noIP:!window.iskraEndpoint}
+    v.currentTime=75;return s
+   })
+   assert(stats.noIP&&stats.width===480&&stats.duration>=95&&stats.audio>0)
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('video')).some(v=>IskraStream.source(v)&&!v.seeking&&v.currentTime>75.15&&v.readyState>=2),null,{timeout:18000})
+   assert(ranges>0&&search&&add)
+   console.log('Home network play and 75s seek OK',stats,{ranges,bytes,size:fs.statSync(clip).size})
+   await page.screenshot({path:file('home-playback.png'),scale:'css'})
+   await page.reload({waitUntil:'domcontentloaded'})
+   await page.waitForSelector('#dawn',{state:'detached'})
+  }
   await page.locator('nav [data-go=playlists]').tap()
   await page.locator('[data-go=newList]').first().tap()
   await page.locator('dialog[open] input').first().fill('С iPhone')
   await page.locator('[data-go=makeList]').tap()
   await until('received')
-  console.log('WebKit → PC via automatic sync OK')
+  console.log('Phone → PC via automatic sync OK')
   await page.reload({waitUntil:'domcontentloaded'})
   await page.waitForSelector('#cinema [data-go=devices]')
   await page.locator('#cinema [data-go=devices]').tap()
@@ -99,6 +158,9 @@ async function check(){
   await until('complete')
   await assert.rejects(fetch(local))
   console.log('Reconnection, revocation and service shutdown OK')
+ }catch(e){
+  console.error(await browser.contexts()[0]?.pages()[0]?.locator('dialog').innerText({timeout:1000}).catch(()=>''))
+  throw e
  }finally{await browser.close()}
 }
 async function publishedTest(){
@@ -141,7 +203,7 @@ async function publishedTest(){
 }
 
 const run=live?publishedTest:check
-run().catch(async err=>{
+run().finally(()=>fake?.close()).catch(async err=>{
  console.error(err)
  if(fs.existsSync(profile))flag('abort')
  await wait(900)

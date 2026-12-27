@@ -38,7 +38,7 @@ window.IskraLink=(()=>{
    ctx.drawImage(image,0,0,canvas.width,canvas.height)
    const data=ctx.getImageData(0,0,canvas.width,canvas.height)
    const text=window.jsQR(data.data,canvas.width,canvas.height,{inversionAttempts:'dontInvert'})?.data
-   return code(text)
+   return window.IskraAddress.home(text)||code(text)
   }finally{URL.revokeObjectURL(src)}
  }
  async function peer(id){
@@ -166,8 +166,9 @@ window.IskraLink=(()=>{
    })
   }
   return {close:reset,async send(url,body){
-   if(!known(url)||current||opening)throw Error('busy')
-   await ensure(url.slice(4))
+   const lookup=!media&&/^pin:\d{8}$/.test(url)
+   if((!lookup&&!known(url))||current||opening)throw Error('busy')
+   await ensure(lookup?'pin-'+url.slice(4):url.slice(4))
    if(!link?.open)throw Error('offline')
    return new Promise((resolve,reject)=>{
     current={resolve,reject,timer:setTimeout(()=>reset(),media?35000:12000)}
@@ -175,5 +176,29 @@ window.IskraLink=(()=>{
    })
   }}
  }
- return {code,format,url,known,tag,scan,listen,client,site}
+ // A short, temporary address resolves only to the full host fingerprint.
+ // Approval still requires the independent PIN on both screens.
+ function invite(id,update){
+  let listener,attempts=0,closed=false
+  function start(){
+   const digits=String(crypto.getRandomValues(new Uint32Array(1))[0]%100000000).padStart(8,'0')
+   listener=listen('pin-'+digits,body=>body==='lookup'?{id}:{error:'closed'},state=>{
+    if(closed)return
+    if(state==='occupied'&&++attempts<4){listener.close();start();return}
+    update(state==='ready'?digits:'')
+   })
+  }
+  start()
+  return {close(){closed=true;listener.close()}}
+ }
+ async function resolve(value){
+  const input=value.trim().replace(/[ -]/g,'')
+  if(!/^\d{8}$/.test(input))return code(value)
+  const link=client(()=>{})
+  try{
+   const result=JSON.parse(await link.send('pin:'+input,'lookup'))
+   return code(result.id)
+  }finally{link.close()}
+ }
+ return {code,format,url,known,tag,scan,listen,client,site,invite,resolve}
 })()

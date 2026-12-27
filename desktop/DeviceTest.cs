@@ -46,7 +46,7 @@ internal sealed partial class PlayerWindow {
         bool direct=Array.IndexOf(Environment.GetCommandLineArgs(),"--published")>=0;
         await Press(direct?"[data-pair=mobile]":"[data-pair=start]");
         await Until("document.querySelector('.pairRow img')");
-        if(direct)File.WriteAllText(TestPath("invitation"),json.Deserialize<string>(await Eval("document.querySelector('.pairAddress').innerText")));
+        if(direct)File.WriteAllText(TestPath("invitation"),json.Deserialize<string>(await Eval("document.querySelector('.pairRow img').dataset.invitation")));
         await SavePreview("qr");
         File.WriteAllText(TestPath("ready"),"ok");
         await Until("document.querySelector('.pairPin')");

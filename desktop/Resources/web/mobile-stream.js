@@ -13,9 +13,10 @@ window.IskraStream=(()=>{
  const apple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
  function attach(video,src,play,fail){
   detach(video)
-  if(!(window.iskraPWA||window.iskraPlatform==='phone')||!match(src)||!navigator.serviceWorker?.controller)return false
+  const home=!!window.iskraHome
+  if(!match(src)||!home&&(!(window.iskraPWA||window.iskraPlatform==='phone')||!navigator.serviceWorker?.controller))return false
   const Source=window.MediaSource||window.ManagedMediaSource
-  if(!Source||!apple()&&!src.endsWith('.mkv'))return false
+  if(!Source||!home&&!apple()&&!src.endsWith('.mkv'))return false
   const media=new Source(),object=URL.createObjectURL(media)
   const owner=new AbortController(),signal=owner.signal
   let input,buffer,started=false,revision=0,stopOutput
@@ -32,7 +33,7 @@ window.IskraStream=(()=>{
   function onError(){
    if(!valid())return
    stop()
-   if(!started&&!video.error){
+   if(!home&&!started&&!video.error){
     // Unsupported remux format. A native decoder may still support the original.
     video.src=src;video.load();play()
    }else fail('Связь с видео прервалась. Проверьте второе устройство или выберите другой файл.')
@@ -45,15 +46,17 @@ window.IskraStream=(()=>{
   return true
 
   async function open(){
-   const [M,head]=await Promise.all([import('./vendor/mediabunny.js'),fetch(src,{method:'HEAD',signal,cache:'no-store'})])
+   const file=home&&window.IskraStream.reader(src.split('/').pop().split('.')[0])
+   const [M,head]=await Promise.all([import('./vendor/mediabunny.js'),file?null:fetch(src,{method:'HEAD',signal,cache:'no-store'})])
    if(!valid())return
-   const size=Number(head.headers.get('Content-Length'))
-   if(!head.ok||!Number.isSafeInteger(size)||size<=0)throw Error('size')
+   const size=file?file.size:Number(head.headers.get('Content-Length'))
+   if(!file&&!head.ok||!Number.isSafeInteger(size)||size<=0)throw Error('size')
    input=new M.Input({
     formats:[M.MP4,M.QTFF,M.MATROSKA,M.WEBM],
     source:new M.CustomSource({
      getSize:()=>size,maxCacheSize:6*1024*1024,prefetchProfile:'fileSystem',
      async read(start,end){
+      if(file)return file.read(start,end,signal)
       const range='bytes='+start+'-'+(end-1)
       const response=await fetch(src,{headers:{Range:range},cache:'no-store',signal})
       if(response.status!==206||Number(response.headers.get('Content-Length'))!==end-start)throw Error('range')

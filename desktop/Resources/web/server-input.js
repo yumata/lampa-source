@@ -6,6 +6,13 @@ window.IskraAddress=(()=>{
   if(parts.length!==4||parts.some(n=>!/^\d{1,3}$/.test(n)||+n>255))throw Error('ip')
   return parts.map(Number).join('.')
  }
+ function home(raw,implicit=false){
+  const m=String(raw).trim().match(/^(?:https?:\/\/)?((?:\d{1,3}\.){3}\d{1,3}|\d{12})(:18765)?\/?(?:#pair)?$/i)
+  if(!m||!implicit&&!m[2])return ''
+  const ip=ipv4(m[1].includes('.')?m[1]:m[1].match(/.../g).join('.'))
+  if(!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))throw Error('ip')
+  return 'http://'+ip+':18765'
+ }
  function normalize(raw){
   let input=String(raw).trim()
   if(!input||input.length>420||/[\s\\@?#%]/.test(input))throw Error('invalid')
@@ -49,7 +56,6 @@ window.IskraAddress=(()=>{
    localStorage.setItem('iskra-server-remember',reuse?'yes':'no')
   }
  }
- // Never guess where a one- or two-digit octet ends. "Next" advances it.
  function segments(parent,{port=false,value='',name='IP устройства',submit,edit}={}){
   const group=document.createElement('div')
   group.className='ipEntry'
@@ -76,7 +82,9 @@ window.IskraAddress=(()=>{
    field.setAttribute('aria-label',i===4?'Порт Server':name+' · '+(i+1))
    field.placeholder=['192','168','1','10','8090'][i]
    field.enterKeyHint=i===(port?4:3)?'go':'next'
+   let advance
    field.onfocus=()=>field.select()
+   field.onblur=()=>clearTimeout(advance)
    field.onkeydown=e=>{
     if(e.key==='Backspace'&&!field.value&&i){e.preventDefault();move(i-1)}
     if(['Enter','.',',',':'].includes(e.key)){
@@ -92,16 +100,20 @@ window.IskraAddress=(()=>{
     if(fill(v)){edit?.();move(port?4:3)}
     else edit?.('Вставьте IP целиком или заполните четыре поля.')
    }
-   field.oninput=()=>{
+   field.oninput=e=>{
+    clearTimeout(advance)
     edit?.()
     const raw=field.value
     if(raw.length>5&&fill(raw)){move(port?4:3);return}
     const digits=raw.replace(/\D/g,'')
     field.value=digits.slice(0,i===4?5:3)
     const next=fields[i+1]
-    if(!next)return
-    if(digits.length>3)next.value=digits.slice(3,6)
-    if((digits.length>=3&&+field.value<=255)||/[.,:]$/.test(raw))move(i+1)
+    if(!next||e.inputType?.startsWith('delete'))return
+    if(digits.length>3)next.value=digits.slice(3,i===3?8:6)
+    if((digits.length>=3&&+field.value<=255)||digits.length===2&&+digits>25||/[.,:]$/.test(raw))move(i+1)
+    else if(digits.length>0&&digits.length<3)advance=setTimeout(()=>{
+     if(document.activeElement===field&&field.value===digits)move(i+1)
+    },750)
    }
    group.append(field)
   }
@@ -140,5 +152,5 @@ window.IskraAddress=(()=>{
   return locked?'Server не отвечает. Проверьте HTTPS и доступ из браузера. Для локального Server выберите «По коду».':'Нет ответа от Server. Проверьте порт и подключение к одной сети Wi-Fi.'
  }
  restore();manual=window.iskraEndpoint||''
- return {segments,normalize,probe,save,message,locked,choose,hasManual:()=>!!manual}
+ return {home,segments,normalize,probe,save,message,locked,choose,hasManual:()=>!!manual}
 })()

@@ -49,11 +49,12 @@ window.IskraPocket=(()=>{
    const back=()=>source(c,'choose',selected)
    if(mode==='choose'||mode==='save'){
     wrap.innerHTML='<div class="pocketChoices">'+links.map((r,i)=>action('open'+i,'play',tv?'Сезон '+r.season+' · Серия '+r.episode:r.file?'Смотреть на устройстве':'Смотреть онлайн',info(r))).join('')+
-     (c&&mode!=='save'&&linked()?action('server','play','Смотреть через '+linked(),'Оставьте ISKRA открытой на обоих устройствах'):'')+
+     (c&&mode!=='save'&&linked()?action('server','play','Смотреть через '+linked()):'')+
      (c&&mode!=='save'&&linked()&&window.IskraAddress.hasManual()?action('manual','gear','Мой Server'):'')+
-     action('url','plus','По ссылке','Видео или поток HLS')+
-     action('file','download','Из файлов','Сохранить копию в ISKRA')+
-     (c&&mode!=='save'?action('plugins','menu','Источники плагинов')+(linked()?'':action('server','gear',window.iskraServer?'Смотреть через Server':'Подключить Server')):'')+'</div>'
+     (c&&mode!=='save'&&!linked()?action('server','play',window.iskraServer?'Смотреть через Server':window.iskraCross?'Подключить Server':'Подключить ПК или ТВ'):'')+
+     action('url','plus','По ссылке')+
+     action('file','download','Из файлов')+
+     (c&&mode!=='save'?action('plugins','menu','Источники плагинов'):'')+'</div>'
     wrap.onclick=e=>{
      const which=e.target.closest('[data-pick]')?.dataset.pick
      if(!which)return

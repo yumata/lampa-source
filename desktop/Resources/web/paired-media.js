@@ -142,20 +142,46 @@ window.IskraMediaLink=(()=>{
  }
  function init(api){
   const {direct,check,random,parse,seal,unseal,encode,decode,me,allowed,target}=api
-  const challenges=new Map(),host=service(api)
+  const challenges=new Map(),pending=new Map(),host=service(api)
+  function discard(id){
+   clearTimeout(pending.get(id)?.timer)
+   pending.delete(id)
+  }
   function revoke(id){
    if(!id)challenges.clear();else challenges.delete(id)
+   if(id)discard(id);else for(const key of pending.keys())discard(key)
    host.revoke(id)
+  }
+  function hello(id){
+   const challenge=random()
+   challenges.set(id,{challenge,expires:Date.now()+90000})
+   return {id:me(),challenge}
+  }
+  // WebView's native bridge returns synchronously. Keep a single encrypted
+  // result per approved device until the client collects it or access ends.
+  function local(req){
+   const {id,watch}=req
+   if(!allowed(id))return {error:'denied'}
+   const job=pending.get(id)
+   if(watch!=='start'){
+    if(!req.hello||!job||watch!==job.token)return {error:'expired'}
+    if(!job.reply)return {wait:job.token}
+    discard(id)
+    return job.reply
+   }
+   if(req.hello)return hello(id)
+   if(job&&!job.reply)return {error:'busy'}
+   discard(id)
+   const task={token:direct.tag()+direct.tag(),timer:setTimeout(()=>discard(id),36000)}
+   pending.set(id,task)
+   receive(JSON.stringify(req)).then(reply=>{if(pending.get(id)===task)task.reply=reply})
+   return {wait:task.token}
   }
   async function receive(body){
    try{
     const req=parse(body),id=req.id
     require(check(id)&&allowed(id),'denied')
-    if(req.hello){
-     const challenge=random()
-     challenges.set(id,{challenge,expires:Date.now()+90000})
-     return {id:me(),challenge}
-    }
+    if(req.hello)return hello(id)
     const now=challenges.get(id)
     require(now&&now.expires>Date.now(),'expired')
     const msg=unseal(req)
@@ -176,9 +202,22 @@ window.IskraMediaLink=(()=>{
  }
  async function request(fields,serial){
   const {id,url}=target()||{}
-  require(serial===epoch&&id&&direct.known(url),'offline')
+  require(serial===epoch&&id&&url,'offline')
+  async function lan(data){
+   const deadline=Date.now()+35000
+   let body={...data,watch:'start'},delay=16
+   for(;;){
+    require(serial===epoch&&target()?.url===url&&Date.now()<deadline,'offline')
+    const result=await api.exchange(url,body)
+    if(!result.wait)return result
+    require(/^[0-9a-f]{32}$/.test(result.wait),'offline')
+    body={hello:true,id:me(),watch:result.wait}
+    await new Promise(resolve=>setTimeout(resolve,delay))
+    delay=Math.min(200,delay*2)
+   }
+  }
   async function send(data){
-   const packet=parse(await channel.send(url,JSON.stringify(data)))
+   const packet=direct.known(url)?parse(await channel.send(url,JSON.stringify(data))):await lan(data)
    require(epoch===serial&&target()?.id===id,'offline')
    if(packet.error)throw Error(packet.error)
    require(packet.id===id,'offline')
@@ -208,6 +247,10 @@ window.IskraMediaLink=(()=>{
   })
  }
  async function ready(){
+  if(window.iskraHome){
+   if(!window.MediaSource&&!window.ManagedMediaSource)throw Error('Обновите браузер или подключитесь по коду в приложении ISKRA.')
+   return
+  }
   if(navigator.serviceWorker?.controller)return
   if(!navigator.serviceWorker||!isSecureContext)throw Error(messages.worker)
   if(window.iskraPlatform==='phone'&&!window.iskraHome){
@@ -226,6 +269,28 @@ window.IskraMediaLink=(()=>{
   videos.set(token,{hash,index:+file.id,size:+file.length,type:types[suffix]})
   return new URL('./__linked/'+token+'.'+suffix,location.href).href
  }
+ // HTTP home pages cannot register a service worker. Feed the same
+ // verified chunks directly to the in-page demuxer on those pages.
+ if(window.iskraHome)window.IskraStream.reader=token=>{
+  const video=videos.get(token)
+  require(video&&target())
+  const {hash,index,size}=video
+  return {size,read(offset,end,signal){
+   require(offset>=0&&end<=size&&end>offset)
+   return new ReadableStream({
+    async pull(controller){
+     require(!signal.aborted&&videos.get(token)===video)
+     const count=Math.min(block,end-offset)
+     const result=await run({task:'bytes',hash,index,offset,count})
+     const chunk=decode(result.bytes)
+     require(!signal.aborted&&chunk.length===count)
+     controller.enqueue(chunk)
+     offset+=count
+     if(offset===end)controller.close()
+    }
+   })
+  }}
+ }
  navigator.serviceWorker?.addEventListener('message',async event=>{
   const {kind,token,offset,count}=event.data||{}
   if(kind!=='iskra-video'||!event.ports.length||event.source!==navigator.serviceWorker.controller)return
@@ -242,7 +307,7 @@ window.IskraMediaLink=(()=>{
   }catch{port.postMessage(null)}
   finally{port.close()}
  })
- return {receive,close,revoke,url,run,ready}
+ return {receive,local,close,revoke,url,run,ready}
  }
  return {init}
 })()

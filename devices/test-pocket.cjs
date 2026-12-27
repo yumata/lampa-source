@@ -59,6 +59,7 @@ async function test(){
   await click('.filmHero [data-go=play]')
   await screen('sources')
   await click('[data-pick=server]')
+  await click('[data-manual-server]')
   await el('input[aria-label="Адрес Server"]').fill('https://server.invalid')
   assert.ok(await el('[data-remember]').isChecked())
   await click('[data-connect]')
