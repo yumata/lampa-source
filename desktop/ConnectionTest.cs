@@ -57,10 +57,18 @@ internal static class ConnectionTest {
             string sample=Path.Combine(dir,"Server.exe");
             File.WriteAllText(sample,"test file, not executable");
             try{
-                var hash=LocalServer.Fingerprint(sample);
+                var hash=await restored.RememberFile(sample);
+                restored=new LocalServer(dir);
+                Expect(restored.Saved.UseFile && restored.Saved.File==sample && restored.Saved.Digest==hash,"File selection lost on restart");
+                Expect(!restored.Enabled && !restored.Running,"Remembering the file must not start it");
                 File.AppendAllText(sample," v2");
                 try {await restored.Start(sample,hash);throw new Exception("Accepted changed executable");}
                 catch(IOException ex){Expect(ex.Message.Contains("изменился"),ex.Message);}
+                File.Delete(sample);
+                try {await restored.Start(sample,hash);throw new Exception("Missing file accepted");}
+                catch(IOException ex){Expect(ex.Message.Contains("не найден"),ex.Message);}
+                restored.Forget();
+                Expect(new LocalServer(dir).Saved.File==null,"Forgotten file restored");
             }finally{File.Delete(sample);}
         }finally{
             listener.Stop();
