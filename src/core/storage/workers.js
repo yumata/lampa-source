@@ -273,7 +273,7 @@ class WorkerArray{
 
             let str = JSON.stringify(value)
 
-            if(str.length < 10000){
+            if(str && str.length < 10000){
                 Socket.send('storage',{
                     params: {
                         id: id,
@@ -311,7 +311,7 @@ class WorkerArray{
 
         console.log('StorageWorker','remove:',this.field, id,value)
 
-        if(str.length < 10000){
+        if(str && str.length < 10000){
             Socket.send('storage',{
                 params: {
                     id: id,
