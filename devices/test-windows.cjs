@@ -71,10 +71,8 @@ async function check(){
    try{
    const req=route.request(),url=new URL(req.url())
    if(url.protocol==='blob:'||url.protocol==='data:')return route.continue()
-   if(url.origin!==testOrigin){
-    if(req.resourceType()==='script'||url.hostname.startsWith('192.168.'))return route.abort()
-    return route.continue()
-   }
+   if(url.origin!==testOrigin)return route.abort()
+   assert(!url.pathname.includes('peerjs'))
    const isSync=url.pathname==='/sync'
    if(isSync){
     assert.equal(req.headers().origin,testOrigin)
@@ -90,6 +88,10 @@ async function check(){
     if(!localStorage.getItem('cinema-v2-local'))localStorage.setItem('cinema-v2-local',JSON.stringify({history:[{id:7001,title:'Ролик',original_title:'QA',media_type:'movie',source:'tmdb'}]}))
    })
   }
+  await page.addInitScript(()=>{
+   Object.defineProperty(window,'RTCPeerConnection',{value:undefined})
+   Object.defineProperty(window,'WebSocket',{value:undefined})
+  })
   await page.goto(testOrigin+'/#pair',{waitUntil:'domcontentloaded'})
   const waitFor=text=>page.locator('.pairStatus').filter({hasText:text}).waitFor()
   await page.waitForSelector('.devicePanel .primary')

@@ -192,8 +192,33 @@ async function chooseArt(c){
  const reset=document.createElement('button')
  reset.className='secondary';reset.textContent='Выбирать автоматически';reset.onclick=()=>useCover(null);box.append(reset)
 }
+function preferenceRow(action,icon,label,value,cls='',val=''){
+ return '<button type="button" class="prefRow '+cls+'" data-go="'+action+'" data-val="'+val+'" aria-haspopup="dialog">'+ic(icon)+'<b>'+label+'</b><span>'+esc(value)+'</span>'+ic('right')+'</button>'
+}
+const previews=[
+ ['all','Все карточки','Видео без звука, а если фильм не скачан — кадры.'],
+ ['local','Только скачанные','Показывать отрывки без звука.'],
+ ['off','Выключен','']
+]
 function previewSettings(){
- return '<div class="choosePlayer previewPanel"><b>При наведении</b>'+[['all','Видео и кадры'],['local','Только с диска'],['off','Без превью']].map(([k,label])=>'<button class="'+((state.preview||'all')===k?'primary':'secondary')+'" data-go="previewSetting" data-val="'+k+'">'+label+'</button>').join('')+'<small>Без звука. Для фильмов вне медиатеки показываем кадры из каталога.</small></div>'
+ const label=(previews.find(([value])=>value===state.preview)||previews[0])[1]
+ return preferenceRow('previewOptions','eye','Предпросмотр при наведении',label,'previewPanel')
+}
+function preferencePicker(title,action,options,current,extra=''){
+ const choices=options.map(([value,label,hint])=>{
+  const selected=current===value
+  return '<button type="button" data-go="'+action+'" data-val="'+value+'" aria-pressed="'+selected+'"><span><b>'+label+'</b>'+(hint?'<small>'+hint+'</small>':'')+'</span>'+ic('check')+'</button>'
+ }).join('')
+ const box=showDownloadDialog(title,'<div class="prefPicker">'+choices+'</div>'+extra)
+ $('button[aria-pressed=true]',box)?.focus({preventScroll:true})
+}
+function setPreference(name,value){
+ state[name]=value;save()
+ const row=$(name==='player'?'.choosePlayer':'.previewPanel',main)
+ if(row){
+  row.outerHTML=name==='player'?playerSetting():previewSettings()
+  $(name==='player'?'.choosePlayer':'.previewPanel',main).focus({preventScroll:true})
+ }
 }
 let stopPreview=()=>{}
 root.addEventListener('pointerover',e=>{
@@ -2129,7 +2154,13 @@ function savedPlayer(m,force=false){
  openExternal({Cmd:'vlc',ID:m.ID})
 }
 function playerSetting(){
- return '<div class="choosePlayer"><b>Плеер</b>'+['iskra','vlc'].map(k=>'<button class="'+((state.player||'iskra')===k?'primary':'secondary')+'" data-go="playerSetting" data-val="'+k+'">'+k.toUpperCase()+'</button>').join('')+'<button class="inline" data-go="chooseVlc">'+(vlcReady?'Изменить путь к VLC':'Найти VLC на компьютере')+'</button><small>Совместный просмотр работает в ISKRA.</small></div>'
+ return preferenceRow('playerOptions','play','Плеер',state.player==='vlc'?'VLC':'ISKRA','choosePlayer')
+}
+function playerOptions(){
+ preferencePicker('Плеер','playerSetting',[
+  ['iskra','ISKRA','Встроенный плеер.'],
+  ['vlc','VLC','Совместный просмотр откроется в ISKRA.']
+ ],state.player||'iskra','<button class="inline prefPath" data-go="chooseVlc">'+(vlcReady?'Изменить путь к VLC':'Найти VLC на компьютере')+'</button>')
 }
 // A ticket is created by a real click. Only the index in that release can be filled in later.
 let pendingStream=null
@@ -2871,33 +2902,49 @@ function createNetwork(){
    m.Relation==='incoming'?action('accept','Принять')+action('remove','Отклонить'):action('connect','Добавить в друзья')}</div>`
  }
  function markup(){
-  const local=!active()||conn.Host,online=!!publicUrl(),linking=local&&host&&host.Status!=='off';
-  const status=connecting?(host?.Status==='retry'?'Нет связи. Повторяем попытку…':'Готовим код…'):problem||(local?(online?'Доступ через интернет включён':'Только на этом ПК'):'Группа друзей');
-  return `<section class="network"><div class="networkTop"><h2>Друзья и устройства</h2>${active()?button('manage','Управление','','inline'):button('moreNet','Дополнительно','','inline')}</div>
-  <p class="netStatus">${esc(status)}${active()&&synced?' · Синхронизация в '+synced+' · Устройств '+count:''}</p>
-  <div class="profiles">${connecting?'':button('invite','Пригласить друга','','joinBtn')+button('enter','Ввести код')+button('device','Моё устройство')+(active()?button('find','Найти по нику или ID')+(local&&!online?button('address','Обновить адрес для группы','','inline'):''):'')}
-  ${linking||connecting?button('stop',connecting?'Отменить':'Отключить доступ'):''}</div>
-  <p>${local?(online?'Доступ закроется при выходе. Для нового адреса откройте «Управление».':'Для выдачи кода приложение временно включит доступ через localhost.run до выхода. Он видит имена, общие списки и данные доступа. Для просмотра фильма используйте «Смотреть вместе» в карточке.'):'Поиск работает среди участников вашей группы.'}</p>
-  <div class="contacts">${(matches||members).map(cardRow).join('')||(matches?'<p>Совпадений нет</p>':'')}
-  ${matches?button('reset','К друзьям','','inline'):''}</div></section>`
+  const incoming=members.filter(m=>m.Relation==='incoming').length
+  const value=connecting?'Готовим код…':problem?'Проверить связь':incoming?'Заявки · '+incoming:publicUrl()?'Доступ открыт':'Управление'
+  const rows=(matches||members).map(cardRow).join('')||(matches?'<p>Совпадений нет</p>':'')
+  return '<section class="network">'+preferenceRow('net','people','Друзья',value,'','friends')+
+   (rows?'<div class="contacts">'+rows+(matches?button('reset','К друзьям','','inline'):'')+'</div>':'')+'</section>'
+ }
+ function friends(){
+  const local=!active()||conn.Host,online=!!publicUrl(),linking=local&&host&&host.Status!=='off'
+  const status=connecting?(host?.Status==='retry'?'Повторяем подключение…':'Готовим код…'):problem||(local?(online?'Доступ открыт до выхода из ISKRA':'Только на этом ПК'):'Группа друзей')
+  const actions=connecting?'':button('invite','Пригласить друга')+button('enter','Ввести приглашение')+(active()?button('find','Найти по нику или ID'):button('device','Код для второго ПК'))
+  const more=active()?button('manage','Настройки группы'):button('moreNet','Свой сервер группы')
+  showDownloadDialog('Друзья','<div class="friendsMenu"><p class="netStatus">'+esc(status)+(active()&&synced?' · Синхронизация в '+synced:'')+'</p>'+
+   '<div class="friendChoices">'+actions+(linking||connecting?button('stop',connecting?'Отменить':'Закрыть доступ'):'')+
+   (connecting?'':more)+'</div>'+
+   '</div>')
  }
  function paint(){
   if(page!=='profile'||root.hidden)return;
   const field=$('.identityId input',main);if(field)field.value=conn.ID||me.uid;
+  if(dialog.open&&$('.friendsMenu',dialog)){
+   const selected=document.activeElement?.closest('.friendsMenu button')?.dataset.val
+   friends()
+   if(selected)$$('.friendsMenu button',dialog).find(x=>x.dataset.val===selected)?.focus({preventScroll:true})
+  }
   const block=$('.network',main);if(!block)return;
   const focus=document.activeElement,sel=block.contains(focus)?[focus.dataset.val,focus.dataset.arg]:null;
   block.outerHTML=markup();
   if(sel)$$('.network button',main).find(x=>x.dataset.val===sel[0]&&x.dataset.arg===sel[1])?.focus({preventScroll:true})
  }
  function manage(){
-  showDownloadDialog('Управление профилем',`<p>Синхронизируются списки, оценки, плейлисты, подписки и позиции видео. Файлы остаются на диске. По умолчанию друзьям видны имя, ID и статус.</p><div class="profiles">
+  showDownloadDialog('Настройки группы',`<p>Устройств в группе · ${count}. Друзьям видны имя, ID и статус.</p><div class="profiles">
+   ${button('device','Код для второго ПК')}
   ${button('sync','Синхронизировать')}${button('publish',shared?'Обновить список для друзей':'Поделиться списком и оценками')}${shared?button('unpublish','Закрыть список'):''}
-  ${publicUrl()?button('address','Код нового адреса'):''}
+   ${conn.Host?button('address','Обновить адрес группы'):''}
   ${!conn.Host?button('enter','Обновить адрес по коду'):''}
   ${problem?button('detach','Отключить на этом ПК','','danger'):''}${button('revoke','Отключить другие устройства')}${button('leave','Отключить профиль','','danger')}</div>`)
  }
  function act(what,arg){
   if(what==='stop'){requestNo++;connecting='';lib('clubStop');paint();return}
+  if(['invite','device','address'].includes(what)&&!publicUrl()&&arg!=='public'){
+   const label=what==='invite'?'Создать приглашение':what==='address'?'Обновить адрес':'Получить код'
+   return showDownloadDialog('Открыть доступ к группе?',`<p>До выхода из ISKRA соединение пройдёт через localhost.run. Сервис видит имена, общие списки и коды доступа.</p><div class="dlBtns">${button(what,label,'public','primary')}<button class="secondary" data-go="cancel">Отмена</button></div>`)
+  }
   if((what==='invite'||what==='device'||what==='address')&&!publicUrl()){
    if(!window.chrome?.webview)return tell('Откройте «ISKRA»');
    if(working)return tell('Идёт синхронизация');
@@ -2911,7 +2958,7 @@ function createNetwork(){
      for(let i=0;i<240;i++){
       if(serial!==requestNo)return;
       if(host?.Local&&!active())await join(host.Local,host.Server,host.Admin,'',true);
-      if(publicUrl())return await invite(what==='invite'?'friend':'device',serial);
+      if(publicUrl())return await invite(what==='invite'?'friend':what,serial);
       await new Promise(r=>setTimeout(r,200))
      }
      throw Error('Нет связи с localhost.run. Проверьте подключение и повторите.')
@@ -2919,6 +2966,7 @@ function createNetwork(){
     finally{connecting=''}
    },true);return
   }
+  if(what==='friends')return friends();
   if(what==='manage')return manage();
   if(what==='reset'){matches=null;paint();return}
   if(what==='enter')return showDownloadDialog('Подключиться по коду',`<p>Вставьте приглашение друга, код своего второго устройства или новый адрес. Код устройства создаст отдельный профиль на этом компьютере.</p><textarea class="clubField" maxlength="2000" placeholder="LAMPA31|…"></textarea>${button('join','Подключиться','','primary')}`);
@@ -3019,7 +3067,7 @@ function profilePage(){
  main.innerHTML=body(heading('Профиль',act('newProfile','Новый профиль'))+
  `<div class="profileCover">${coverImage(me.cover)}<button class="secondary" data-go="editProfile">Фото и обложка</button></div><div class="namePlate"><button class="avatar32" data-go="editProfile" aria-label="Изменить фото профиля">${avatar(me)}</button>${copyField('Имя',me.name)}<div class="identityId">${copyField('ID',network.uid())}</div></div>
  ${Object.keys(profiles).length>1?`<div class="profiles">${Object.entries(profiles).map(([p,u])=>`<button class="${p===current?'primary':'secondary'}" data-val="${p}" data-go="switch">${esc(u.name)}</button>`).join('')}</div>`:''}
- ${window.iskraPlatform?act('devices','Мои устройства'):playerSetting()+previewSettings()+network.markup()}
+ ${window.iskraPlatform?act('devices','Мои устройства'):'<section class="profilePrefs">'+playerSetting()+previewSettings()+preferenceRow('devices','phone','Мои устройства',window.iskraCross?'Подключить':'QR и код')+network.markup()+'</section>'}
  <section class="clubPanel">
  <div class="statRow">${stats.map(([n,t])=>`<div><b>${n}</b><small>${t}</small></div>`).join('')}</div>
  <p>Любимые жанры · ${esc(most(cards.flatMap(c=>genres(c).map(g=>genre[g]))))}<br>Чаще всего в кадре · ${esc(most(cards.flatMap(c=>state.actors[id(c)]||[])))}</p>
@@ -3319,14 +3367,16 @@ function extraAction(a,el,c,i,val){
   case 'actorOpen':desktopActor(+el.dataset.id,el.dataset.name);break;
   case 'returnView':popView();break;
   case 'chooseArt':chooseArt(c);break
-  case 'previewSetting':state.preview=val;save();el.closest('.previewPanel').outerHTML=previewSettings();break
+  case 'previewOptions':preferencePicker('Предпросмотр при наведении','previewSetting',previews,state.preview||'all');break
+  case 'previewSetting':setPreference('preview',val);break
+  case 'playerOptions':playerOptions();break
   case 'viewMore':showDownloadDialog(title(c),`<div data-key="${id(c)}" class="sourceRows"><button data-go="followShow">${state.shows[id(c)]?'Отписаться':'Подписаться'}</button><button data-go="stream">Выбрать раздачу</button><button data-go="related">Похожие фильмы и сериалы</button><button data-go="chooseArt">Выбрать обложку</button><button data-go="pluginSources">Источники и действия плагинов</button></div>`);break;
   case 'pluginSources':root.hidden=true;L.Activity.push({url:'',component:'full',method:c.media_type,id:c.id,card:{...c},source:c.source||'tmdb'});break;
   case 'stream':downloadChoice(c,false,true,true);break;
   case 'torrentBrowse':torrentBrowser(c);break;
   case 'chooseVlc':openExternal({Cmd:'chooseVlc'});break
   case 'vlcSite':window.open('https://www.videolan.org/vlc/','_blank');break
-  case 'playerSetting':if(val==='vlc'&&vlcReady===false){installVlc();break}state.player=val;save();el.closest('.choosePlayer').outerHTML=playerSetting();break
+  case 'playerSetting':if(val==='vlc'&&vlcReady===false){installVlc();break}setPreference('player',val);break
   case 'section':sectionAction(val);break;
 
   case 'goSearch':showSection('search');break;
@@ -3502,7 +3552,7 @@ function sectionAction(k){
  const to={main:'home',subscribes:'news',favorite:'media',tiers:'tiers',downloads:'downloads',history:'history',playlists:'playlists'};
  if(Object.hasOwn(to,k))return showSection(to[k]);
  if(k==='settings')return showSettings();
- if(k==='about')return showDownloadDialog('ISKRA · 5.1.6','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
+ if(k==='about')return showDownloadDialog('ISKRA · 5.1.7','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
  legacyAction(k)
 }
 const sortNames={popular:'Популярные',taste:'Для тебя',rating:'Высшие оценки',votes:'По числу оценок',newest:'Сначала новые',oldest:'Сначала старые'}

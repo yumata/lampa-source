@@ -61,7 +61,7 @@ async function open(mode,width=1280,height=720,options={}){
 
  }
  await pinFilm(tv)
- await dev(tv); await btn(tv,'Включить');await tv.waitForSelector('.pairRow img')
+ await dev(tv); await btn(tv,'QR по Wi-Fi');await tv.waitForSelector('.pairRow img')
 
  await dev(phone)
  await phone.locator('.devicePanel [data-mobile-code]').waitFor()

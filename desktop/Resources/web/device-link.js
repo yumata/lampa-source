@@ -43,7 +43,6 @@ window.IskraLink=(()=>{
  }
  async function peer(id){
   if(!window.RTCPeerConnection)throw Error('webrtc')
-  if(!navigator.onLine)throw Error('offline')
   await load('peerjs.min.js')
   // Explicit STUN-only config. PeerJS's default TURN relay is not used.
   return new Peer('iskra-'+id,{secure:true,debug:0,config:{
@@ -140,20 +139,27 @@ window.IskraLink=(()=>{
    if(token!==generation){p.destroy();throw Error('cancel')}
    api=p;destination=id
    return new Promise((resolve,reject)=>{
-    opening={reject,timer:setTimeout(()=>reset('offline'),18000)}
-    const fail=()=>{if(p===api)reset()}
+    let stage='signal'
+    opening={reject,timer:setTimeout(()=>reset(stage),12500)}
+    const fail=err=>{
+     if(p!==api)return
+     const kind=err?.type
+     reset(kind==='peer-unavailable'?'missing':kind==='browser-incompatible'?'webrtc':stage)
+    }
     p.on('connection',conn=>conn.close())
     p.on('call',call=>call.close())
     p.on('disconnected',()=>{if(!link?.open)fail()})
     p.on('error',fail)
     p.on('open',()=>{
      if(api!==p)return
+     stage='route'
      const connection=p.connect('iskra-'+id,{label:media?watchLabel:label,reliable:true,serialization:'binary'})
      if(!connection){fail();return}
      link=connection
      link.on('error',fail);link.on('close',fail)
      link.on('open',()=>{
       if(p!==api||!opening)return
+      stage='reply'
       clearTimeout(opening.timer);opening=null;resolve()
      })
      link.on('data',data=>{
@@ -171,7 +177,7 @@ window.IskraLink=(()=>{
    await ensure(lookup?'pin-'+url.slice(4):url.slice(4))
    if(!link?.open)throw Error('offline')
    return new Promise((resolve,reject)=>{
-    current={resolve,reject,timer:setTimeout(()=>reset(),media?35000:12000)}
+    current={resolve,reject,timer:setTimeout(()=>reset('reply'),media?35000:12000)}
     try{link.send(body)}catch{reset()}
    })
   }}

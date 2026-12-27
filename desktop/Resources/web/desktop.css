@@ -68,7 +68,7 @@
 #cinema .programCard div{overflow:hidden}
 
 /* ISKRA 4.5 */
-#cinema .catalogNav,#cinema .releaseNav,#cinema .choosePlayer,#cinema .premiereMeta{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+#cinema .catalogNav,#cinema .releaseNav,#cinema .premiereMeta{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
 #cinema .releaseNav .chips,#cinema .catalogNav .chips{margin:0;flex-wrap:wrap}
 #cinema .catalogNav{margin-bottom:1.6em}
 #cinema .releaseNav .chips+.chips button{background:transparent;padding:.55em .68em;color:var(--muted);border-radius:.65em}
@@ -78,14 +78,11 @@
 #cinema .calendarItem{min-width:0}
 #cinema .calendarItem .tile{width:100%}
 #cinema .premiereMeta{font-size:.88em;margin-top:.56em;gap:.2em .4em;color:#dfd5d4;min-height:2.5em}
-#cinema .remind,#cinema .choosePlayer button{font-size:.97em;padding:.62em .83em;border-radius:.75em}
+#cinema .remind{font-size:.97em;padding:.62em .83em;border-radius:.75em}
 #cinema .remind{background:#ffffff0e;color:#ffe1d6}
 #cinema .remind:hover,#cinema .remind.on{color:#211518;background:var(--accent)}
 #cinema .remind svg{width:1.16em;height:1.16em}
 #cinema [data-unread]:after{content:attr(data-unread);background:var(--accent);color:#231316;border-radius:1em;padding:.15em .44em;font-size:12px}
-#cinema .choosePlayer{justify-content:start;margin:1.4em 0;gap:.65em}
-#cinema .choosePlayer b{margin-right:.45em}
-#cinema .choosePlayer small{color:var(--muted)}
 #cinema .deleteLocal{display:block;margin-top:2.2em}
 #cinema .deleteLocal,#cinemaDialog .confirmDeletion{background:#5f282d;color:#ffded9;padding:.85em 1.16em;border-radius:.75em}
 #cinemaDialog .confirmDeletion:disabled{opacity:.43;cursor:default}
@@ -284,3 +281,31 @@ body:has(.media-loading:not(.hide)) #cinemaToast{bottom:auto;top:clamp(12px,4vh,
 #cinemaDialog .coverGrid img{display:block;width:100%;height:100%;object-fit:cover}
 #cinemaDialog .coverGrid button[aria-pressed=true],#cinemaDialog .coverGrid button:hover{outline:2px solid var(--accent);outline-offset:1px}
 #cinemaDialog .coverGrid button[aria-pressed=true]::after{content:'✓';display:grid;place-items:center;position:absolute;top:.58em;right:.58em;border-radius:50%;width:1.65em;height:1.65em;background:var(--accent);color:#211615;font-weight:bold}
+
+#cinema .profilePrefs{margin-top:1.25em;border-radius:1em;background:var(--panel);overflow:hidden}
+#cinema .profilePrefs .network{margin:0;padding:0;border:none;background:transparent}
+#cinema .profilePrefs .contacts{padding:0 1.25em 1em;margin:0}
+#cinema .profilePrefs .prefRow{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto auto;gap:1em;width:100%;padding:1.12em 1.35em;text-align:left;background:transparent;transition:background .15s;color:var(--paper);font:inherit;border-radius:0}
+#cinema .profilePrefs .prefRow:not(:first-child),#cinema .profilePrefs .network{border-top:1px solid color-mix(in srgb,var(--paper) 9%,transparent);border-radius:0}
+#cinema .profilePrefs .prefRow:is(:hover,:focus-visible){background:var(--surface)}
+#cinema .prefRow span{color:var(--muted);font-size:.97em}
+#cinema .prefRow svg{width:1.27em;height:1.27em;color:var(--muted)}
+#cinema .prefRow svg:last-child{width:1.07em}
+#cinema .prefRow:is(:hover,:focus-visible) :is(span,svg){color:var(--accent)}
+#cinemaDialog:has(.prefPicker,.friendsMenu){width:min(92vw,468px)}
+#cinemaDialog :is(.prefPicker,.friendChoices){display:grid;gap:.48em;margin-top:1.2em}
+#cinemaDialog :is(.prefPicker,.friendChoices)>button{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.95em 1em;color:var(--paper);background:var(--surface);font-size:1em;font-weight:600;border-radius:.72em;text-align:left;line-height:1.35}
+#cinemaDialog .prefPicker span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#cinemaDialog .prefPicker small{display:block;white-space:normal;font-size:.9em;line-height:1.42;color:var(--muted);font-weight:400;margin-top:.25em}
+#cinemaDialog .prefPicker [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 12%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 58%,transparent)}
+#cinemaDialog .prefPicker svg{width:1.3em;height:1.3em;color:var(--accent);flex:none}
+#cinemaDialog .prefPicker [aria-pressed=false] svg{visibility:hidden}
+#cinemaDialog :is(.prefPicker,.friendChoices)>button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 1px var(--accent)}
+#cinemaDialog .prefPath{margin-top:1.2em;color:var(--accent)}
+#cinemaDialog .netStatus{font-size:.92em;line-height:1.45}
+@media(max-width:700px){
+ #cinema .profilePrefs .prefRow{grid-template-columns:auto minmax(0,1fr) auto;gap:.2em .85em;padding:.85em 1em}
+ #cinema .profilePrefs .prefRow span{grid-column:2;grid-row:2}
+ #cinema .profilePrefs .prefRow svg{grid-row:1 / 3}
+ #cinema .profilePrefs .prefRow svg:last-child{grid-column:3}
+}

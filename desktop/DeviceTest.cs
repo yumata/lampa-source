@@ -44,6 +44,7 @@ internal sealed partial class PlayerWindow {
         await Until("document.querySelector('[data-pair=start]')");
         await SavePreview("choose");
         bool direct=Array.IndexOf(Environment.GetCommandLineArgs(),"--published")>=0;
+        if(await Eval("document.querySelector('.devicePanel .primary')?.dataset.pair==='start'")!="true")throw new Exception("Wi-Fi is not the default");
         await Press(direct?"[data-pair=mobile]":"[data-pair=start]");
         await Until("document.querySelector('.pairRow img')");
         if(direct)File.WriteAllText(TestPath("invitation"),json.Deserialize<string>(await Eval("document.querySelector('.pairRow img').dataset.invitation")));

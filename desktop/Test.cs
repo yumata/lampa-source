@@ -32,13 +32,16 @@ internal sealed partial class PlayerWindow {
         await js("document.querySelector('#cinema [data-go=profile]').click()");
         await wait("document.querySelector('#cinema .network')",20);
         await shot("profile32");
-        var point=json.Deserialize<int[]>(await js("(()=>{const r=document.querySelector('.network [data-val=invite]').getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]})()"));
+        await js("document.querySelector('.network [data-val=friends]').click();document.querySelector('dialog [data-val=invite]').click()");
+        var point=json.Deserialize<int[]>(await js("(()=>{const r=document.querySelector('dialog [data-val=invite]').getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]})()"));
         foreach(var action in new[]{"mousePressed","mouseReleased"})await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type=action,x=point[0],y=point[1],button="left",clickCount=1}));
         await wait("document.querySelector('dialog[open] textarea')?.value.startsWith('LAMPA31|friend|http://127.0.0.1:')",45);
         await js("document.querySelector('dialog').close()");
+        await js("document.querySelector('.network [data-val=friends]').click()");
         await wait("document.querySelector('.netStatus')?.innerText.includes('Синхронизация в')",50);
         note("Independent sync "+await js("[window.lampa_settings.account_use,document.querySelector('.netStatus').innerText]"));
         await shot("linked32");
+        await js("document.querySelector('dialog').close()");
         await js("document.querySelector('#cinema [data-go=home]').click()");
         await wait("document.querySelector('#cinema .hero')",40);
         OpenRoom();
