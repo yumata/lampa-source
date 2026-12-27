@@ -1,6 +1,8 @@
 // Run after desktop/Build.ps1 -TestDevices. No traffic is sent to a LAN device.
 // A WebKit page sees a non-secure home address, mapped onto the QA loopback server.
-const {webkit,devices}=require('playwright')
+// --published opts into WebRTC between a QA WebView2 and the public PWA.
+const {webkit,chromium,devices}=require('playwright')
+const live=process.argv.includes('--published')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process')
 const dir=fs.mkdtempSync(path.resolve('build','phone-test-'))
@@ -12,7 +14,7 @@ const local='http://127.0.0.1:18765',testOrigin='http://192.168.0.12:18765'
 const exe=path.join(dir,'DeviceTest.exe')
 fs.copyFileSync('desktop/bin/DeviceTest.exe',exe)
 console.log('QA:',dir)
-const host=spawn(exe,[],{windowsHide:true,cwd:dir})
+const host=spawn(exe,live?['--published']:[],{windowsHide:true,cwd:dir})
 host.on('error',err=>console.error(err))
 async function until(name){
  for(let i=0;i<220;i++){
@@ -99,7 +101,47 @@ async function check(){
   console.log('Reconnection, revocation and service shutdown OK')
  }finally{await browser.close()}
 }
-check().catch(async err=>{
+async function publishedTest(){
+ // Opt in explicitly. No user profile, files or video. Only two new QA profiles.
+ const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,chromiumSandbox:true,args:['--mute-audio']})
+ try{
+  await until('ready')
+  const pair=fs.readFileSync(file('invitation'),'utf8').replaceAll(' ','').toLowerCase()
+  assert.match(pair,/^[a-f0-9]{16}$/)
+  const page=await browser.newPage({...devices['iPhone 13'],locale:'ru-RU'})
+  page.setDefaultTimeout(26000)
+  await page.goto('https://cyberrat-blip.github.io/ISKRA/#pair='+pair,{waitUntil:'domcontentloaded'})
+  await page.waitForSelector('#dawn',{state:'detached'})
+  const field=page.locator('[data-mobile-code]')
+  assert.equal((await field.inputValue()).replaceAll(' ','').toLowerCase(),pair)
+  await page.locator('.devicePanel .primary').tap()
+  const code=await page.locator('.pairPin').innerText()
+  assert.match(code,/^\d{6}$/)
+  assert(!await page.evaluate(()=>localStorage['cinema-v2-local']?.includes('С компьютера')))
+  flag('code',code)
+  await page.locator('.pairStatus').filter({hasText:'Обновлено'}).waitFor()
+  assert(await page.evaluate(()=>JSON.parse(localStorage['cinema-v2-local']).playlists.some(x=>x.name==='С компьютера')))
+  await page.locator('dialog .cancel').tap()
+  await page.locator('nav [data-go=playlists]').tap()
+  await page.locator('[data-go=newList]').first().tap()
+  await page.locator('dialog[open] input').first().fill('С iPhone')
+  await page.locator('[data-go=makeList]').tap()
+  await until('received')
+  await until('complete')
+  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null)
+  await page.context().setOffline(true)
+  await page.reload({waitUntil:'domcontentloaded'})
+  await page.waitForSelector('#cinema .tools')
+  await page.waitForSelector('#dawn',{state:'detached'})
+  await page.locator('nav [data-go=playlists]').tap()
+  await page.locator('#cinema main').getByText('С компьютера',{exact:true}).first().waitFor()
+  await page.screenshot({scale:'css',path:file('after-shutdown.png')})
+  console.log('WebView2 ↔ Pages paired. Both test playlists persisted with the PC closed and the web app offline.')
+ }finally{await browser.close()}
+}
+
+const run=live?publishedTest:check
+run().catch(async err=>{
  console.error(err)
  if(fs.existsSync(profile))flag('abort')
  await wait(900)

@@ -1,0 +1,174 @@
+// PeerJS only handles discovery and ICE. The data channel carries the same
+// authenticated packets as LAN sync. No video, Server URL or login is sent.
+window.IskraLink=(()=>{
+ const site='https://cyberrat-blip.github.io/ISKRA/'
+ const label='iskra-sync-v1',limit=1500000
+ const tag=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('')
+ const format=id=>id.match(/.{4}/g).join(' ').toUpperCase()
+ const url=id=>site+'#pair='+id
+ function code(text){
+  let s=String(text).trim()
+  if(s.startsWith(site+'#pair='))s=s.slice(site.length+6)
+  s=s.replace(/[ -]/g,'').toLowerCase()
+  if(!/^[0-9a-f]{16}$/.test(s))throw Error('invitation')
+  return s
+ }
+ const known=url=>/^p2p:[a-f0-9]{16}$/.test(url)
+ const tasks={}
+ function load(name){
+  if(!tasks[name])tasks[name]=new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src='./vendor/'+name
+   script.onload=resolve
+   script.onerror=()=>{delete tasks[name];reject(Error('script'))}
+   document.head.append(script)
+  })
+  return tasks[name]
+ }
+ async function scan(file){
+  if(!file||!/^image\//.test(file.type))throw Error('photo')
+  await load('jsQR.js')
+  const image=new Image(),src=URL.createObjectURL(file)
+  try{
+   image.src=src;await image.decode()
+   const scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight))
+   const canvas=document.createElement('canvas')
+   canvas.width=Math.round(image.naturalWidth*scale);canvas.height=Math.round(image.naturalHeight*scale)
+   const ctx=canvas.getContext('2d',{willReadFrequently:true})
+   ctx.drawImage(image,0,0,canvas.width,canvas.height)
+   const data=ctx.getImageData(0,0,canvas.width,canvas.height)
+   const text=window.jsQR(data.data,canvas.width,canvas.height,{inversionAttempts:'dontInvert'})?.data
+   return code(text)
+  }finally{URL.revokeObjectURL(src)}
+ }
+ async function peer(id){
+  if(!window.RTCPeerConnection)throw Error('webrtc')
+  if(!navigator.onLine)throw Error('offline')
+  await load('peerjs.min.js')
+  // Explicit STUN-only config. PeerJS's default TURN relay is not used.
+  return new Peer('iskra-'+id,{secure:true,debug:0,config:{
+   iceServers:[{urls:'stun:stun.l.google.com:19302'}],
+   sdpSemantics:'unified-plan'
+  }})
+ }
+ // An approved PC can be available across restarts without opening a listening
+ // HTTP port. Stop/revoke remains effective even if the old QR is still known.
+ function listen(id,answer,change){
+  let api,stopped=false,timer,retry,backoff=2500
+  const inbound=new Set()
+  function reset(){
+   clearTimeout(timer);clearTimeout(retry)
+   const prev=api;api=null
+   for(const link of inbound)link.close()
+   inbound.clear()
+   prev?.destroy()
+  }
+  function later(reason){
+   if(stopped)return
+   reset()
+   change(reason)
+   if(reason==='webrtc')return
+   retry=setTimeout(launch,backoff);backoff=Math.min(60000,backoff*2)
+  }
+  async function launch(){
+   if(stopped||api)return
+   change('opening')
+   let p
+   try{p=await peer(id)}catch(e){later(e.message);return}
+   if(stopped){p.destroy();return}
+   api=p
+   timer=setTimeout(()=>later('offline'),15000)
+   p.on('open',()=>{
+    if(p!==api)return
+    clearTimeout(timer);backoff=2500;change('ready')
+   })
+   p.on('disconnected',()=>{if(p===api)later('offline')})
+   p.on('error',err=>{
+    if(p===api&&!['peer-unavailable','webrtc'].includes(err.type))later(err.type==='unavailable-id'?'occupied':'offline')
+   })
+   p.on('call',call=>call.close())
+   p.on('connection',link=>{
+    if(p!==api||link.label!==label||inbound.size>=8){link.close();return}
+    inbound.add(link)
+    let start=Date.now(),count=0,idle
+    const close=()=>{clearTimeout(idle);inbound.delete(link)}
+    const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>{close();link.close()},90000)}
+    arm()
+    link.on('close',close)
+    link.on('error',()=>{close();link.close()})
+    link.on('data',message=>{
+     if(Date.now()-start>10000){start=Date.now();count=0}
+     if(!inbound.has(link)||p!==api||typeof message!=='string'||message.length>limit||++count>45){close();link.close();return}
+     arm()
+     try{
+      const result=answer(message)
+      if(result.box)link.iskraActive=true
+      link.send(JSON.stringify(result))
+     }catch{close();link.close()}
+    })
+   })
+  }
+  function online(){if(!api){clearTimeout(retry);launch()}}
+  window.addEventListener('online',online)
+  launch()
+  return {
+   changed(){for(const link of inbound)if(link.open&&link.iskraActive)try{link.send('changed')}catch{}},
+   close(){stopped=true;window.removeEventListener('online',online);reset()}
+  }
+ }
+ // Reuse an established connection. A timeout closes the channel so that
+ // a delayed response can never be consumed as a reply to a later request.
+ function client(changed){
+  let api,link,destination='',current,opening,generation=0
+  function reset(cause='offline'){
+   generation++
+   const p=api,l=link
+   api=link=null;destination=''
+   if(opening){clearTimeout(opening.timer);opening.reject(Error(cause));opening=null}
+   if(current){clearTimeout(current.timer);current.reject(Error(cause));current=null}
+   l?.close();p?.destroy()
+  }
+  async function ensure(id){
+   if(destination===id&&link?.open)return
+   reset()
+   const token=generation,p=await peer(tag())
+   if(token!==generation){p.destroy();throw Error('cancel')}
+   api=p;destination=id
+   return new Promise((resolve,reject)=>{
+    opening={reject,timer:setTimeout(()=>reset('offline'),18000)}
+    const fail=()=>{if(p===api)reset()}
+    p.on('connection',conn=>conn.close())
+    p.on('call',call=>call.close())
+    p.on('disconnected',()=>{if(!link?.open)fail()})
+    p.on('error',fail)
+    p.on('open',()=>{
+     if(api!==p)return
+     const connection=p.connect('iskra-'+id,{label,reliable:true,serialization:'binary'})
+     if(!connection){fail();return}
+     link=connection
+     link.on('error',fail);link.on('close',fail)
+     link.on('open',()=>{
+      if(p!==api||!opening)return
+      clearTimeout(opening.timer);opening=null;resolve()
+     })
+     link.on('data',data=>{
+      if(p!==api)return
+      if(data==='changed'){changed();return}
+      if(!current||typeof data!=='string'||data.length>limit){fail();return}
+      clearTimeout(current.timer);current.resolve(data);current=null
+     })
+    })
+   })
+  }
+  return {close:reset,async send(url,body){
+   if(!known(url)||current||opening)throw Error('busy')
+   await ensure(url.slice(4))
+   if(!link?.open)throw Error('offline')
+   return new Promise((resolve,reject)=>{
+    current={resolve,reject,timer:setTimeout(()=>reset(),12000)}
+    try{link.send(body)}catch{reset()}
+   })
+  }}
+ }
+ return {code,format,url,known,tag,scan,listen,client,site}
+})()

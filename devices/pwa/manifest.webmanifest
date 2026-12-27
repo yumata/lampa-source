@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "ISKRA",
+  "short_name": "ISKRA",
+  "description": "Кино, плейлисты и сохранённые фильмы на этом устройстве",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121113",
+  "theme_color": "#121113",
+  "icons": [
+    {"src": "./iskra-192.png", "type": "image/png", "sizes": "192x192"},
+    {"src": "./iskra-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable"}
+  ]
+}

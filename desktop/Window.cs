@@ -62,7 +62,7 @@ internal sealed partial class PlayerWindow : Form {
         runServer.Click+=(s,e)=>ServerPrompt();
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("О приложении",null,(s,e)=>MessageBox.Show(this,
-            "ISKRA 5.1.3   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
+            "ISKRA 5.1.4   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
         menu.Items.Add("Лицензии и исходные проекты",null,(s,e)=>Folder(Path.Combine(App.Root,"Licenses")));
         menu.Items.Add("Выйти\tAlt+F4",null,(s,e)=>Close());
         menu.Items.Add(new ToolStripSeparator());

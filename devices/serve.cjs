@@ -1,6 +1,6 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const root=path.join(__dirname,'app')
-const mime={html:'text/html',js:'application/javascript',css:'text/css',json:'application/json',woff2:'font/woff2',svg:'image/svg+xml',woff:'font/woff',png:'image/png',jpg:'image/jpeg',webp:'image/webp',gif:'image/gif',mp3:'audio/mpeg',wasm:'application/wasm'}
+const mime={webmanifest:'application/manifest+json',txt:'text/plain; charset=UTF-8',html:'text/html',js:'application/javascript',css:'text/css',json:'application/json',woff2:'font/woff2',svg:'image/svg+xml',woff:'font/woff',png:'image/png',jpg:'image/jpeg',webp:'image/webp',gif:'image/gif',mp3:'audio/mpeg',wasm:'application/wasm'}
 http.createServer((req,res)=>{
  try{
   if(req.headers.host!=='localhost:8181'||req.method!=='GET')throw Error()

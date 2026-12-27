@@ -1,4 +1,4 @@
-// Pair with the active PC or TV profile on the same LAN. Keys never go in a URL.
+// LAN and WebRTC share one profile protocol. Keys never go in a URL.
 window.IskraDevices=(()=>{
  const utf8=new TextEncoder(),text=new TextDecoder()
  const json=JSON.stringify
@@ -131,8 +131,9 @@ window.IskraDevices=(()=>{
    for(const id of challenges.keys())if(!Object.hasOwn(cfg.peers,id))challenges.delete(id)
   }
   function invite(){
-   stopPair();until=Date.now()+120000
-   clock=setTimeout(()=>{stopPair();if(pc&&!Object.keys(cfg.peers).length)endHosting();redraw()},120000)
+   const ttl=peerHost()?300000:120000
+   stopPair();until=Date.now()+ttl
+   clock=setTimeout(()=>{stopPair();if(peerHost()?!paired():pc&&!Object.keys(cfg.peers).length)endHosting();redraw()},ttl)
    drawHost()
   }
   function button(label,fn,primary=false){
@@ -152,7 +153,14 @@ window.IskraDevices=(()=>{
    document.querySelector('#cinema .tools [data-go=devices]')?.classList.toggle('sharing',!!host)
   }
   function endHosting(){
+   const mobile=peerHost()
    stopPair();challenges.clear();setHost('')
+   if(mobile){
+    mobileHost?.close();mobileHost=null;mobileState='';awaitInvite=false
+    if(paired()){cfg.mobileAuto=false;auto=false;save()}
+    if(pc&&!networks)nativeMessage('networks')
+    redraw();return
+   }
    if(pc)nativeMessage('stop')
    else prompt('ISKRA:stop','')
   }
@@ -164,6 +172,7 @@ window.IskraDevices=(()=>{
     redraw()
     return
    }
+   if(peerHost()){if(event==='ready')nativeMessage('stop');return}
    if(!['ready','failed','unavailable','stopped'].includes(event))return
    const wanted=starting&&visible()&&mode==='host'
    clearTimeout(startTimer);starting=false
@@ -189,8 +198,112 @@ window.IskraDevices=(()=>{
    window.open(location.origin+'/devices/open/'+ip,'_blank')
    redraw()
   }
+  const direct=window.IskraLink
+  const web=!!window.iskraPWA
+  const mobileSite=web||window.iskraPlatform==='phone'||window.iskraPlatform==='tv'&&location.protocol==='https:'
+  // Bind the QR and the typed code to the host identity before sending any profile data.
+  const publicCode=id=>[...digest(id).subarray(0,8)].map(n=>n.toString(16).padStart(2,'0')).join('')
+  const peerHost=()=>direct.known(host)
+  const paired=()=>Object.values(cfg.peers||{}).some(p=>p.mobile)
+  let mobileHost,mobileState='',awaitInvite=false,auto=cfg.mobileAuto!==false
+  const channel=direct.client(()=>{if(!active&&cfg.host)schedule(150)})
+  function enableMobile(invitation){
+   if(host||starting)return
+   identity()
+   cfg.code=publicCode(me)
+   setHost('p2p:'+cfg.code)
+   awaitInvite=invitation
+   mobileHost=direct.listen(cfg.code,body=>window.iskraHandle(body),value=>{
+    mobileState=value
+    if(value==='ready'&&awaitInvite&&visible()){
+     awaitInvite=false;invite()
+    }else redraw()
+   })
+  }
+  function mobileOption(){
+   const a=button('Связать телефон',()=>enableMobile(true),true)
+   a.dataset.pair='mobile';panel.appendChild(a)
+   add('small','Открывает самостоятельную ISKRA на телефоне. Профиль синхронизируется, когда оба приложения открыты.').className='pairNote'
+   const details=add('details','')
+   add('summary','Как устанавливается связь',details)
+   add('p','PeerJS и STUN Google помогают найти устройства и видят сетевые адреса. Профиль передаётся напрямую в зашифрованном виде. Фильмы и адрес Server остаются на устройстве.',details)
+  }
+  function mobileAuto(){
+   const label=add('label','');label.className='pairAuto'
+   const input=add('input','',label);input.type='checkbox';input.checked=auto
+   label.appendChild(document.createTextNode('Синхронизировать при запуске ISKRA'))
+   input.onchange=()=>{auto=input.checked;if(paired()){cfg.mobileAuto=auto;save()}}
+  }
+  function mobileInvitation(){
+   const qr=qrcode(0,'M')
+   qr.addData(direct.url(cfg.code));qr.make()
+   const row=add('div','');row.className='pairRow'
+   const img=add('div','',row);img.innerHTML=qr.createImgTag(7,28,'Открыть ISKRA на телефоне')
+   const how=add('div','',row)
+   add('b','Откройте камеру на телефоне',how)
+   add('p','Сканируйте QR и нажмите «Подключить». Сверьте код на обоих экранах.',how)
+   add('small','Уже установили ISKRA? Нажмите значок телефона и введите код',how)
+   add('b',direct.format(cfg.code),how).className='pairAddress'
+   add('small','На подключение есть 5 минут',how)
+  }
+  function mobileStatePanel(){
+   if(mobileState!=='ready'){
+    const why={webrtc:'Этот браузер не поддерживает WebRTC. Используйте домашнюю сеть.',opening:'Устанавливаем связь…',occupied:'Адрес пока занят. Повторим автоматически.'}
+    add('p',why[mobileState]||'Не удаётся установить прямое соединение. Повторим автоматически.').className='pairStatus'
+    add('small','Можно отключить этот режим и выбрать подключение в домашней сети.').className='pairNote'
+   }else if(pairing())mobileInvitation()
+   else{
+    add('p','Синхронизация с телефоном включена').className='pairStatus'
+    panel.appendChild(button('Показать QR',invite,true))
+   }
+   mobileAuto()
+  }
+  function mobileForm(){
+   const field=add('input','')
+   field.dataset.mobileCode='';field.className='clubField'
+   field.setAttribute('aria-label','Код устройства')
+   field.placeholder='Код устройства';field.autocomplete='off';field.spellcheck=false;field.maxLength=96
+   if(window.iskraInvitation){
+    try{field.value=direct.format(direct.code(window.iskraInvitation))}catch{}
+   }
+   const start=button('Подключить',async()=>{
+    if(active)return
+    start.disabled=true
+    try{
+     const destination=direct.code(field.value)
+     field.value=direct.format(destination)
+     await connect('p2p:'+destination)
+    }catch{message('Введите код из 16 символов с другого экрана.')}
+    finally{start.disabled=false}
+   },true)
+   field.onkeydown=e=>{if(e.key==='Enter')start.click()}
+   panel.appendChild(start)
+   if(web){
+    const photo=add('input','')
+    photo.type='file';photo.accept='image/*';photo.setAttribute('capture','environment');photo.hidden=true
+    photo.onchange=async()=>{
+     if(!photo.files?.length)return
+     message('Читаем QR…')
+     try{
+      const value=await direct.scan(photo.files[0])
+      if(!field.isConnected)return
+      field.value=direct.format(value);message('Код распознан. Нажмите «Подключить».')
+     }catch{message('QR не распознан. Введите код вручную.')}
+     finally{photo.value=''}
+    }
+    panel.appendChild(button('Сканировать QR',()=>photo.click()))
+   }
+   if(web&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches&&/iPad|iPhone|Macintosh/.test(navigator.userAgent)){
+    add('small','На iPhone сначала выберите «Поделиться» → «На экран Домой». Привяжите профиль, открыв новую иконку.').className='pairNote'
+   }
+   const info=add('details','')
+   add('summary','Как работает синхронизация',info)
+   add('p','PeerJS и STUN Google видят сетевые адреса. После сверки кода история, оценки и плейлисты передаются напрямую в зашифрованном виде.',info)
+  }
+
   function drawDesktop(){
-   add('p','Телефон и ПК должны быть в одной домашней сети.')
+   if(!starting)mobileOption()
+   add('b','В домашней сети').className='pairSubhead'
    if(starting){
     add('p','Открываем доступ…').setAttribute('role','status')
     return
@@ -209,7 +322,7 @@ window.IskraDevices=(()=>{
      adapter.value=selectedIP;adapter.onchange=()=>{selectedIP=adapter.value}
     }
     if(cfg.host)add('p','Этот профиль уже связан с другим устройством. Изменения появятся на обоих.')
-    const start=button('Показать QR',()=>startDesktop(selectedIP),true)
+    const start=button('Локальный QR',()=>startDesktop(selectedIP))
     start.dataset.pair='start';panel.appendChild(start)
    }else{
     add('p','Нет домашней сети. Подключите ПК к роутеру по Wi-Fi или кабелю.').className='pairStatus'
@@ -218,14 +331,16 @@ window.IskraDevices=(()=>{
    const client=manual(()=>{mode='client';drawClient()})
    if(cfg.host)client.textContent='Управлять подключением'
    panel.appendChild(client)
-   if(networks.length)add('small','Веб-версия будет доступна в этой сети до отключения или выхода из ISKRA. Доступ к профилю нужно подтвердить.').className='pairNote'
+   if(networks.length)add('small','Локальная версия работает только в этой сети, пока ПК включён и ISKRA открыта.').className='pairNote'
   }
   function drawHost(){
    panel.replaceChildren()
    if(!host){
     if(pc)drawDesktop()
     else{
-     add('p','Подключите телефон или компьютер в домашней сети. История, оценки, плейлисты и прогресс будут общими.')
+     mobileOption()
+     add('b','В домашней сети').className='pairSubhead'
+     add('p','Временный доступ с телефона или ПК через ваш роутер.')
      panel.appendChild(button('Включить и показать QR',()=>{
       const result=prompt('ISKRA:start','')
       if(result===null)return
@@ -242,12 +357,14 @@ window.IskraDevices=(()=>{
     panel.appendChild(reject)
     panel.appendChild(button('Разрешить',()=>{
      if(id!==pending?.id||!pairing())return
-     cfg.peers[id]={date:Date.now(),name:pending.name}
+     cfg.peers[id]={date:Date.now(),name:pending.name,mobile:peerHost()}
+     if(peerHost())cfg.mobileAuto=auto
      save();stopPair();drawHost()
     },true))
     reject.focus()
     return
-   }else if(pairing()){
+   }else if(peerHost())mobileStatePanel()
+   else if(pairing()){
     const qr=qrcode(0,'M')
     qr.addData(host+'/#pair');qr.make()
     const row=add('div','');row.className='pairRow'
@@ -279,7 +396,11 @@ window.IskraDevices=(()=>{
    for(const [id,peer] of Object.entries(cfg.peers)){
     const row=add('div','');row.className='pairPeer'
     add('span',(peer.name||'Устройство')+' · '+id.slice(0,6)+' · '+new Date(peer.date||peer).toLocaleDateString('ru'),row)
-    row.appendChild(button('Отключить',()=>{delete cfg.peers[id];challenges.delete(id);save();drawHost()}))
+    row.appendChild(button('Отключить',()=>{
+     delete cfg.peers[id];challenges.delete(id);save()
+     if(peerHost()&&!paired()){endHosting();delete cfg.code;delete cfg.mobileAuto;save()}
+     drawHost()
+    }))
    }
    if(host)panel.appendChild(button('Выключить доступ',()=>{
     endHosting()
@@ -287,11 +408,12 @@ window.IskraDevices=(()=>{
    }))
   }
 
-  let active=false,epoch=0,status='',timer,progress
+  let active=false,epoch=0,status='',timer,progress,offlineAttempts=0,codeMode=false,notifyTimer
   let pinLabel
   const message=(s,code)=>{
    status=s;pinLabel?.remove();pinLabel=null
    if(!progress?.isConnected)return
+   panel.classList.toggle('showPin',!!code)
    progress.textContent=s
    if(code){pinLabel=add('strong',code);pinLabel.className='pairPin'}
   }
@@ -302,12 +424,19 @@ window.IskraDevices=(()=>{
    active=true
    clearTimeout(timer)
    try{
-    url=address(url)
+    const viaPeer=direct.known(url)
+    if(!viaPeer)url=address(url)
     identity()
     const first=!cfg.host
     const guard=()=>{if(serial!==epoch||first&&!cfg.host&&!visible())throw Error('cancel')}
     async function send(data){
      guard()
+     if(viaPeer){
+      const result=parse(await channel.send(url,json(data)))
+      guard()
+      if(result.error)throw Error(result.error)
+      return result
+     }
      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000)
      try{
       const r=await fetch(url+'/sync',{method:'POST',headers:{'Content-Type':'text/plain'},body:json(data),signal:controller.signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'})
@@ -320,7 +449,7 @@ window.IskraDevices=(()=>{
     }
     if(first)message('Подключаемся…')
     const hello=await send({id:me,hello:true}),id=hello.id
-    if(!check(id)||id===me||!hello.challenge||cfg.host&&cfg.host!==id)throw Error('changed')
+    if(!check(id)||id===me||!hello.challenge||cfg.host&&cfg.host!==id||viaPeer&&publicCode(id)!==url.slice(4))throw Error('changed')
     let challenge=hello.challenge
     async function request(fields){
      const reply=await send(seal(id,{...fields,challenge}))
@@ -333,7 +462,7 @@ window.IskraDevices=(()=>{
     if(!hello.known){
      if(!first)throw Error('closed')
      const code=pin(me,id,challenge),deadline=Date.now()+120000
-     message(fromPC?'Сверьте код и нажмите «Разрешить» на ПК':'Сверьте код на втором экране',code)
+     message((fromPC||viaPeer&&!tv)?'Сверьте код и нажмите «Разрешить» на втором экране':'Сверьте код на втором экране',code)
      for(;;){
       const response=await request({op:'pair',name:clientName})
       if(response.status==='ok')break
@@ -358,6 +487,7 @@ window.IskraDevices=(()=>{
      if(json(latest)!==json(final))apply(final)
      if(json(base)!==json(combined))localStorage.setItem(baseKey,json(combined))
      if(cfg.host!==id||cfg.url!==url){cfg.host=id;cfg.url=url;save()}
+     if(viaPeer){window.iskraInvitation='';offlineAttempts=0}
      message('Обновлено в '+new Date().toLocaleTimeString('ru'))
      if(first&&visible())drawClient()
      return
@@ -365,10 +495,14 @@ window.IskraDevices=(()=>{
     throw Error('busy')
    }catch(e){
     if(serial!==epoch)return
-    message(({closed:'Нет доступа. Откройте QR ещё раз и повторите подключение.',expired:'Запрос истёк или отклонён.',changed:'Выбран другой профиль. Отключите устройство и свяжите заново.',address:'Введите IP из домашней сети.',busy:'Устройство занято. Повторите через минуту.',limit:'Профиль больше 1 МБ. Обмен приостановлен.',QuotaExceededError:'Закончилось место в хранилище.'})[e.name==='QuotaExceededError'?e.name:e.message]||'Нет связи. Проверьте адрес и доступ к домашней сети.')
+    if(direct.known(url)){
+     channel.close()
+     offlineAttempts++
+    }
+    message(({webrtc:'Нужен браузер с WebRTC. Откройте ISKRA в Safari.',closed:'Нет доступа. Откройте QR ещё раз и повторите подключение.',expired:'Запрос истёк или отклонён.',changed:'Выбран другой профиль. Отключите устройство и свяжите заново.',address:'Введите IP из домашней сети.',busy:'Устройство занято. Повторите через минуту.',limit:'Профиль больше 1 МБ. Обмен приостановлен.',QuotaExceededError:'Закончилось место в хранилище.'})[e.name==='QuotaExceededError'?e.name:e.message]||(direct.known(url)?(cfg.host?'Второе устройство недоступно. Изменения сохраняются здесь.':'Не удалось связаться. Откройте QR на втором устройстве и проверьте сеть.'):'Нет связи. Проверьте адрес и доступ к домашней сети.'))
    }finally{
     active=false
-    if(cfg.host&&serial===epoch)schedule()
+    if(cfg.host&&serial===epoch)schedule(direct.known(cfg.url)&&offlineAttempts?Math.min(60000,3000*2**Math.min(5,offlineAttempts)):12000)
    }
   }
   function schedule(delay=12000){
@@ -376,14 +510,14 @@ window.IskraDevices=(()=>{
    if(!document.hidden&&cfg.host)timer=setTimeout(()=>connect(cfg.url),delay)
   }
   function drawClient(){
-   panel.replaceChildren();pinLabel=null
-   const direct=!!window.iskraHome
+   panel.classList.remove('showPin');panel.replaceChildren();pinLabel=null
+   const lan=!!window.iskraHome
    if(cfg.host){
-    add('p','Подключено · '+new URL(cfg.url).hostname)
+    add('p',direct.known(cfg.url)?'Профиль связан с другим устройством':'Подключено · '+new URL(cfg.url).hostname)
     add('small',clientName+' · '+me.slice(0,6)).className='pairNote'
     panel.appendChild(button('Обновить',()=>{if(!active){message('Синхронизация…');connect(cfg.url)}},true))
     panel.appendChild(button('Отключить',()=>{
-     ++epoch;clearTimeout(timer);status=''
+     ++epoch;clearTimeout(timer);status='';channel.close();window.iskraInvitation=''
      localStorage.removeItem(baseKey)
      if(pc){
       delete cfg.host;delete cfg.url;save()
@@ -392,10 +526,14 @@ window.IskraDevices=(()=>{
      }
      drawClient()
     }))
+   }else if(web||codeMode){
+    add('p',window.iskraInvitation?'Объединить историю, оценки и плейлисты?':'На ПК или ТВ нажмите значок телефона → «Связать телефон».')
+    mobileForm()
+    if(!web)panel.appendChild(manual(()=>{codeMode=false;drawClient()}))
    }else{
-    add('p','История, оценки, плейлисты и прогресс объединятся с '+(direct?homeProfile:'выбранным профилем')+'.')
+    add('p','История, оценки, плейлисты и прогресс объединятся с '+(lan?homeProfile:'выбранным профилем')+'.')
     let field
-    if(direct){
+    if(lan){
      add('b',(fromPC?'Компьютер':'Телевизор')+' · '+location.hostname).className='pairAddress'
     }else{
      field=add('input','')
@@ -405,11 +543,12 @@ window.IskraDevices=(()=>{
     const start=button('Подключить',async()=>{
      if(active)return
      start.disabled=true
-     try{await connect(address(direct?location.origin:field.value))}catch{message('Введите IP из домашней сети.')}
+     try{await connect(address(lan?location.origin:field.value))}catch{message('Введите IP из домашней сети.')}
      finally{start.disabled=false}
     },true)
     if(field)field.onkeydown=e=>{if(e.key==='Enter')start.click()}
     panel.appendChild(start)
+    if(!lan&&(mobileSite||pc))panel.appendChild(button('По коду устройства',()=>{codeMode=true;drawClient()}))
    }
    if(pc)panel.appendChild(button('Назад',()=>{if(!cfg.host)epoch++;mode='host';drawHost()}))
    progress=add('p',status);progress.className='pairStatus';progress.setAttribute('role','status')
@@ -420,20 +559,27 @@ window.IskraDevices=(()=>{
    panel=open('<div class="devicePanel"></div>').querySelector('.devicePanel')
    panel.closest('dialog').addEventListener('close',()=>{
     stopPair()
-    if(!cfg.host){epoch++;status=''}
+    if(!cfg.host){epoch++;status='';channel.close()}
     if(pc&&starting){clearTimeout(startTimer);starting=false;nativeMessage('stop')}
-    if(pc&&host&&!Object.keys(cfg.peers).length)endHosting()
+    if(host&&(peerHost()?!paired():pc&&!Object.keys(cfg.peers).length))endHosting()
    },{once:true})
    if(pc&&!host){networks=null;notice='';nativeMessage('networks')}
    if(mode==='host')drawHost();else drawClient()
   }
 
+  if((pc||tv)&&cfg.mobileAuto&&paired())enableMobile(false)
   if(!tv){
+   window.addEventListener('online',()=>{if(cfg.host)schedule(100)})
+   window.addEventListener('offline',()=>{if(direct.known(cfg.url)){channel.close();clearTimeout(timer);message('Нет сети. Изменения сохраняются здесь.')}})
+   window.addEventListener('pagehide',()=>channel.close())
    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg.host)connect(cfg.url);else clearTimeout(timer)})
    if(cfg.host)schedule(1500)
-   if(window.iskraHome&&!cfg.host)setTimeout(()=>{if(!document.querySelector('dialog[open]'))show()},1800)
+   if((window.iskraHome||web&&window.iskraInvitation)&&!cfg.host)setTimeout(()=>{if(!document.querySelector('dialog[open]'))show()},1800)
   }
-  return {show,edited(){if(!active&&cfg.host)schedule(650)}}
+  return {show,edited(){
+   if(mobileHost){clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>mobileHost?.changed(),300)}
+   if(!active&&cfg.host)schedule(650)
+  }}
  }
  return {init,merge}
 })()

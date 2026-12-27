@@ -23,5 +23,10 @@ include(path.join(root,'src/lang'),'lang')
 include(path.join(root,'dest/app.min.js'),'app.min.js')
 include(path.join(__dirname,'Room/public/sound.js'),'sound.js')
 include(path.join(__dirname,'Resources/web'),'')
+for (const [name,file] of [['peerjs','peerjs.min.js'],['jsqr','jsQR.js']]) {
+  const lib = path.join(root,'node_modules',name)
+  include(path.join(lib,'dist',file),'vendor/'+file)
+  include(path.join(lib,'LICENSE'),'vendor/'+name+'-LICENSE.txt')
+}
 fs.writeFileSync(path.join(root,'build','iskra-assets.txt'), [...files].sort().join('\n'))
 console.log('ISKRA web assets:',files.size)

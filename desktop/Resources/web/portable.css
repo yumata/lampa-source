@@ -102,3 +102,11 @@
  #cinemaDialog .devicePanel .pairRow img{min-width:154px}
  #cinemaDialog .devicePanel button{min-height:44px}
 }
+#cinemaDialog .devicePanel .pairSubhead{border-top:1px solid var(--raised);padding-top:1em;margin-top:.2em}
+#cinemaDialog .pairAuto{display:flex;align-items:center;gap:.7em;font-size:.97em;min-height:42px;line-height:1.35;cursor:pointer}
+#cinemaDialog .pairAuto input{appearance:auto;accent-color:var(--accent);width:20px;height:20px;flex:none}
+#cinemaDialog .devicePanel input[hidden]{display:none!important}
+#cinemaDialog .devicePanel [data-mobile-code]{text-transform:uppercase;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+#cinemaDialog .devicePanel [data-mobile-code]::placeholder{text-transform:none;letter-spacing:normal}
+#cinemaDialog .devicePanel.showPin>:not(.pairStatus,.pairPin){display:none!important}
+#cinemaDialog .devicePanel.showPin .pairPin{padding:.1em 0 .2em}

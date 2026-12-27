@@ -182,6 +182,7 @@ function loadBlackList(call){
         timeout: 1000 * 5
     })
 
+    if(window.iskraDesktop) return status.append('custom', [])
     _network.silent('./plugins_black_list.json',(list)=>{
         status.append('custom', list)
     },()=>{
@@ -243,7 +244,7 @@ function task(call){
     status.onComplite = ({blacklist, plugins})=>{
         let puts = window.lampa_settings.plugins_use ? plugins.filter(plugin=>plugin.status).map(plugin=>plugin.url).concat(Storage.get('plugins','[]').filter(plugin=>plugin.status).map(plugin=>plugin.url)) : []
 
-        puts.push('./plugins/modification.js')
+        if(!window.iskraDesktop) puts.push('./plugins/modification.js')
 
         puts = puts.filter((element, index) => {
             return puts.indexOf(element) === index
@@ -278,6 +279,11 @@ function task(call){
         call()
     }
 
+    if(window.iskraDesktop && !Account.Permit.access && (!navigator.onLine || !_loaded.some(p=>p.status))){
+        status.append('blacklist', Storage.get('plugins_blacklist','[]'))
+        status.append('plugins', [])
+        return
+    }
     loadBlackList(list=>status.append('blacklist', list))
     Account.Api.plugins(list=>status.append('plugins', list))
 }

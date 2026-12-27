@@ -1,4 +1,4 @@
-// Built only with -TestDevices. A separate profile, loopback only, no real LAN bind.
+// Built only with -TestDevices. Separate profile. Local by default, --published tests the public PWA.
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -43,8 +43,10 @@ internal sealed partial class PlayerWindow {
         await Press("#cinema .tools [data-go=devices]");
         await Until("document.querySelector('[data-pair=start]')");
         await SavePreview("choose");
-        await Press("[data-pair=start]");
+        bool direct=Array.IndexOf(Environment.GetCommandLineArgs(),"--published")>=0;
+        await Press(direct?"[data-pair=mobile]":"[data-pair=start]");
         await Until("document.querySelector('.pairRow img')");
+        if(direct)File.WriteAllText(TestPath("invitation"),json.Deserialize<string>(await Eval("document.querySelector('.pairAddress').innerText")));
         await SavePreview("qr");
         File.WriteAllText(TestPath("ready"),"ok");
         await Until("document.querySelector('.pairPin')");
@@ -57,6 +59,11 @@ internal sealed partial class PlayerWindow {
         await SavePreview("approved");
         await Until("JSON.parse(localStorage['cinema-v2-local']).playlists.some(x=>x.name==='С iPhone')");
         File.WriteAllText(TestPath("received"),"ok");
+        if(direct){
+            if(devicesProcess!=null)throw new Exception("Unexpected LAN listener");
+            File.WriteAllText(TestPath("complete"),"ok");
+            Close();return;
+        }
         await AwaitBrowser("reconnected");
         await Eval("window.beforePcRefresh=true");
         web.Reload();

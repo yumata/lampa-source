@@ -82,7 +82,7 @@ function buildIndex(){
 function link(card, season, episode){
     if(!card || !card.id) return null
 
-    let type   = card.original_name ? 'tv' : 'movie'
+    let type   = card.original_name || (window.iskraDesktop && card.media_type === 'tv') ? 'tv' : 'movie'
     let source = (card.source || 'tmdb') + ''
     let key    = type + '_' + card.id
 
@@ -248,12 +248,12 @@ function view(hash, meta){
     let current  = typeof viewed[hash] !== 'undefined' ? viewed[hash] : 0,
         profile = Account.Permit.sync ? Account.Permit.account.profile.id : 0
 
-    // По хешу ничего нет, возможно у карточки сменилось название — ищем по привязке.
-    // Хеш оставляем новый, чтобы дальше прогресс писался уже под ним
-    if(typeof viewed[hash] == 'undefined' && meta && meta.card){
+    // В ISKRA одна карточка может смотреться с разных устройств и источников.
+    // Берём более свежую позицию, сохраняя хеш текущего файла для дальнейших обновлений.
+    if((typeof viewed[hash] == 'undefined' || window.iskraDesktop) && meta && meta.card){
         let found = index[indexKey(meta)]
 
-        if(found && typeof viewed[found] == 'object') current = viewed[found]
+        if(found && typeof viewed[found] == 'object' && (!current || (viewed[found].updated || 0) > (current.updated || 0))) current = viewed[found]
     }
 
     let road = {

@@ -5,6 +5,8 @@
     window.iskraServer = !!window.iskraEndpoint;
     window.lampa_settings = {
         account_use: false,
+        socket_use: false,
+        geo: navigator.onLine,
         plugins_use: true,
         plugins_store: true,
         torrents_use: true,

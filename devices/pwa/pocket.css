@@ -1,0 +1,96 @@
+/* Keep the same palette and the normal library tabs on the standalone site. */
+.standalone-web #cinema :is(.tools .jobsIcon,.content button[data-go=subpage][data-val=downloads]){display:inline-flex!important}
+.standalone-web #cinema :is(.jobsIcon,.tools button){align-items:center;justify-content:center}
+.standalone-web #cinema .viewActions{flex-wrap:wrap}
+#cinemaDialog:has(.pocketForm){width:min(490px,94vw)}
+#cinemaDialog .pocketForm{display:grid;gap:1em;margin-top:1.15em;color:var(--paper)}
+#cinemaDialog .pocketChoices{display:grid;gap:6px}
+#cinemaDialog .pocketChoices button,#cinema .pocketWatch{display:flex;gap:1em;align-items:center;min-width:0;padding:1em;text-align:left;background:var(--surface);border-radius:1em}
+#cinemaDialog .pocketChoices button>svg:first-child{color:var(--accent);width:1.4em;height:1.4em}
+#cinemaDialog .pocketChoices button>svg:last-child{color:var(--muted);margin-left:auto}
+#cinemaDialog .pocketChoices span,#cinema .pocketWatch span{display:grid;gap:4px;min-width:0}
+#cinemaDialog .pocketForm label:not(.pocketOption,.pocketFile){display:grid;gap:8px;min-width:0}
+#cinemaDialog .pocketForm input:not([type=checkbox],[type=file]){background:var(--surface);border:1px solid #ffffff25;border-radius:.7em;color:var(--paper);padding:12px;width:100%;min-height:46px;box-sizing:border-box;font-size:16px}
+#cinemaDialog :is(.pocketOption,.pairAuto){display:flex;align-items:center;gap:.7em;min-height:36px;line-height:1.4}
+#cinemaDialog :is(.pocketOption,.pairAuto) input{width:20px;flex:none;height:20px;accent-color:var(--accent);appearance:auto}
+#cinemaDialog .pocketForm small,#cinema .pocketWatch small,#cinemaDialog .pocketMessage{color:var(--muted);line-height:1.45;font-weight:400;font-size:.94em}
+#cinemaDialog .pocketForm [role=status]{color:var(--accent);margin:0;line-height:1.45}
+#cinemaDialog .pocketForm [role=status]:empty,#cinemaDialog .pocketForm [hidden],#cinema .pocketShelf [hidden]{display:none}
+#cinemaDialog .pocketSeries{display:grid;grid-template-columns:1fr 1fr;gap:.9em}
+#cinemaDialog .pocketButtons{display:flex;gap:10px;flex-wrap:wrap;margin-top:.45em}
+#cinemaDialog .pocketButtons button{flex:auto;min-height:46px;justify-content:center}
+#cinemaDialog .pocketBack{display:flex;gap:5px;align-items:center;color:var(--accent);justify-self:start;padding:.4em 0}
+#cinemaDialog .pocketFile{background:var(--surface);border-radius:1em;position:relative;display:flex;align-items:center;gap:.8em;padding:1.15em;border:1px dashed #ffffff52;overflow-wrap:anywhere}
+#cinemaDialog .pocketFile:focus-within{outline:2px solid var(--accent)}
+#cinemaDialog .pocketFile input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#cinema .pocketShelf{max-width:1080px;margin:auto}
+#cinema .pocketShelf .heading{margin-bottom:.45em;gap:.5em;align-items:center}
+#cinema .pocketShelf .heading h1{font-size:clamp(21px,4vw,32px)}
+#cinema .pocketSummary{display:flex;align-items:center;justify-content:space-between;gap:.35em;flex-wrap:wrap;color:var(--muted);font-size:.91em;margin-bottom:22px}
+#cinema .pocketStatus.ready:before{content:'';display:inline-block;background:#84c4a3;border-radius:50%;width:7px;height:7px;margin-right:.55em}
+#cinema .pocketEmpty{display:grid;justify-items:center;padding:8vh 1em;text-align:center}
+#cinema .pocketEmpty>svg{height:2.1em;width:2.1em;color:var(--accent);margin-bottom:18px}
+#cinema .pocketEmpty h2{font-size:1.32em}
+#cinema .pocketEmpty p,#cinema .pocketInstall p,#cinema .pocketFoot{max-width:34em;color:var(--muted);line-height:1.5;margin-top:.7em}
+#cinema .pocketItems{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(350px,100%),1fr));gap:.85em}
+#cinema .pocketItems article,#cinema .pocketTransfer{display:flex;min-width:0;align-items:center;gap:.4em;padding:.65em;background:var(--panel);border-radius:1em}
+#cinema .pocketTransfer{padding:1em;gap:1em;margin-bottom:1em;line-height:1.4}
+#cinema .pocketTransfer div{display:grid;flex:1;min-width:0;gap:.5em;overflow-wrap:anywhere}
+#cinema .pocketTransfer progress{accent-color:var(--accent);width:100%;height:7px}
+#cinema .pocketWatch{flex:1;padding:0;background:none;overflow-wrap:anywhere}
+#cinema .pocketWatch .pocketArt{width:3.8em;height:5.2em;flex:none;position:relative;overflow:hidden;background:var(--surface);border-radius:.64em;display:grid;place-items:center}
+#cinema .pocketArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.7}
+#cinema .pocketArt svg{position:relative;width:1.5em;height:1.5em;filter:drop-shadow(0 1px 3px #000a)}
+#cinema .pocketMore{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%}
+#cinema .pocketMore svg{width:1.45em;height:1.45em}
+#cinema .pocketInstall{border-top:1px solid #ffffff20;margin-top:2em;padding:1em 0;line-height:1.45}
+#cinema .pocketInstall summary{cursor:pointer;color:var(--paper)}
+#cinema .pocketFoot{font-size:.88em}
+#pocketVideo{position:fixed;inset:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;background:#000;color:#fff;font:500 16px/1.35 system-ui,sans-serif;overflow:hidden}
+#pocketVideo::backdrop{background:black}
+#pocketVideo video{height:100%;width:100%;object-fit:contain}
+#pocketVideo header{position:absolute;inset:0 0 auto;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 25px max(14px,env(safe-area-inset-left));background:linear-gradient(#000b,transparent);transition:opacity .2s;pointer-events:none}
+#pocketVideo header button{pointer-events:all}
+#pocketVideo header.quiet{opacity:0}
+#pocketVideo header.quiet button{pointer-events:none}
+#pocketVideo header span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pocketVideo button{display:flex;align-items:center;justify-content:center;min-width:44px;height:44px;background:#202024c7;border:0;border-radius:30px;cursor:pointer;color:white}
+#pocketVideo button svg{width:24px;height:24px}
+#pocketVideo .pocketStart,#pocketVideo .pocketError{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);padding:1.1em;border-radius:.9em;text-align:center;gap:.55em}
+#pocketVideo .pocketError{width:min(28em,85vw)}
+#pocketVideo [hidden]{display:none}
+@media(hover:hover){
+ #cinemaDialog .pocketChoices button:hover,#cinemaDialog .pocketFile:hover,#cinema .pocketItems article:hover{background:color-mix(in srgb,var(--surface),white 8%)}
+}
+@media(max-width:900px){
+ .standalone-web.portable:not(.tv) #cinema header{height:calc(62px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);box-sizing:border-box}
+ .standalone-web #cinema main{padding-top:env(safe-area-inset-top)}
+ .standalone-web #cinema .iskraView{padding-top:env(safe-area-inset-top)}
+ .standalone-web #cinema .pocketShelf{padding-bottom:calc(6em + env(safe-area-inset-bottom))}
+ .standalone-web #cinema .pocketShelf .heading button{min-height:44px;padding:.7em .9em}
+ .standalone-web #cinemaDialog .dlDialog{max-height:calc(92dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;box-sizing:border-box}
+ .standalone-web #cinemaDialog .pocketForm{font-size:15px}
+}
+@media(max-width:370px){
+ .standalone-web.portable:not(.tv) #cinema .tools button{width:35px}
+ .standalone-web.portable:not(.tv) #cinema .brand{width:76px}
+}
+.standalone-web #cinemaDialog .sourceUnit .applySource[hidden]{display:none!important}
+.standalone-web #cinemaDialog .sourceExtra{display:flex;gap:.55em;flex-wrap:wrap;align-items:center}
+.standalone-web #cinemaDialog .sourceExtra :is(.trackReadout,.fileOptions){flex-basis:100%;margin-bottom:0}
+.standalone-web #cinemaDialog .sourceExtra :is(.trackReadout,.fileOptions):empty{display:none}
+.standalone-web #cinemaDialog .sourceExtra .applySource{margin:.3em 0 0;min-height:42px;padding:.7em .85em;flex:1 0 auto}
+.standalone-web #cinemaDialog .sourceExtra .secondary.applySource{color:var(--paper);background:var(--raised,var(--surface));border:1px solid #ffffff1c}
+.standalone-web #cinemaDialog .sourceExtra .secondary.applySource:hover{background:var(--surface)}
+.standalone-web #cinemaDialog .sourcePlayer>span,.standalone-web #cinemaDialog .voiceBar[hidden]{display:none}
+.standalone-web #cinemaDialog .torrentOptions{max-height:min(61dvh,42em);overflow:auto}
+@media(max-width:900px){
+ .standalone-web #cinemaToast{bottom:calc(74px + env(safe-area-inset-bottom));width:max-content;max-width:90vw;box-sizing:border-box}
+ .standalone-web #cinemaDialog .sourceExtra label.nextToggle{margin:.65em 0 .25em}
+ .standalone-web #cinemaDialog .sourceExtra select{max-width:100%}
+ .standalone-web #cinemaDialog .sourceUnit .soundToggle{margin-top:0}
+ .standalone-web #cinemaDialog .sourceUnit .sourceMain{padding:.9em}
+ .standalone-web #cinemaDialog .sourceExtra{padding:.8em}
+ .standalone-web #cinemaDialog .sourceExtra .applySource{font-size:13px}
+ .standalone-web #cinemaDialog .torrentOptions+.dlBtns{margin-top:1em}
+}

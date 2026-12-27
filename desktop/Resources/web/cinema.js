@@ -114,7 +114,7 @@ root.addEventListener('error',e=>{
 const dialog=document.createElement('dialog');dialog.id='cinemaDialog';document.body.append(dialog);
 dialog.addEventListener('cancel',()=>{joinAfter=''});
 const toast=document.createElement('div');toast.id='cinemaToast';toast.setAttribute('role','status');document.body.append(toast);
-let toastTimer,devices;
+let toastTimer,devices,pocket;
 function tell(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2200)}
 function save(){try{$$('.linkedLists').forEach(el=>el.refreshLists?.());localStorage.setItem(key,JSON.stringify(state));devices?.edited()}catch{tell('Недостаточно места для сохранения изменений')}}
 const id=c=>(c.media_type==='tv'||c.original_name||c.first_air_date?'tv':'movie')+'_'+Number(c.id);
@@ -347,7 +347,7 @@ sync();
 L.Timeline.listener.follow('update',e=>{
  const road=e.data?.road;
  if(road?.card){
-  dirty=true;
+  devices?.edited();dirty=true;
   const film=catalog.get(road.card);
   if(film&&state.dismissed?.[road.card]){delete state.dismissed[road.card];save()}
   if(film&&id(history[0]||{})!==road.card){history=unique([film,...history]).slice(0,100);state.history=history.map(compact);save()}
@@ -478,7 +478,9 @@ function savedHome(){
  return {trending:many(old.trending),top:many(old.top),series:many(old.series),spotlights:many(old.spotlights),personal:[],seed:null,collections:[]}
 }
 async function home(v){
+ if(pocket&&!navigator.onLine){go('downloads');return}
  if(!homeData)homeData=savedHome()
+ const previous=homeData
  if(homeData)main.innerHTML=homeFeed(homeData);
  else main.innerHTML='<div class="homeLoad">'+loading+'</div>';
  const liked=tracked().filter(c=>taste(state.seen[id(c)].tier)>=3);
@@ -493,8 +495,9 @@ async function home(v){
  const collections=[];
  homeData={trending,top,series,personal,seed:seed&&personal.length?seed:null,collections,spotlights:spotlights.filter(Boolean)};
  if(!trending.length&&!top.length&&!personal.length&&!series.length){
-  if(homeData)tell('Каталог недоступен · показываем сохранённую ленту')
-  else main.innerHTML=failure()
+  homeData=previous
+  if(previous)tell('Каталог недоступен · показываем сохранённую ленту')
+  else main.innerHTML=pocket?body(continueRail()+empty('Каталог недоступен','Проверьте интернет или откройте сохранённые видео.','downloads','На устройстве')+'<button class="secondary" data-go="retry">Обновить каталог</button>'):failure()
   return
  }
  if(trending.length&&top.length)try{
@@ -735,7 +738,7 @@ async function releaseResults(n=1){
  if(more)out.insertAdjacentHTML('beforeend','<button data-go="moreDates" class="secondary more loadDates" data-i="'+(n+1)+'">Больше премьер</button>')
 }
 function mediaOverview(){
- const files=unique(library.Items.filter(m=>m.State==='ready').map(m=>catalog.get(m.Key)))
+ const files=pocket?unique(pocket.cards()):unique(library.Items.filter(m=>m.State==='ready').map(m=>catalog.get(m.Key)))
  const later=Object.values(state.later).reverse(),seen=tracked()
  const listed=unique(state.playlists.flatMap(l=>many(l.items)))
  const used=new Set([...files,...later,...seen,...history].map(id))
@@ -743,16 +746,17 @@ function mediaOverview(){
  main.innerHTML=body(mediaTabs()+(rows||empty('Здесь будет твоё кино','Отложенные и просмотренные фильмы появятся в этом разделе.')))
 }
 function mediaTabs(){
- return chips({media:'Обзор',downloads:'Скачано',queue:'Очередь',later:'На потом',seen:'Просмотрено',history:'История'},page,'subpage')
+ return chips({media:'Обзор',downloads:pocket?'На устройстве':'Скачано',queue:'Очередь',later:'На потом',seen:'Просмотрено',history:'История'},page,'subpage')
 }
 function deleteProfile(){
- const box=showDownloadDialog('Удалить профиль «'+me.name+'»?', '<p>Безвозвратно удалятся локальные оценки, история ISKRA, напоминания, плейлисты и фото этого профиля. Скачанные файлы, другие профили, данные исходной Lampa и копии на других устройствах останутся.</p><label>Для подтверждения введи имя профиля <b>'+esc(me.name)+'</b><input class="clubField" autocomplete="off" maxlength="32"></label><div class="dlBtns"><button class="secondary" data-go="cancel">Отмена</button><button class="danger confirmDeletion" disabled>Удалить навсегда</button></div>')
+ const box=showDownloadDialog('Удалить профиль «'+me.name+'»?', '<p>Безвозвратно удалятся локальные оценки, история ISKRA, напоминания, плейлисты и фото этого профиля. '+(pocket?'Удалятся также сохранённые в ISKRA на этом устройстве видео и ссылки. Оригиналы файлов и другие профили останутся.':'Скачанные файлы, другие профили, данные исходной Lampa и копии на других устройствах останутся.')+'</p><label>Для подтверждения введи имя профиля <b>'+esc(me.name)+'</b><input class="clubField" autocomplete="off" maxlength="32"></label><div class="dlBtns"><button class="secondary" data-go="cancel">Отмена</button><button class="danger confirmDeletion" disabled>Удалить навсегда</button></div>')
  const field=$('input',box),confirm=$('.confirmDeletion',box)
  field.oninput=()=>confirm.disabled=field.value!==me.name
  confirm.onclick=async e=>{
   if(!e.isTrusted||!dialog.open||field.value!==me.name||confirm.disabled)return
   confirm.disabled=true
   if(load(key+'-network').Host)lib('clubStop')
+  if(pocket)try{await pocket.clear()}catch{confirm.disabled=false;tell('Не удалось очистить видео. Попробуйте ещё раз.');return}
   await IskraPortrait.clear(me.uid)
   delete profiles[current]
   for(const suffix of ['','-initial','-network','-network-base','-tracks','-devices','-devices-base'])localStorage.removeItem(key+suffix)
@@ -1044,7 +1048,7 @@ function go(next,keep=false){
  if(next==='tiers')tiers();
  if(next==='profile')profilePage();
  if(next==='news')newsPage();
- if(next==='queue'||next==='downloads')downloadPage();
+ if(next==='downloads'&&pocket)pocket.render();else if(next==='queue'||next==='downloads')downloadPage();
  if(next==='search'){
   const dest=destination()
   const titleLine=dest?heading('Добавить в «'+dest.name+'»','<button class="secondary listDone" data-go="finishList">'+ic('check')+'Готово <span class="listTotal">'+dest.items.length+'</span></button>'):heading('Поиск',btn('home','close','Закрыть поиск'))
@@ -1112,9 +1116,10 @@ function popView(){
 function showActions(c){
  const k=id(c),saved=!!state.later[k]
  return `<div class="viewActions">
- <button class="primary" data-go="play">${ic('play')}${itemFor(k)?.State==='ready'?'Смотреть с диска':'Смотреть'}</button>
+ <button class="primary" data-go="play">${ic('play')}${pocket?.local(c)?'Смотреть офлайн':itemFor(k)?.State==='ready'?'Смотреть с диска':'Смотреть'}</button>
  ${c.media_type==='tv'&&library.Items.some(x=>x.Key===k&&x.State==='ready')?'<button class="secondary" data-go="savedEpisodes">Выбрать серию</button>':''}
  <button class="joinBtn movieTogether" data-go="movieTogether">${togetherButton(c)}</button>
+ ${pocket?pocket.actions(c):''}
  <button class="secondary movieSave" data-go="movieSave">${togetherButton(c,true)}</button>
  </div><div class="viewMinor">
  <button data-go="laterToggle">${ic(saved?'check':'plus')}${saved?'Отложено':'На потом'}</button>
@@ -1376,6 +1381,7 @@ function openMovie(c,play){
   if(views.at(-1)?.querySelector('.filmHero')?.dataset.key!==id(c))desktopFilm(c)
   return
  }
+ if(pocket)return pocket.watch(c)
  if(localPlay(c))return
  if(c.media_type==='tv'&&library.Items.some(x=>x.Key===id(c)&&x.State==='ready')){
   const rows=library.Items.filter(x=>x.Key===id(c)&&x.State==='ready').sort((a,b)=>(a.Label||a.Name).localeCompare(b.Label||b.Name,'ru',{numeric:true}))
@@ -1407,6 +1413,7 @@ function applicationAction(e){
   return
  }
  const k=el.closest('[data-key]')?.dataset.key,c=catalog.get(k);
+ if(a==='pocketSources'&&c&&pocket){pocket.source(c,pocket.has(c)?'choose':'save');return}
  if(a==='inspect'||a==='streamSource'){sourceDetails(el,a==='streamSource');return}
  if(dialog.open)dialog.close();
  if(extraAction(a,el,c,i,val))return;
@@ -1760,24 +1767,31 @@ function renderServerState(){
  const label=$('[data-server] small',dialog)
  if(label)label.textContent=serverOff()?'Не подключён':'Подключён'
 }
-function portableServer(){
- const box=showDownloadDialog('Server', '<p>Укажите адрес работающего Server в вашей сети. 127.0.0.1 — это само устройство.</p><input type="url" class="clubField" autocomplete="off" placeholder="192.168.1.20:8090" aria-label="Адрес Server"><p role="status"></p><div class="formFoot"><button class="secondary" data-reset>Забыть</button><button class="primary" data-connect>Подключиться</button></div>')
+function portableServer(after){
+ const https=location.protocol==='https:'
+ const box=showDownloadDialog('Server','<p>'+(https?'Введите HTTPS-адрес работающего Server с доступом для этого сайта. Для работы без ПК нужен независимый сервер.':'Укажите адрес работающего Server в вашей сети. 127.0.0.1 — это само устройство.')+'</p><input type="url" class="clubField" autocomplete="off" autocapitalize="off" placeholder="'+(https?'https://server.example':'192.168.1.20:8090')+'" aria-label="Адрес Server">'+(window.iskraPWA?'<label class="pairAuto"><input type="checkbox" data-remember>Использовать при следующем запуске</label>':'')+'<p role="status"></p><div class="formFoot"><button class="secondary" data-reset>Забыть</button><button class="primary" data-connect>Подключиться</button></div>')
  const field=$('input',box),status=$('[role=status]',box),submit=$('[data-connect]',box)
  field.value=localStorage.getItem('iskra-server-url')||''
+ const reuse=$('[data-remember]',box)
+ if(reuse)reuse.checked=localStorage.getItem('iskra-server-remember')==='yes'
  function update(address){
   window.iskraEndpoint=address;window.iskraServer=!!address
   if(address)localStorage.setItem('iskra-server-url',address)
   else localStorage.removeItem('iskra-server-url')
+  if(address&&reuse?.checked&&address.startsWith('https://'))localStorage.setItem('iskra-server-remember','yes')
+  else localStorage.removeItem('iskra-server-remember')
   dialog.close();tell(address?'Server подключён':'Адрес удалён')
+  if(address&&typeof after==='function')after()
  }
  $('[data-reset]',box).onclick=()=>update('')
  submit.onclick=async()=>{
   let url
   try{
    const raw=field.value.trim(),bare=!raw.includes('://')
-   url=new URL(bare?'http://'+raw:raw)
+   url=new URL(bare?(https?'https://':'http://')+raw:raw)
+   if(https&&url.protocol==='http:'){status.textContent='Этот сайт открывается по HTTPS. Для Server тоже нужен HTTPS.';return}
    if(!/^https?:$/.test(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash||url.origin===location.origin)throw Error()
-   if(bare&&!url.port&&!/:\d+$/.test(raw))url.port='8090'
+   if(bare&&!https&&!url.port&&!/:\d+$/.test(raw))url.port='8090'
   }catch{status.textContent='Проверьте адрес и порт';return}
   submit.disabled=true;status.textContent='Проверяем подключение…'
   try{
@@ -2074,13 +2088,23 @@ function releaseLink(r){
  const params=new URLSearchParams(link.split('?')[1])
  return 'magnet:?xt=urn:btih:'+hash+params.getAll('tr').filter(allowedTracker).slice(0,16).map(t=>'&tr='+encodeURIComponent(t)).join('')
 }
+function playbackMeta(card,name=''){
+ if(card?.media_type!=='tv')return L.Timeline.link(card)
+ const season=String(name).match(/(?:^|[^a-z0-9])(?:s|season[ ._-]*|сезон[ ._-]*)(\d{1,3})/i)
+ const pair=String(name).match(/(?:^|[^a-z0-9])(?:s(\d{1,3})[ ._-]*e|(\d{1,3})x)(\d{1,4})(?!\d)/i)
+ const episode=String(name).match(/(?:^|[^a-z0-9])(?:e|ep[ ._-]*|episode[ ._-]*|серия[ ._-]*)(\d{1,4})(?!\d)/i)
+ if(pair)return L.Timeline.link(card,+(pair[1]||pair[2]),+pair[3])
+ if(episode)return L.Timeline.link(card,season?+season[1]:1,+episode[1])
+ // Avoid assigning the progress of an unidentified episode to another one.
+ return null
+}
 function watchStream(c,hash,file,voiceIndex,files){
  rememberPlayback(c)
  const series=c.media_type==='tv'
  function entry(f){
   const label=f.path.split(/[\\/]/).pop()
   return {title:title(c)+(series?' · '+label:''),card:c,voiceIndex:+f.id===+file.id?voiceIndex:-1,iskraKey:M.torrentKey(hash,f.id),
-   timeline:L.Timeline.view(L.Utils.hash('iskra-stream-'+hash+'-'+f.id),L.Timeline.link?.(c)),
+   timeline:L.Timeline.view(L.Utils.hash('iskra-stream-'+hash+'-'+f.id),playbackMeta(c,f.path)),
    url:window.iskraEndpoint+'/stream/'+encodeURIComponent(label)+'?link='+hash+'&index='+f.id+'&play'}
  }
  const media=entry(file)
@@ -2184,6 +2208,7 @@ async function sourceDetails(el,play){
   async function probe(){
    const request=++rev,external=stream&&$('.sourcePlayer select',box).value==='vlc'
    const next=$('.nextToggle',panel);if(next)next.hidden=external
+   if(pocket&&!window.iskraAudioBase)return
    out.textContent='Проверяем звук…'
    try{
     const key=M.torrentKey(hash,sel.value),src=M.torrentURL(hash,sel.value,panel.file().path)
@@ -2205,6 +2230,20 @@ async function sourceDetails(el,play){
   launchButton.dataset.i=String(i)
   launchButton.textContent=stream?'Смотреть':c.media_type==='tv'?'Скачать серию':'Скачать фильм'
   panel.append(launchButton)
+  if(stream&&pocket){
+   const offline=document.createElement('button')
+   offline.className='secondary applySource';offline.textContent='Сохранить офлайн'
+   const option=()=>{
+    const f=panel.file()
+    offline.hidden=!/\.(mp4|m4v|mov|webm)$/i.test(f.path)
+   }
+   offline.onclick=()=>{
+    const f=panel.file(),name=f.path.split(/[\\/]/).pop()
+    const url=window.iskraEndpoint+'/stream/'+encodeURIComponent(name)+'?link='+hash+'&index='+f.id+'&play'
+    pocket.fromServer(c,url,playbackMeta(c,f.path),name,Number(f.length)||0)
+   }
+   sel.addEventListener('change',option);panel.append(offline);option()
+  }
   panel.probe=probe;sel.onchange=probe;probe()
   button.disabled=false
   unit.scrollIntoView({block:'nearest'})
@@ -2231,7 +2270,7 @@ function sourceUnit(e,i,stream){
   (text&&e.Actors?'<span class="voiceHint">'+esc(text)+'</span>':'')+
   '<small><strong>↑ Раздают '+peerStat(e.Seed)+'</strong> <span>↓ Качают '+peerStat(e.Peer)+'</span> '+(e.Downloaded!=null||e.Completed!=null?'<span>Скачали '+peerStat(e.Downloaded??e.Completed)+'</span>':'')+
   ' <span>'+(Number.isFinite(+e.Size)?bytes(+e.Size):esc(e.Size||''))+'</span> <span>'+esc(e.Tracker||'')+'</span></small></span></button>'+
-  '<button class="soundToggle" data-i="'+i+'" data-go="inspect" aria-expanded="false">'+(tv?'Серии и озвучки':'Аудио и субтитры')+ic('right')+'</button></div>'
+  '<button class="soundToggle" data-i="'+i+'" data-go="inspect" aria-expanded="false">'+(pocket?(tv?'Серии и загрузка':'Файл и загрузка'):(tv?'Серии и озвучки':'Аудио и субтитры'))+ic('right')+'</button></div>'
 }
 function sourcesUI(stream=false){
  const c=sourceCard
@@ -2274,6 +2313,7 @@ function sourcesUI(stream=false){
    sel.value=prev;sel.hidden=!studios.length
    input.oninput=sel.onchange=filter
   }
+  if(pocket)bar.hidden=sourceRows.length<2
   box.refreshStudios=filter
   const expanded=$('.sourceExtra,.launchStatus',out)?.closest('.sourceUnit')
   out.innerHTML=sourceRows.map((e,i)=>sourceUnit(e,i,stream)).join('')+'<p class="noSources">'+(sourceRows.length?'Нет совпадений среди найденных раздач.':'Нет доступных раздач. Попробуйте другой поиск.')+'</p>'
@@ -2505,8 +2545,8 @@ function onLibrary({data:msg}){
   if(c)rememberPlayback(c)
   root.hidden=true;
   if(c&&current==='main')L.Favorite.add('history',c,100);
-  const timeline=L.Timeline.view(L.Utils.hash('saved-'+data.URL.split('/').pop()),c&&L.Timeline.link?.(c));
   const m=library.Items.find(x=>M.localURL(x)===data.URL)
+  const timeline=L.Timeline.view(L.Utils.hash('saved-'+data.URL.split('/').pop()),c&&playbackMeta(c,[m?.Label,m?.Name,data.Title].join(' ')));
   if(m?.Kind==='tv'){state.lastEpisode??={};state.lastEpisode[m.Key]=m.ID;save()}
   L.Player.play({title:data.Title,url:data.URL,card:c,timeline,iskraLocal:data.URL,iskraKey:m?M.fileKey(m):'d:'+data.URL.split('/').pop().split('.')[0],iskraID:m?.ID});
   L.Player.callback(()=>{L.Controller.toggle('content');if(back)showHome()});
@@ -2854,6 +2894,23 @@ function createNetwork(){
  return {snapshot,apply,merge,hostInfo,markup,act,uid:()=>conn.ID||me.uid}
 }
 const network=createNetwork();
+if(window.iskraPWA&&window.IskraPocket){
+ const shortcut=$('.jobsIcon',root)
+ shortcut.title='На устройстве';shortcut.setAttribute('aria-label',shortcut.title)
+ pocket=window.IskraPocket.init({
+  L,owner:me.uid,root,main,dialog,show:showDownloadDialog,go,ic,esc,id,compact,title,remember,tell,track:rememberPlayback,
+  server:c=>serverOff()?portableServer(()=>downloadChoice(c,false,true,true)):downloadChoice(c,false,true,true),
+  plugins:c=>{root.hidden=true;L.Activity.push({url:'',component:'full',method:c.media_type,id:c.id,card:{...c},source:c.source||'tmdb'})},
+  refresh(){
+   if(page==='media'&&!views.length)mediaOverview()
+   for(const hero of $$('.filmHero',root)){
+    const c=catalog.get(hero.dataset.key)
+    if(c)$('.actionSpace',hero).innerHTML=showActions(c)
+   }
+  }
+ })
+ if(!navigator.onLine)page='downloads'
+}
 devices=window.IskraDevices.init({key,snapshot:network.snapshot,merge:network.merge,
  open:html=>showDownloadDialog('Мои устройства',html),
  apply(data){
@@ -3360,7 +3417,7 @@ function sectionAction(k){
  const to={main:'home',subscribes:'news',favorite:'media',tiers:'tiers',downloads:'downloads',history:'history',playlists:'playlists'};
  if(Object.hasOwn(to,k))return showSection(to[k]);
  if(k==='settings')return showSettings();
- if(k==='about')return showDownloadDialog('ISKRA · 5.1.3','<p>Кинотеатр для Windows на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
+ if(k==='about')return showDownloadDialog('ISKRA · 5.1.4','<p>Кинотеатр на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
  legacyAction(k)
 }
 const sortNames={popular:'Популярные',taste:'Для тебя',rating:'Высшие оценки',votes:'По числу оценок',newest:'Сначала новые',oldest:'Сначала старые'}
