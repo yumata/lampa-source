@@ -5,7 +5,7 @@
     border-radius: 0.3em;
     background-color: rgba(0, 0, 0, 0.3);
     display: flex;
-    will-change: transform;
+    z-index: 0; // рамка фокуса (z-index: -1) не должна уходить под карточку
     flex-shrink: 0;
 
     &__body{

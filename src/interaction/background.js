@@ -4,6 +4,7 @@ import Arrays from '../utils/arrays'
 import Platform from '../core/platform'
 import Player from './player'
 import Manifest from '../core/manifest'
+import Keypad from '../core/keypad'
 
 let html = $(`
     <div class="background">
@@ -42,6 +43,7 @@ let timer
 let immed_time  = Date.now()
 let theme_color = '#000000'
 let timer_change
+let key_time = 0
 
 
 /**
@@ -50,6 +52,10 @@ let timer_change
 function init(){
     Storage.listener.follow('change', (event)=>{
         if(event.name == 'background' || event.name == 'background_type') resize()
+    })
+
+    Keypad.listener.follow('keydown', ()=>{
+        key_time = Date.now()
     })
 
     let u = Platform.any() ? Manifest.github_lampa : './'
@@ -302,9 +308,21 @@ function limit(){
 }
 
 /**
- * Загрузить картинку в память
+ * Дождаться паузы в нажатиях, чтобы обработка картинки не попала на прокрутку
+ * @param {function} call
  */
-function load(){
+function waitPause(call){
+    let left = key_time + 400 - Date.now()
+
+    if(left > 0) setTimeout(waitPause.bind(null, call), left)
+    else call()
+}
+
+/**
+ * Загрузить картинку в память
+ * @param {boolean} [now] - не ждать паузы в нажатиях
+ */
+function load(now){
     if(loaded[src]){
         draw(loaded[src],bg())
     }
@@ -312,13 +330,20 @@ function load(){
         limit()
 
         let cache_src = src
+        let retried = false
         let colors
         let img = new Image()
             img.crossOrigin = "Anonymous"
 
-            img.onload = function(){
+            let ready = ()=>{
+                // Пока ждали, фокус ушёл на другую карточку — её фон загрузится сам
+                if(src !== cache_src) return
+
+                // Большую картинку рисуем как есть, маленькую всё равно размываем — хватит уменьшенной копии
+                let source = (img.width > 1000 ? null : Color.thumb(img)) || img
+
                 try{
-                    colors = Color.get(img)
+                    colors = Color.get(source)
                 }
                 catch(e){
                     colors = [
@@ -329,15 +354,27 @@ function load(){
                 }
 
                 loaded[cache_src] = {
-                    img: img,
+                    img: source,
                     palette: Color.palette(colors)
                 }
 
                 draw(loaded[cache_src],bg())
             }
 
+            img.onload = ()=>{
+                if(now) ready()
+                else waitPause(ready)
+            }
+
             img.onerror = ()=>{
-                draw(false, false, true)
+                // Постер, уже показанный на карточке, лежит в кеше без заголовков CORS, и браузер блокирует его для canvas.
+                // Повторяем один раз с другим адресом — ответ придёт с сервера, уже с заголовками
+                if(!retried && src === cache_src && /^https?:/.test(cache_src)){
+                    retried = true
+
+                    img.src = cache_src + (cache_src.indexOf('?') >= 0 ? '&' : '?') + 'cors=1'
+                }
+                else draw(false, false, true)
             }
 
             img.src = src
@@ -378,7 +415,7 @@ function immediately(url = ''){
 
     immed_time = Date.now()
 
-    if(url) load()
+    if(url) load(true)
     else draw(false, false, true)
 }
 

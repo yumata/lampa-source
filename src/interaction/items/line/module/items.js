@@ -63,7 +63,30 @@ export default {
 
         this.scroll.onScroll = this.emit.bind(this, 'scroll')
 
-        this.data.results.slice(0, this.view).forEach(this.emit.bind(this, 'createAndAppend'))
+        let portion = Math.min(this.view, this.params.items.portion || this.view)
+
+        this.data.results.slice(0, portion).forEach(this.emit.bind(this, 'createAndAppend'))
+
+        if(portion < this.view) this.emit('portion')
+    },
+
+    /**
+     * Дособрать первые карточки строки, по две за кадр
+     */
+    onPortion: function(){
+        this.portion_frame = requestAnimationFrame(()=>{
+            let start = this.items.length - (this.has(MoreFirst) ? 1 : 0)
+            let add   = this.data.results.slice(start, Math.min(start + 2, this.view))
+
+            // Всё собрано, или остальное уже добавила прокрутка строки
+            if(!add.length) return
+
+            add.forEach(this.emit.bind(this, 'createAndAppend'))
+
+            Layer.visible(this.scroll.render(true))
+
+            this.emit('portion')
+        })
     },
 
     onScroll: function(){
@@ -78,6 +101,8 @@ export default {
     },
 
     onDestroy: function(){
+        cancelAnimationFrame(this.portion_frame)
+
         Arrays.destroy(this.items)
     }
 }

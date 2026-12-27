@@ -55,7 +55,10 @@ export default {
         let add = this.loaded.shift()
 
         if(add && add.length){
-            this.frament = document.createDocumentFragment()
+            this.fragment = document.createDocumentFragment()
+
+            // Строка собирается сразу после прокрутки: сначала несколько карточек, остальные по кадрам
+            if(Platform.screen('tv')) add.forEach(line=>Arrays.extend(line, {params: {items: {portion: 3}}}))
 
             add.forEach(this.emit.bind(this, 'createAndAppend'))
 

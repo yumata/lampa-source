@@ -2,7 +2,7 @@
     flex-shrink: 0;
     width: 12.75em;
     position: relative;
-    will-change: transform;
+    z-index: 0; // рамка фокуса (z-index: -1) не должна уходить под карточку
 
     &__img{
         border-radius: 1em;
@@ -55,13 +55,11 @@
         -webkit-line-clamp: 3;
                 line-clamp: 3; 
         -webkit-box-orient: vertical;
-        transform: translateZ(0);
     }
 
     &__age{
         font-size: 0.9em;
         margin-top: 0.6em;
-        transform: translateZ(0);
     }
 
     &__icons{

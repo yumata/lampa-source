@@ -1,7 +1,7 @@
 import Blur from './blur'
 
 var canvas = document.createElement('canvas'),
-	ctx    = canvas.getContext('2d')
+	ctx    = canvas.getContext('2d', {willReadFrequently: true})
 
 canvas.width  = 30
 canvas.height = 17
@@ -166,6 +166,35 @@ function reset(width, height){
     canvas.height = height
 }
 
+/**
+ * Уменьшенная копия картинки в обычной памяти. Большая картинка декодируется один раз,
+ * а палитра и размытие берутся из копии без чтения из видеопамяти (willReadFrequently, старые браузеры его не замечают)
+ * @returns {HTMLCanvasElement|null}
+ */
+function thumb(img, width = 200, height = 130){
+    let small     = document.createElement('canvas'),
+        small_ctx = small.getContext('2d', {willReadFrequently: true})
+
+    if(!small_ctx || !img.width || !img.height) return null
+
+    small.width  = width
+    small.height = height
+
+    let ratio = Math.max(width / img.width, height / img.height)
+
+    let nw = img.width * ratio,
+        nh = img.height * ratio
+
+    try{
+        small_ctx.drawImage(img, -(nw - width) / 2, -(nh - height) / 2, nw, nh)
+    }
+    catch(e){
+        return null
+    }
+
+    return small
+}
+
 function get(img){
     reset(30,17)
 
@@ -241,7 +270,7 @@ function blurCanvas(img, callback){
     // Свой canvas на каждый вызов: размытие идёт в воркере асинхронно,
     // а общий canvas за это время может переразмерить get() следующей картинки
     let blur_canvas = document.createElement('canvas'),
-        blur_ctx    = blur_canvas.getContext('2d')
+        blur_ctx    = blur_canvas.getContext('2d', {willReadFrequently: true})
 
     if(!blur_ctx || !img.width || !img.height) return setTimeout(()=>callback(null), 100)
 
@@ -368,6 +397,7 @@ function circlePattern(size = 20) {
 
 export default {
     get,
+    thumb,
     extract,
     palette,
     rgba,
