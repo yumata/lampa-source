@@ -1,0 +1,41 @@
+/* The mobile and TV shells can stream but do not own the Windows file queue. */
+.portable #cinema :is(.jobsIcon,.movieTogether,.movieSave,.batch,[data-go=desktop],[data-go=together],[data-go=subpage][data-val=queue],[data-go=subpage][data-val=downloads],[data-go=folder],[data-go=chooseVlc],.playerSetting),
+.portable #cinemaDialog :is(.sourcePlayer label,.batch,[data-go=desktop],[data-go=chooseVlc]),
+.portable .network [data-val=invite],.portable .network [data-val=device]{display:none!important}
+.tv #cinema,.tv #cinemaDialog,.tv #cinemaToast{font-size:clamp(14px,1.44vw,36px);--edge:4.1vw}
+.tv #cinema header{height:5.9em;padding:0 3.7vw;gap:2vw;background:linear-gradient(#0c0c0ed9,transparent)}
+.tv #cinema header.solid,.tv #cinema:has(main:not([data-section=home])) header{background:var(--canvas)}
+.tv #cinema nav{gap:.45em;display:flex}
+.tv #cinema nav button{border-radius:.48em;padding:.56em .6em;font-size:.96em}
+.tv #cinema .tools{gap:.45em}
+.tv #cinema .tools button{display:flex}
+.tv #cinema .brand{width:7.2vw}
+.tv #cinema .hero{min-height:32em}
+.tv #cinema .heroCopy{width:53vw;max-width:none}
+.tv #cinema .heroCopy p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tv #cinema .heroCopy button{min-height:2.9em}
+.tv #cinema .track{padding-block:.8em;overflow-y:hidden}
+.tv #cinema .track .tile{flex:0 0 26vw}
+.tv #cinema :is(.tiles,.picks){grid-template-columns:repeat(3,minmax(0,1fr))}
+.tv #cinema :is(.arrows,.quick,.pickTools,.dots),.tv .previewFloat{display:none!important}
+.tv :is(#cinema,#cinemaDialog,#iskraControls) :focus{outline:.18em solid #fff!important;outline-offset:3px!important;box-shadow:0 0 0 .3em #19171b!important;position:relative;z-index:2}
+.tv #cinema :is(.tile,.pick):focus-within{outline:.22em solid var(--accent);outline-offset:-.22em;border-radius:1em;box-shadow:0 0 0 3px white;z-index:3}
+.tv #cinema :is(.pickCover,.tileOpen):focus{outline:0!important;box-shadow:inset 0 0 0 .24em var(--accent)!important}
+.tv #cinema :is(button,input,select,textarea){scroll-margin:8em 2em 2em}
+.tv #cinema header :is(button,input){scroll-margin:0}
+.tv #cinemaDialog :focus{scroll-margin:1em}
+.tv #iskraControls:focus-within .filmBottom,.tv #iskraControls:focus-within .filmTop{pointer-events:auto}
+.tv #cinema :is(nav,.tools) button:focus{background:#fff!important;color:#121113!important;text-shadow:none}
+.tv #cinema :is(.pick,.tile){scroll-margin:7em 1.2em 1.2em}
+@media(max-width:980px){
+ .tv #cinema,.tv #cinemaDialog{font-size:1.5vw}
+ .tv #cinema header{height:5em}
+ .tv #cinema .hero{min-height:29em}
+}
+
+.tv #cinema nav{font-size:1em;order:0;width:auto;overflow:visible}
+.tv #cinema header{flex-wrap:nowrap;min-height:0}
+.tv #cinema .hero{min-height:28em}
+.tv #cinema .brand{flex-shrink:0}
+.tv #cinema nav button{font-size:.92em;padding:.5em}
+.tv #cinema .track{scroll-behavior:auto}

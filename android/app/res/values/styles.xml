@@ -1,0 +1,8 @@
+<resources>
+    <style name="Iskra" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#121113</item>
+        <item name="android:colorAccent">#FF9279</item>
+        <item name="android:statusBarColor">#121113</item>
+        <item name="android:navigationBarColor">#121113</item>
+    </style>
+</resources>

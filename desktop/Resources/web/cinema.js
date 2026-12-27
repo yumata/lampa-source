@@ -196,7 +196,7 @@ function previewSettings(){
 let stopPreview=()=>{}
 root.addEventListener('pointerover',e=>{
  const tile=e.target.closest('.tile:not(.poster),.pick')
- if(!tile||tile.contains(e.relatedTarget)||e.pointerType!=='mouse'||state.preview==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(window.iskraPlatform==='tv'||!tile||tile.contains(e.relatedTarget)||e.pointerType!=='mouse'||state.preview==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  stopPreview()
  const c=catalog.get(tile.dataset.key),frame=$('.tileOpen,.pickFrame',tile)
  if(!c||!frame)return
@@ -738,7 +738,7 @@ function mediaOverview(){
  const listed=unique(state.playlists.flatMap(l=>many(l.items)))
  const used=new Set([...files,...later,...seen,...history].map(id))
  const rows=rail('Скачано',files,'<button class="inline" data-go="subpage" data-val="downloads">Управление файлами '+ic('right')+'</button>')+rail('На потом',later)+rail('Недавно смотрели',history)+rail('Просмотрено',seen)+rail('В твоих подборках',listed.filter(c=>!used.has(id(c))))
- main.innerHTML=body(mediaTabs()+(rows||empty('Здесь будет твоё кино','Скачанные фильмы, отложенные и просмотренные появятся в этом разделе.')))
+ main.innerHTML=body(mediaTabs()+(rows||empty('Здесь будет твоё кино','Отложенные и просмотренные фильмы появятся в этом разделе.')))
 }
 function mediaTabs(){
  return chips({media:'Обзор',downloads:'Скачано',queue:'Очередь',later:'На потом',seen:'Просмотрено',history:'История'},page,'subpage')
@@ -1757,12 +1757,43 @@ function renderServerState(){
  const label=$('[data-server] small',dialog)
  if(label)label.textContent=serverOff()?'Не подключён':'Подключён'
 }
+function portableServer(){
+ const box=showDownloadDialog('Server', '<p>Укажите адрес работающего Server в вашей сети. 127.0.0.1 — это само устройство.</p><input type="url" class="clubField" autocomplete="off" placeholder="192.168.1.20:8090" aria-label="Адрес Server"><p role="status"></p><div class="formFoot"><button class="secondary" data-reset>Забыть</button><button class="primary" data-connect>Подключиться</button></div>')
+ const field=$('input',box),status=$('[role=status]',box),submit=$('[data-connect]',box)
+ field.value=localStorage.getItem('iskra-server-url')||''
+ function update(address){
+  window.iskraEndpoint=address;window.iskraServer=!!address
+  if(address)localStorage.setItem('iskra-server-url',address)
+  else localStorage.removeItem('iskra-server-url')
+  dialog.close();tell(address?'Server подключён':'Адрес удалён')
+ }
+ $('[data-reset]',box).onclick=()=>update('')
+ submit.onclick=async()=>{
+  let url
+  try{
+   const raw=field.value.trim(),bare=!raw.includes('://')
+   url=new URL(bare?'http://'+raw:raw)
+   if(!/^https?:$/.test(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash||url.origin===location.origin)throw Error()
+   if(bare&&!url.port&&!/:\d+$/.test(raw))url.port='8090'
+  }catch{status.textContent='Проверьте адрес и порт';return}
+  submit.disabled=true;status.textContent='Проверяем подключение…'
+  try{
+   const response=await fetch(url.origin+'/echo',{redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(6000)})
+   if(!response.ok||!/^MatriX([.\s-]|$)/i.test((await response.text()).trim()))throw Error()
+   if(box.isConnected&&dialog.open)update(url.origin)
+  }catch{status.textContent='Нет ответа. Проверьте адрес, доступ из сети и разрешения браузера.'}
+  finally{submit.disabled=false}
+ }
+}
+
+
 function openServer(){
+ if(window.iskraPlatform)return portableServer()
  if(!window.chrome?.webview)return tell('Управление сервером доступно в приложении для Windows')
  window.open(location.origin+'/server','_blank')
 }
 function requireServer(){
- showDownloadDialog('Server не подключён','<p>Чтобы смотреть раздачи и загружать фильмы, подключите сервер. Скачанные фильмы доступны в медиатеке.</p><div class="formFoot"><button class="secondary" data-go="cancel">Отмена</button><button class="primary" data-go="openServer">Подключить сервер</button></div>')
+ showDownloadDialog('Server не подключён','<p>Чтобы смотреть раздачи и загружать фильмы, подключите сервер. Вы можете указать адрес работающего Server.</p><div class="formFoot"><button class="secondary" data-go="cancel">Отмена</button><button class="primary" data-go="openServer">Подключить сервер</button></div>')
 }
 function showDownloadDialog(top,html){
  dialog.innerHTML=`<div class="dlDialog">${btn('cancel','close','Закрыть','class="cancel"')}<h2>${esc(top)}</h2>${html}</div>`;

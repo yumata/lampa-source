@@ -1,0 +1,49 @@
+# PowerShell 7. Build an APK for local testing using an installed Android SDK.
+param([switch]$SkipWeb,[string]$Sdk=$env:ANDROID_HOME,[string]$Jdk=$env:JAVA_HOME)
+$ErrorActionPreference='Stop'
+Set-Location (Split-Path $PSScriptRoot)
+if(!$SkipWeb){
+ if(!(Test-Path 'node_modules/.bin/gulp.cmd')){npm.cmd install --ignore-scripts --no-fund --no-audit;if($LASTEXITCODE){throw 'npm install'}}
+ npm.cmd run build:iskra
+}else{node desktop/prepare.cjs}
+if($LASTEXITCODE){throw 'Web build failed'}
+if(!$Sdk -or !$Jdk){throw 'Specify -Sdk and -Jdk or set ANDROID_HOME and JAVA_HOME'}
+$env:JAVA_HOME=$Jdk
+$env:PATH="$Jdk\bin;$env:PATH"
+$tools=Get-ChildItem -Path "$Sdk\build-tools\*" -Directory | Where-Object {$_.Name -match '^\d+\.\d+\.\d+$'} | Sort-Object {[version]$_.Name} -Descending | Select-Object -First 1 -ExpandProperty FullName
+$lib="$Sdk\platforms\android-35\android.jar"
+function Invoke-AndroidTool($tool,[string[]]$params){
+ & $tool @params
+ if($LASTEXITCODE){throw "$tool failed, exit $LASTEXITCODE"}
+}
+$out=(New-Item -Type Directory -Force -Path "$env:TEMP\iskra-tv-$([Guid]::NewGuid().ToString('N'))").FullName
+$assets=(New-Item -Type Directory -Path "$out\assets\app").FullName
+New-Item -Type Directory -Path "$out\class" | Out-Null
+foreach($item in Get-Content 'build/iskra-assets.txt'){
+ if($item -match '(^[\\/]|:|\.\.|\.(exe|dll|msi|zip|7z|apk|jar|cmd|ps1|bat)$)'){throw 'Unexpected asset'}
+ [void][IO.Directory]::CreateDirectory((Split-Path "$assets\$item"))
+ Copy-Item -LiteralPath "build/iskra/$item" -Destination "$assets\$item"
+}
+"window.iskraPlatform='tv';" | Set-Content "$assets\session.js" -Encoding utf8
+Copy-Item -LiteralPath 'LICENSE' -Destination "$assets\LICENSE.txt"
+Copy-Item -Recurse -LiteralPath 'android/app/res' -Destination "$out\res"
+Copy-Item -LiteralPath 'android/app/AndroidManifest.xml' -Destination $out
+Invoke-AndroidTool "$tools\aapt2.exe" @('compile','--dir',"$out\res",'-o',"$out\res.zip")
+Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code','50102','--version-name','5.1.2','-A',"$out\assets",'-o',"$out\app.apk","$out\res.zip")
+Copy-Item -Recurse -LiteralPath 'android/app/src' -Destination "$out\src"
+Push-Location $out
+try {
+$src=@(Get-ChildItem 'src/*.java'|Select-Object -ExpandProperty FullName)
+Invoke-AndroidTool 'javac.exe' (@('-parameters','-encoding','UTF-8','-source','8','-target','8','-Xlint:-options','-classpath',$lib,'-d',"$out\class")+$src)
+Invoke-AndroidTool 'jar.exe' @('cf',"$out\code.jar",'-C',"$out\class",'.')
+Invoke-AndroidTool "$tools\d8.bat" @('--release','--lib',$lib,'--min-api','26','--output',$out,"$out\code.jar")
+Invoke-AndroidTool 'jar.exe' @('uf',"$out\app.apk",'-C',$out,'classes.dex')
+Invoke-AndroidTool "$tools\zipalign.exe" @('-f','4',"$out\app.apk","$out\aligned.apk")
+$ks="$env:USERPROFILE\.android\debug.keystore"
+if(!(Test-Path -LiteralPath $ks)){throw 'Create the standard debug keystore in Android Studio first'}
+$apk=Join-Path $out 'ISKRA-TV.apk'
+Invoke-AndroidTool "$tools\apksigner.bat" @('sign','--ks',$ks,'--ks-pass','pass:android','--key-pass','pass:android','--ks-key-alias','androiddebugkey','--out',$apk,"$out\aligned.apk")
+Invoke-AndroidTool "$tools\apksigner.bat" @('verify','--verbose',$apk)
+} finally { Pop-Location }
+Copy-Item -LiteralPath $apk -Destination build -Force
+Get-Item $apk | Select-Object Name,Length
