@@ -1394,6 +1394,7 @@ function torrentBrowser(c){
  L.Activity.push({url:'',title:'Торренты',component:'torrents',movie:{...c,title:title(c),original_title:c.original_title||c.original_name||title(c)},search:title(c),search_one:title(c),search_two:c.original_title||c.original_name||title(c),page:1})
 }
 function streamFallback(c){
+ if(window.iskraPlatform)return '<div class="dlBtns" data-key="'+id(c)+'"><button class="secondary" data-go="retryStream">Повторить поиск</button><button class="secondary" data-go="streamServer">Другой Server</button></div>'
  return `<div class="dlBtns" data-key="${id(c)}"><button class="secondary" data-go="torrentBrowse">Расширенный поиск</button><button class="secondary" data-go="pluginSources">Источники плагинов</button></div>`
 }
 function applicationAction(e){
@@ -1427,6 +1428,8 @@ function applicationAction(e){
  if(a==='together')native('watch-together');
  if(a==='settings')return showSettings();
  if(a==='openServer')return openServer();
+ if(a==='streamServer'&&c)return portableServer(()=>downloadChoice(c,false,true,true))
+ if(a==='retryStream'&&c)return downloadChoice(c,false,true,true)
  if(a==='subpage'){groupFilter='';go(val)}
  if(a==='retry'){memo.clear();go(page)}
  if(a==='shuffle'){round++;go('home',true)}
@@ -1762,44 +1765,66 @@ function showSettings(){
  dialog.addEventListener('close',palette.restore,{once:true})
  update();renderServerState()
 }
-const serverOff=()=>window.iskraServer===false
+const remoteServer=()=>!window.iskraEndpoint&&devices?.remote?.()
+const serverOff=()=>window.iskraServer===false&&!remoteServer()
 function renderServerState(){
  const label=$('[data-server] small',dialog)
- if(label)label.textContent=serverOff()?'Не подключён':'Подключён'
+ if(label)label.textContent=remoteServer()?'Через устройство':serverOff()?'Не подключён':'Подключён'
 }
 function portableServer(after){
- const https=location.protocol==='https:'
- const box=showDownloadDialog('Server','<p>'+(https?'Введите HTTPS-адрес работающего Server с доступом для этого сайта. Для работы без ПК нужен независимый сервер.':'Укажите адрес работающего Server в вашей сети. 127.0.0.1 — это само устройство.')+'</p><input type="url" class="clubField" autocomplete="off" autocapitalize="off" placeholder="'+(https?'https://server.example':'192.168.1.20:8090')+'" aria-label="Адрес Server">'+(window.iskraPWA?'<label class="pairAuto"><input type="checkbox" data-remember>Использовать при следующем запуске</label>':'')+'<p role="status"></p><div class="formFoot"><button class="secondary" data-reset>Забыть</button><button class="primary" data-connect>Подключиться</button></div>')
- const field=$('input',box),status=$('[role=status]',box),submit=$('[data-connect]',box)
- field.value=localStorage.getItem('iskra-server-url')||''
- const reuse=$('[data-remember]',box)
- if(reuse)reuse.checked=localStorage.getItem('iskra-server-remember')==='yes'
- function update(address){
-  window.iskraEndpoint=address;window.iskraServer=!!address
-  if(address)localStorage.setItem('iskra-server-url',address)
-  else localStorage.removeItem('iskra-server-url')
-  if(address&&reuse?.checked&&address.startsWith('https://'))localStorage.setItem('iskra-server-remember','yes')
-  else localStorage.removeItem('iskra-server-remember')
-  dialog.close();tell(address?'Server подключён':'Адрес удалён')
-  if(address&&typeof after==='function')after()
+ const address=window.IskraAddress,linked=devices?.linked?.()
+ const canPair=!!(window.iskraPWA||window.iskraPlatform==='phone')&&!window.iskraCross
+ const box=showDownloadDialog('Server','<form class="serverSetup" novalidate>'+
+  (canPair?'<button type="button" class="secondary" data-code>'+ic('phone')+'<span>'+(linked?'Мои устройства':'По коду')+'</span>'+ic('right')+'</button>':'')+
+  '<div role="group" class="methodTabs" aria-label="Ввести адрес"><button type="button" data-method="url">Адрес</button><button type="button" data-method="ip">IP по цифрам</button></div>'+
+  '<input type="url" class="clubField" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="'+(address.locked?'https://server.example':'192.168.1.20:8090')+'" aria-label="Адрес Server">'+
+  '<div data-numbers></div><small data-hint></small>'+
+  '<label class="pairAuto"><input type="checkbox" data-remember>Подключаться при запуске</label>'+
+  '<p role="status" aria-live="polite"></p><div class="formFoot"><button type="button" class="secondary" data-reset>Забыть</button><button class="primary" type="submit" data-connect>Подключиться</button></div></form>')
+ const form=$('form',box),field=$('[type=url]',box),status=$('[role=status]',box),submit=$('[data-connect]',box)
+ const reuse=$('[data-remember]',box),numbers=$('[data-numbers]',box),forget=$('[data-reset]',box)
+ const saved=localStorage.getItem('iskra-server-url')||''
+ field.value=saved
+ reuse.checked=localStorage.getItem('iskra-server-remember')!=='no'
+ forget.hidden=!saved
+ let controller
+ const reset=msg=>{
+  controller?.abort();controller=null
+  status.textContent=msg||'';submit.disabled=false;submit.textContent='Подключиться'
  }
- $('[data-reset]',box).onclick=()=>update('')
- submit.onclick=async()=>{
-  let url
+ const current=()=>box.isConnected&&dialog.open
+ const ip=address.segments(numbers,{value:saved,name:'IP Server',port:true,edit:reset,submit:()=>submit.click()})
+ function mode(numeric){
+  if(numeric)ip.fill(field.value)
+  else if(!numbers.hidden){try{field.value=ip.read()}catch{}}
+  reset();field.hidden=numeric;numbers.hidden=!numeric
+  for(const b of $$('[data-method]',box))b.setAttribute('aria-pressed',String((b.dataset.method==='ip')===numeric))
+  $('[data-hint]',box).textContent=numeric?(address.locked?'Точки уже стоят. В браузере нужен Server с HTTPS.':'Точки уже стоят. Последнее поле — порт.'):(address.locked?'Для просмотра без ПК укажите адрес Server с HTTPS.':'Укажите адрес работающего Server.')
+ }
+ numbers.hidden=true
+ for(const b of $$('[data-method]',box))b.onclick=()=>mode(b.dataset.method==='ip')
+ mode(!saved&&!address.locked&&!window.iskraPWA&&!window.iskraCross)
+ if(window.iskraCross&&!saved)field.value='http://127.0.0.1:8090'
+ field.oninput=()=>reset()
+ if(canPair)$('[data-code]',box).onclick=()=>{reset();dialog.close();devices.show()}
+ forget.onclick=()=>{reset();address.save('',false);dialog.close();tell('Адрес удалён')}
+ dialog.addEventListener('close',()=>controller?.abort(),{once:true})
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(submit.disabled)return
+  const request=controller=new AbortController()
   try{
-   const raw=field.value.trim(),bare=!raw.includes('://')
-   url=new URL(bare?(https?'https://':'http://')+raw:raw)
-   if(https&&url.protocol==='http:'){status.textContent='Этот сайт открывается по HTTPS. Для Server тоже нужен HTTPS.';return}
-   if(!/^https?:$/.test(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash||url.origin===location.origin)throw Error()
-   if(bare&&!https&&!url.port&&!/:\d+$/.test(raw))url.port='8090'
-  }catch{status.textContent='Проверьте адрес и порт';return}
-  submit.disabled=true;status.textContent='Проверяем подключение…'
-  try{
-   const response=await fetch(url.origin+'/echo',{redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(6000)})
-   if(!response.ok||!/^MatriX([.\s-]|$)/i.test((await response.text()).trim()))throw Error()
-   if(box.isConnected&&dialog.open)update(url.origin)
-  }catch{status.textContent='Нет ответа. Проверьте адрес, доступ из сети и разрешения браузера.'}
-  finally{submit.disabled=false}
+   const origin=address.normalize(numbers.hidden?field.value:ip.read())
+   submit.disabled=true;submit.textContent='Проверяем…';status.textContent='Проверяем связь с Server'
+   await address.probe(origin,request)
+   if(!current()||request!==controller)return
+   address.save(origin,reuse.checked)
+  }catch(err){
+   if(current()&&request===controller)reset(address.message(err))
+   return
+  }
+  controller=null;dialog.close();tell('Server подключён')
+  if(typeof after==='function')after()
  }
 }
 
@@ -2039,7 +2064,14 @@ function downloadPage(){
 let sourceRows=[],sourceCard=null,togetherMode=false,replacing=null;
 async function tsAPI(path,body){
  const base=window.iskraEndpoint
- if(!base)throw Error('Подключите Server в настройках')
+ if(!base){
+  const remote=remoteServer()
+  if(remote&&path==='/torrents'){
+   if(body?.action==='get')return remote.run({task:'get',hash:body.hash})
+   if(body?.action==='add')return remote.run({task:'add',hash:hashOf({Magnet:body.link})})
+  }
+  throw Error('Подключите Server в настройках')
+ }
  const res=await fetch(base+path,{credentials:'omit',redirect:'error',method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(14000)});
  if(!res.ok)throw Error('Проверьте соединение с Server');
  return res.json();
@@ -2098,6 +2130,11 @@ function playbackMeta(card,name=''){
  // Avoid assigning the progress of an unidentified episode to another one.
  return null
 }
+function videoURL(hash,file,label){
+ const remote=remoteServer()
+ if(remote)return remote.url(hash,file)
+ return window.iskraEndpoint+'/stream/'+encodeURIComponent(label)+'?link='+hash+'&index='+file.id+'&play'
+}
 function watchStream(c,hash,file,voiceIndex,files){
  rememberPlayback(c)
  const series=c.media_type==='tv'
@@ -2105,7 +2142,7 @@ function watchStream(c,hash,file,voiceIndex,files){
   const label=f.path.split(/[\\/]/).pop()
   return {title:title(c)+(series?' · '+label:''),card:c,voiceIndex:+f.id===+file.id?voiceIndex:-1,iskraKey:M.torrentKey(hash,f.id),
    timeline:L.Timeline.view(L.Utils.hash('iskra-stream-'+hash+'-'+f.id),playbackMeta(c,f.path)),
-   url:window.iskraEndpoint+'/stream/'+encodeURIComponent(label)+'?link='+hash+'&index='+f.id+'&play'}
+   url:videoURL(hash,f,label)}
  }
  const media=entry(file)
  if(series&&files?.length>1)media.playlist=files.map(entry)
@@ -2208,7 +2245,7 @@ async function sourceDetails(el,play){
   async function probe(){
    const request=++rev,external=stream&&$('.sourcePlayer select',box).value==='vlc'
    const next=$('.nextToggle',panel);if(next)next.hidden=external
-   if(pocket&&!window.iskraAudioBase)return
+   if(remoteServer()||pocket&&!window.iskraAudioBase)return
    out.textContent='Проверяем звук…'
    try{
     const key=M.torrentKey(hash,sel.value),src=M.torrentURL(hash,sel.value,panel.file().path)
@@ -2239,7 +2276,7 @@ async function sourceDetails(el,play){
    }
    offline.onclick=()=>{
     const f=panel.file(),name=f.path.split(/[\\/]/).pop()
-    const url=window.iskraEndpoint+'/stream/'+encodeURIComponent(name)+'?link='+hash+'&index='+f.id+'&play'
+    const url=videoURL(hash,f,name)
     pocket.fromServer(c,url,playbackMeta(c,f.path),name,Number(f.length)||0)
    }
    sel.addEventListener('change',option);panel.append(offline);option()
@@ -2247,9 +2284,9 @@ async function sourceDetails(el,play){
   panel.probe=probe;sel.onchange=probe;probe()
   button.disabled=false
   unit.scrollIntoView({block:'nearest'})
- }catch{
+ }catch(error){
   if(pendingStream===permit)pendingStream=null
-  if(panel.isConnected&&dialog.open){button.disabled=false;panel.textContent='Не удалось получить видео. Повтори попытку или выбери другую раздачу.'}
+  if(panel.isConnected&&dialog.open){button.disabled=false;panel.textContent=remoteServer()&&error.message?error.message:'Не удалось получить видео. Повтори попытку или выбери другую раздачу.'}
  }
 }
 
@@ -2281,7 +2318,8 @@ function sourcesUI(stream=false){
  const bar=$('.voiceBar',box),out=$('.torrentOptions',box)
  if(stream){
   const player=$('.sourcePlayer select',box)
-  player.value=state.player==='vlc'?'vlc':'iskra'
+  if(window.iskraPlatform)player.closest('label').hidden=true
+  player.value=!window.iskraPlatform&&state.player==='vlc'?'vlc':'iskra'
   player.onchange=()=>{
    pendingStream=null;box.cancelLaunch?.()
    if(player.value==='vlc'&&vlcReady===false)return installVlc()
@@ -2321,7 +2359,7 @@ function sourcesUI(stream=false){
   filter()
  }
  show()
- if(isAnime(c)){
+ if(!remoteServer()&&isAnime(c)){
   animeMetadata(c).then(r=>{
    if(!box.isConnected||!dialog.open||sourceCard!==c)return
    const extra=animeSources(r)
@@ -2337,7 +2375,7 @@ function sourcesUI(stream=false){
  }
 }
 async function downloadChoice(c,together=true,force=false,stream=false,previous=null){
- if(stream&&!serverOff()&&L.Storage.field('parser_torrent_type')!=='torrserver')return torrentBrowser(c);
+ if(stream&&!remoteServer()&&!serverOff()&&L.Storage.field('parser_torrent_type')!=='torrserver')return torrentBrowser(c);
  const existing=itemFor(id(c));
  if(existing&&!force&&c.media_type==='tv'){
   const episodes=library.Items.filter(m=>m.Key===id(c));
@@ -2347,7 +2385,7 @@ async function downloadChoice(c,together=true,force=false,stream=false,previous=
   if(existing.State==='ready'&&together){if(/\.(avi|ts|m2ts)$/i.test(existing.Name))return tell('Для совместного просмотра выберите MP4, MKV или WebM');return lib('room',{ID:existing.ID})}
   if(existing.State!=='error'||existing.Done)return liveDialog(existing)
  }
- if(serverOff())return requireServer();
+ if(serverOff())return window.iskraPlatform?portableServer(()=>downloadChoice(c,together,force,stream,previous)):requireServer();
  if(!stream&&!library.Folder)return folderThen(()=>downloadChoice(c,together,force,false,previous));
  sourceCard=c;togetherMode=together;replacing=previous;
  const gen=++sourceGeneration;
@@ -2355,8 +2393,15 @@ async function downloadChoice(c,together=true,force=false,stream=false,previous=
  try{
   const mode=L.Storage.field('torrserver_search_type');
   const paths=mode==='torznab'?['/torznab/search/']:mode==='both'?['/search/','/torznab/search/']:['/search/'];
-  const search=async q=>(await Promise.allSettled(paths.map(path=>tsAPI(path+'?query='+encodeURIComponent(q))))).flatMap(x=>x.status==='fulfilled'?x.value||[]:[]);
-  const settings=await tsAPI('/settings',{action:'get'});
+  const remote=stream&&remoteServer()
+  const search=async q=>{
+   if(remote)return remote.run({task:'search',query:q,alternate:paths.includes('/torznab/search/')})
+   const result=await Promise.allSettled(paths.map(path=>tsAPI(path+'?query='+encodeURIComponent(q))))
+   if(result.every(r=>r.status==='rejected'))throw Error('Server не ответил на поиск. Проверьте подключение.')
+   return result.flatMap(r=>r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[])
+  }
+  if(remote)await remote.ready()
+  const settings=remote?{}:await tsAPI('/settings',{action:'get'});
   const series=c.media_type==='tv'||isAnime(c)
   if((series||previous)&&settings?.EnableTorznabSearch&&settings?.TorznabUrls?.length&&!paths.includes('/torznab/search/'))paths.push('/torznab/search/')
   let rows=await search(title(c));
@@ -2899,7 +2944,7 @@ if(window.iskraPWA&&window.IskraPocket){
  shortcut.title='На устройстве';shortcut.setAttribute('aria-label',shortcut.title)
  pocket=window.IskraPocket.init({
   L,owner:me.uid,root,main,dialog,show:showDownloadDialog,go,ic,esc,id,compact,title,remember,tell,track:rememberPlayback,
-  server:c=>serverOff()?portableServer(()=>downloadChoice(c,false,true,true)):downloadChoice(c,false,true,true),
+  linked:()=>!!remoteServer(),server:c=>serverOff()?portableServer(()=>downloadChoice(c,false,true,true)):downloadChoice(c,false,true,true),
   plugins:c=>{root.hidden=true;L.Activity.push({url:'',component:'full',method:c.media_type,id:c.id,card:{...c},source:c.source||'tmdb'})},
   refresh(){
    if(page==='media'&&!views.length)mediaOverview()
@@ -2911,7 +2956,7 @@ if(window.iskraPWA&&window.IskraPocket){
  })
  if(!navigator.onLine)page='downloads'
 }
-devices=window.IskraDevices.init({key,snapshot:network.snapshot,merge:network.merge,
+devices=window.IskraDevices.init({key,hashOf,releaseLink,snapshot:network.snapshot,merge:network.merge,
  open:html=>showDownloadDialog('Мои устройства',html),
  apply(data){
   network.apply(data)

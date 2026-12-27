@@ -60,7 +60,7 @@ async function test(){
   await screen('sources')
   await click('[data-pick=server]')
   await el('input[aria-label="Адрес Server"]').fill('https://server.invalid')
-  await click('[data-remember]')
+  assert.ok(await el('[data-remember]').isChecked())
   await click('[data-connect]')
   await click('.sourceUnit [data-go=inspect]')
   await el('select.fileIndex').selectOption('2')

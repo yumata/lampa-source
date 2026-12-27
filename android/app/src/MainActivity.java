@@ -12,6 +12,21 @@ import java.util.*;
 
 public final class MainActivity extends Activity {
     private static final String HOME = "http://localhost:8181/";
+    // Worker requests do not pass through the Activity's WebViewClient. Serve
+    // only the bundled range worker, without retaining an Activity or a WebView.
+    private static final class MediaWorker extends ServiceWorkerClient {
+        private final android.content.res.AssetManager assets;
+        MediaWorker(android.content.res.AssetManager assets){ this.assets=assets; }
+        @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest request){
+            String url=request.getUrl().toString();
+            if(!url.startsWith(HOME))return null;
+            if(url.equals(HOME+"paired-worker.js") && request.getMethod().equals("GET")){
+                try{return new WebResourceResponse("application/javascript","UTF-8",assets.open("app/paired-worker.js"));}
+                catch(IOException ignored){}
+            }
+            return new WebResourceResponse("text/plain","UTF-8",404,"Not found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
+        }
+    }
     private WebView browser;
     private ValueCallback<Uri[]> picker;
     private boolean tv;
@@ -90,6 +105,9 @@ public final class MainActivity extends Activity {
                     insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
                 return insets.consumeSystemWindowInsets();
             });
+        }
+        if(!tv){
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new MediaWorker(getApplicationContext().getAssets()));
         }
         browser.setWebViewClient(new WebViewClient(){
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){stopHome();}

@@ -1,5 +1,5 @@
 // The build prepends a revision and an explicit, same-origin asset list.
-importScripts('./shelf-db.js')
+importScripts('./shelf-db.js','./paired-worker.js')
 const scope=new URL(self.registration.scope)
 const prefix='iskra-shell:'+scope.pathname+':',current=prefix+revision
 const urls=assets.map(name=>new URL(name,scope).href)

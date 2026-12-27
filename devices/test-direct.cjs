@@ -5,6 +5,8 @@ const {chromium,devices}=require('playwright')
 const {ExpressPeerServer}=require('peer')
 const http=require('node:http'),express=require('express')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const clip=process.argv[3]&&path.resolve(process.argv[3])
+let ranges=0
 const app=express(),server=http.createServer(app)
 const pcDir=path.resolve('build/iskra'),webDir=path.resolve(process.argv[2])
 const pcOrigin='http://localhost:8181'
@@ -17,7 +19,25 @@ async function run(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  const port=server.address().port,base='http://127.0.0.1:'+port+'/ISKRA/'
  const host=express()
- host.get('/session.js',(_req,res)=>res.type('js').send('window.iskraDeviceHost=true;'))
+ host.get('/session.js',(_req,res)=>res.type('js').send('window.iskraDeviceHost=true;'+(clip?'window.iskraEndpoint=location.origin;':'')))
+ if(clip){
+  const length=fs.statSync(clip).size
+  host.get('/search/',(req,res)=>res.json([{Title:'Тестовое видео',Hash:'a'.repeat(40),Seed:11,Size:length,Link:'http://private.invalid/test',Password:'not-shared'}]))
+  host.post('/torrents',express.text({type:'*/*'}),(req,res)=>{
+   const data=JSON.parse(req.body)
+   assert.equal(data.action,'add')
+   assert.equal(data.link,'magnet:?xt=urn:btih:'+'a'.repeat(40))
+   assert.equal(data.save_to_db,false)
+   res.json({file_stats:[{path:'private/folder/clip.mp4',id:1,length},{path:'readme.txt',id:2,length:42}]})
+  })
+  host.get('/stream/clip.mp4',(req,res)=>{
+   assert.equal(req.query.link,'a'.repeat(40));assert.equal(req.query.index,'1')
+   assert.match(req.headers.range,/^bytes=\d+-\d+$/)
+   ranges++
+   res.sendFile(clip)
+  })
+ }
+
  host.use(express.static(pcDir))
  const desktop=await new Promise((resolve,reject)=>{const instance=host.listen(8181,'127.0.0.1',()=>resolve(instance));instance.on('error',reject)})
  const browser=await chromium.launch({headless:true,chromiumSandbox:true,executablePath:process.env.CHROME,args:['--mute-audio']})
@@ -32,7 +52,7 @@ async function run(){
  const profiles=[]
  try{
   async function page(pc,isNew=true){
-   const p=await browser.newPage({...(pc?{viewport:{width:1240,height:820}}:devices['iPhone 13']),locale:'ru-RU',serviceWorkers:'block'})
+   const p=await browser.newPage({...(pc?{viewport:{width:1240,height:820}}:devices['iPhone 13']),locale:'ru-RU',serviceWorkers:pc||!clip?'block':'allow'})
    profiles.push(p)
    p.setDefaultTimeout(16000)
    p.on('pageerror',e=>console.error('Page:',e.stack?.slice(0,440)))
@@ -80,6 +100,13 @@ async function run(){
   await pc.locator('[data-pair=mobile]').click()
   await pc.locator('.pairRow img').waitFor()
   await snap(pc,'invitation')
+  const imageBefore=await pc.locator('.pairRow img').getAttribute('src')
+  await pc.locator('[data-os=android]').click()
+  assert.match(await pc.locator('.pairGuide').innerText(),/Chrome/)
+  assert.equal(await pc.locator('.pairRow img').getAttribute('src'),imageBefore)
+  await snap(pc,'android')
+  await pc.locator('[data-os=iphone]').click()
+  assert.match(await pc.locator('.pairGuide').innerText(),/Safari/)
   const code=(await pc.locator('.pairAddress').innerText()).replaceAll(' ','').toLowerCase()
   assert.match(code,/^[a-f0-9]{16}$/)
   const qr=await pc.locator('.pairRow img').screenshot({type:'png'})
@@ -106,6 +133,53 @@ async function run(){
   assert.equal(await phone.evaluate(()=>Lampa.Timeline.view(899,{card:'movie_7001'}).time),56)
   console.log('QR, PIN, explicit permission and resume from desktop passed')
   await close(phone)
+  if(clip){
+   const grant=pc.locator('.pairPeer .watchGrant input')
+   if(await grant.isChecked())await grant.uncheck()
+   await phone.locator('nav [data-go=media]').click()
+   await phone.locator('.tile[data-key="movie_7001"] .tileOpen').first().click()
+   await phone.locator('.filmHero [data-go=play]').click()
+   await phone.locator('[data-pick=server]').click()
+   await phone.locator('#cinemaDialog').filter({hasText:'разрешите просмотр'}).waitFor()
+   assert.equal(ranges,0)
+   await grant.check()
+   await phone.locator('[data-go=retryStream]').click()
+   await phone.locator('.sourceUnit [data-go=inspect]').first().click()
+   await phone.locator('.sourceExtra [data-go=streamSource],.sourceExtra .primary.applySource').first().waitFor()
+   assert.ok(!(await phone.locator('#cinemaDialog').innerText()).includes('private'))
+   assert.equal(await phone.evaluate(()=>window.iskraEndpoint),'')
+   await snap(phone,'film')
+   await phone.locator('.sourceExtra .primary.applySource').first().click()
+   await phone.waitForFunction(()=>Array.from(document.querySelectorAll('video')).some(v=>v.src.includes('/__linked/')&&v.readyState>=2),null,{timeout:55000})
+   const url=await phone.evaluate(()=>{
+    const v=[...document.querySelectorAll('video')].find(v=>v.src.includes('/__linked/'))
+    v.pause();v.currentTime=Math.min(5,v.duration*.6);return v.src
+   })
+   assert.ok(ranges>0)
+   const data=fs.readFileSync(clip)
+   const checks=await phone.evaluate(async url=>{
+    const responses=[]
+    for(const range of ['0-1','2097146-2097156','-8','99100000-']){
+     const r=await fetch(url,{headers:{Range:'bytes='+range}})
+     responses.push([r.status,[...new Uint8Array(await r.arrayBuffer())]])
+    }
+    return responses
+   },url)
+   assert.deepEqual(checks.map(r=>r[0]),[206,206,206,416])
+   assert.deepEqual(checks[1][1],[...data.subarray(2097146,2097157)])
+   assert.deepEqual(checks[2][1],[...data.subarray(-8)])
+   const via=await phone.evaluate(async url=>{
+    const res=await fetch(url)
+    return [...new Uint8Array(await crypto.subtle.digest('SHA-256',await res.arrayBuffer()))]
+   },url)
+   assert.deepEqual(via,[...require('node:crypto').createHash('sha256').update(data).digest()])
+   await grant.uncheck()
+   assert.ok(await phone.evaluate(async url=>{
+    try{const r=await fetch(url,{headers:{Range:'bytes=1-4'}});if(!r.ok)return true;await r.arrayBuffer();return false}catch{return true}
+   },url))
+   console.log('Remote permission, real playback, seek, byte-for-byte video and revocation OK. Requests:',ranges)
+   await phone.reload({waitUntil:'domcontentloaded'});await appReady(phone)
+  }
   await phone.locator('nav [data-go=playlists]').click()
   await phone.locator('[data-go=newList]').first().click()
   await phone.locator('dialog[open] input').first().fill('С телефона')
@@ -133,7 +207,7 @@ async function run(){
  }catch(error){
   for(const [i,p] of profiles.entries()){
    await snap(p,'error'+i).catch(()=>{})
-   console.log('Screen',i,await p.locator('.devicePanel').innerText({timeout:800}).catch(()=>'-'))
+   console.log('Screen',i,await p.locator('#cinemaDialog').innerText({timeout:800}).catch(()=>'-'))
   }
   console.error(work)
   throw error

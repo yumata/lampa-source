@@ -7,12 +7,6 @@ if (window.iskraPWA) {
         window.iskraInvitation = location.hash.slice(6)
         history.replaceState(null,'',location.pathname + location.search)
     }
-    // Only a previously verified address, after an explicit opt-in. No server process is started.
-    try {
-        const server = new URL(localStorage.getItem('iskra-server-url'))
-        if (localStorage.getItem('iskra-server-remember') === 'yes' && server.protocol === 'https:' &&
-            server.href === server.origin + '/' && server.origin !== location.origin) window.iskraEndpoint = server.origin
-    } catch {}
     if ('serviceWorker' in navigator && isSecureContext) {
         window.iskraWorker = navigator.serviceWorker.register('./sw.js', {scope:'./',updateViaCache:'none'})
             .then(reg => {

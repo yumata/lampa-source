@@ -9,12 +9,12 @@ window.IskraPocket=(()=>{
  function direct(value){
   const url=new URL(value.trim())
   if(!['https:','http:'].includes(url.protocol)||url.username||url.password||url.href.length>8192||
-     url.protocol==='http:'&&!(url.origin===location.origin&&isSecureContext))throw Error('url')
+     url.protocol==='http:'&&!((url.origin===location.origin||window.iskraCross&&url.origin===window.iskraEndpoint)&&isSecureContext))throw Error('url')
   return url.href
  }
  const hls=url=>/\.m3u8(?:$|[?#])/i.test(url||'')
  const installed=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches
- function init({L,owner,show,dialog,root,main,esc,ic,id,compact,title,remember,track,server,plugins,go,tell,refresh}){
+ function init({L,owner,show,dialog,root,main,esc,ic,id,compact,title,remember,track,linked,server,plugins,go,tell,refresh}){
   let rows=[],available=false,job,worker=false,failed='',blocked=false,playDialog,mediaGeneration=0
   const key=(c,season,episode)=>owner+'/'+(c?id(c)+(c.media_type==='tv'?'/'+season+'/'+episode:''):crypto.randomUUID())
   const titleOf=row=>(row.card?title(row.card):row.name)+(row.episode?' · '+row.season+' сезон, '+row.episode+' серия':'')
@@ -49,9 +49,10 @@ window.IskraPocket=(()=>{
    const back=()=>source(c,'choose',selected)
    if(mode==='choose'||mode==='save'){
     wrap.innerHTML='<div class="pocketChoices">'+links.map((r,i)=>action('open'+i,'play',tv?'Сезон '+r.season+' · Серия '+r.episode:r.file?'Смотреть на устройстве':'Смотреть онлайн',info(r))).join('')+
+     (c&&mode!=='save'&&linked()?action('server','play','Смотреть через устройство','Использовать Server на связанном ПК или ТВ'):'')+
      action('url','plus','По ссылке','Видео или поток HLS')+
      action('file','download','Из файлов','Сохранить копию в ISKRA')+
-     (c&&mode!=='save'?action('plugins','menu','Источники плагинов')+action('server','gear',window.iskraServer?'Смотреть через Server':'Подключить Server'):'')+'</div>'
+     (c&&mode!=='save'?action('plugins','menu','Источники плагинов')+(linked()?'':action('server','gear',window.iskraServer?'Смотреть через Server':'Подключить Server')):'')+'</div>'
     wrap.onclick=e=>{
      const which=e.target.closest('[data-pick]')?.dataset.pick
      if(!which)return

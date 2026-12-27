@@ -1,8 +1,8 @@
 // PeerJS only handles discovery and ICE. The data channel carries the same
-// authenticated packets as LAN sync. No video, Server URL or login is sent.
+// authenticated profile packets as LAN sync. Playback uses its own channel.
 window.IskraLink=(()=>{
  const site='https://cyberrat-blip.github.io/ISKRA/'
- const label='iskra-sync-v1',limit=1500000
+ const label='iskra-sync-v1',watchLabel='iskra-watch-v1',limit=1500000
  const tag=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('')
  const format=id=>id.match(/.{4}/g).join(' ').toUpperCase()
  const url=id=>site+'#pair='+id
@@ -53,7 +53,7 @@ window.IskraLink=(()=>{
  }
  // An approved PC can be available across restarts without opening a listening
  // HTTP port. Stop/revoke remains effective even if the old QR is still known.
- function listen(id,answer,change){
+ function listen(id,answer,change,watch){
   let api,stopped=false,timer,retry,backoff=2500
   const inbound=new Set()
   function reset(){
@@ -88,23 +88,28 @@ window.IskraLink=(()=>{
    })
    p.on('call',call=>call.close())
    p.on('connection',link=>{
-    if(p!==api||link.label!==label||inbound.size>=8){link.close();return}
+    const media=link.label===watchLabel&&!!watch
+    if(p!==api||!media&&link.label!==label||inbound.size>=12){link.close();return}
     inbound.add(link)
-    let start=Date.now(),count=0,idle
+    let start=Date.now(),count=0,idle,waiting=false
     const close=()=>{clearTimeout(idle);inbound.delete(link)}
     const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>{close();link.close()},90000)}
     arm()
     link.on('close',close)
     link.on('error',()=>{close();link.close()})
-    link.on('data',message=>{
+    link.on('data',async message=>{
      if(Date.now()-start>10000){start=Date.now();count=0}
-     if(!inbound.has(link)||p!==api||typeof message!=='string'||message.length>limit||++count>45){close();link.close();return}
+     if(!inbound.has(link)||p!==api||typeof message!=='string'||waiting||message.length>(media?8192:limit)||++count>(media&&link.authorized?400:45)){close();link.close();return}
      arm()
      try{
-      const result=answer(message)
-      if(result.box)link.iskraActive=true
-      link.send(JSON.stringify(result))
-     }catch{close();link.close()}
+      waiting=true
+      const result=media?await watch(message):answer(message)
+      if(result.box){
+       if(media)link.authorized=true
+       else link.iskraActive=true
+      }
+      if(p===api&&link.open)link.send(JSON.stringify(result))
+     }catch{close();link.close()}finally{waiting=false}
     })
    })
   }
@@ -118,7 +123,7 @@ window.IskraLink=(()=>{
  }
  // Reuse an established connection. A timeout closes the channel so that
  // a delayed response can never be consumed as a reply to a later request.
- function client(changed){
+ function client(changed,media=false){
   let api,link,destination='',current,opening,generation=0
   function reset(cause='offline'){
    generation++
@@ -143,7 +148,7 @@ window.IskraLink=(()=>{
     p.on('error',fail)
     p.on('open',()=>{
      if(api!==p)return
-     const connection=p.connect('iskra-'+id,{label,reliable:true,serialization:'binary'})
+     const connection=p.connect('iskra-'+id,{label:media?watchLabel:label,reliable:true,serialization:'binary'})
      if(!connection){fail();return}
      link=connection
      link.on('error',fail);link.on('close',fail)
@@ -165,7 +170,7 @@ window.IskraLink=(()=>{
    await ensure(url.slice(4))
    if(!link?.open)throw Error('offline')
    return new Promise((resolve,reject)=>{
-    current={resolve,reject,timer:setTimeout(()=>reset(),12000)}
+    current={resolve,reject,timer:setTimeout(()=>reset(),media?35000:12000)}
     try{link.send(body)}catch{reset()}
    })
   }}
