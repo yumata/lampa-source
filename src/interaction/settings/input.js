@@ -35,7 +35,7 @@ function edit(params, call){
     keyboard.listener.follow('change',(event)=>{
         input_value = event.value.trim()
 
-        Bar.text(html, pass(event.value))
+        Bar.text(html, pass(event.value), keyboard)
     })
 
     keyboard.listener.follow('enter',(event)=>{

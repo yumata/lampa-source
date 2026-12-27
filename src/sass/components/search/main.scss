@@ -41,29 +41,40 @@
         overflow: hidden;
         white-space: nowrap;
 
-        // в пустом поле курсор стоит перед подсказкой
+        &.filled{
+            color: #fff;
+            cursor: text;
+        }
+
+        // фокус в строке: стрелки двигают курсор
+        &.focus{
+            background: rgba(255,255,255,0.15);
+            border-radius: 0.2em;
+        }
+    }
+
+    // Не занимает места, чтобы буквы не сдвигались при его перемещении
+    &__caret{
+        display: inline-block;
+        position: relative;
+        width: 0;
+        height: 1.3em;
+        vertical-align: middle;
+        margin-top: -0.2em;
+
         &::after{
             content: "";
-            display: inline-block;
             position: absolute;
             left: 0;
-            top: 0.05em;
-            height: 1.3em;
+            top: 0;
+            bottom: 0;
             border-right: 0.1em solid #ffb666;
             animation: animation-search-input-line 0.8s infinite;
         }
+    }
 
-        &.filled{
-            color: #fff;
-
-            &::after{
-                position: static;
-                height: 1.1em;
-                margin-left: 0.1em;
-                vertical-align: middle;
-                margin-top: -0.2em;
-            }
-        }
+    &__input.focus &__caret::after{
+        border-right-width: 0.15em;
     }
 
     // Строка поиска: голос, текст, последние запросы, список истории

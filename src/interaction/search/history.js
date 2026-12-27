@@ -12,11 +12,13 @@ let IN_LIST = 50
 
 /**
  * История поиска в строке ввода: пара последних запросов и кнопка полного списка
- * @param {object} [params]
- * @param {jQuery} [params.append] - блок, кнопки которого участвуют в навигации по строке
+ * @param {object} params
+ * @param {jQuery} [params.bar] - вся строка ввода, если её кнопки участвуют в навигации вместе с запросами
+ * @param {function} params.step - сдвинуть курсор в тексте, возвращает false, если двигать нечего
  */
-function History(params = {}){
+function History(params){
     let html = $('<div class="search-history"></div>'),
+        line = params.bar || html,
         last,
         stale = false // список изменился, а кнопки ещё старые
 
@@ -125,15 +127,15 @@ function History(params = {}){
         Controller.add('search_history',{
             toggle: ()=>{
                 // Запросы на узком экране скрыты, поэтому берём только видимое
-                let buttons = html.find('.selector').add(params.append ? params.append.find('.selector') : []).toArray().filter(elem=>elem.offsetParent !== null)
+                let buttons = line.find('.selector').toArray().filter(elem=>elem.offsetParent !== null)
 
                 if(typeof x == 'number') last = buttons[nearest(buttons.map(elem=>elem.getBoundingClientRect()), x)]
                 else if(!last) last = html.find('.selector').toArray().filter(elem=>elem.offsetParent !== null)[0] || buttons[0]
 
                 x = false
 
-                Controller.collectionSet(html, params.append || false, true)
-                Controller.collectionFocus(last, html)
+                Controller.collectionSet(line, false, true)
+                Controller.collectionFocus(last, line)
             },
             update: ()=>{},
             up: ()=>{
@@ -143,9 +145,11 @@ function History(params = {}){
                 this.listener.send('down')
             },
             right: ()=>{
-                Navigator.move('right')
+                if(!params.step(1)) Navigator.move('right')
             },
             left: ()=>{
+                if(params.step(-1)) return
+
                 if(Navigator.canmove('left')) Navigator.move('left')
                 else this.listener.send('left')
             },
@@ -170,7 +174,7 @@ function History(params = {}){
      * @return {boolean}
      */
     this.available = function(){
-        return this.any() || Boolean(params.append && params.append.find('.selector').length)
+        return line.find('.selector').length > 0
     }
 
     this.render = function(){

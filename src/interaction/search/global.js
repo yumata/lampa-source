@@ -124,8 +124,9 @@ function createSources(){
 
 function createHistory(){
     history = new History({
-        // Кнопка голоса в той же строке, стрелками на неё переходят вместе с запросами
-        append: search.find('.search__voice')
+        // В той же строке голос и текст, по ним ходят вместе с запросами. У системного поля свой фокус
+        bar: keyboard.system() ? false : search.find('.search__bar'),
+        step: (direction)=>Bar.step(keyboard, direction)
     })
 
     history.create()
@@ -160,7 +161,7 @@ function createKeyboard(){
     keyboard.listener.follow('change',(event)=>{
         input = event.value
 
-        Bar.text(search, input)
+        Bar.text(search, input, keyboard)
 
         sources.search(input)
     })

@@ -9,6 +9,7 @@ import Lang from '../../core/lang'
 import Layers from './layers'
 import Display from './display'
 import Navigation from './navigation'
+import Caret from './caret'
 import Arrays from '../../utils/arrays'
 import Select from '../select'
 import Utils from '../../utils/utils'
@@ -47,6 +48,8 @@ function Keyboard(params = {}){
     let mobile = Platform.screen('mobile') && params.textarea
     let is_electron = Platform.is('electron')
     let navigation = new Navigation()
+    let caret = null // позиция курсора; null — в конце текста, следует за набором
+    let typed = 0 // длина текста до нажатия клавиши
 
     if(params.keyboard){
         simple = params.keyboard !== 'lampa'
@@ -246,9 +249,16 @@ function Keyboard(params = {}){
                 onRender: this._grid,
 
                 onChange: (value)=>{
+                    if(caret !== null) caret += value.length - typed
+
                     this.listener.send('change', {value: value})
                 },
                 onKeyPress: (button)=>{
+                    // Библиотека вставляет букву в свою позицию, но сбрасывает её при каждом нажатии на пульте
+                    typed = _keyboard.getInput().length
+
+                    _keyboard.setCaretPosition(caret)
+
                     if(Date.now() - press < 100) return
 
                     press = Date.now()
@@ -306,10 +316,10 @@ function Keyboard(params = {}){
                         },300)
                     }
                     else if(button === '{SPACE}'){
-                        this.value(_keyboard.getInput() + ' ')
+                        this._edit(Caret.insert(_keyboard.getInput(), this.caret(), ' '))
                     }
                     else if(button === '{BKSP}'){
-                        this.value(_keyboard.getInput().slice(0, -1))
+                        this._edit(Caret.erase(_keyboard.getInput(), this.caret()))
                     }
                     else if(button === '{ENTER}' || button === '{SEARCH}'){
                         this.listener.send('enter')
@@ -436,7 +446,63 @@ function Keyboard(params = {}){
         }
     }
 
+    /**
+     * Позиция курсора в тексте. Только для клавиш lampa, системное поле ведёт курсор само
+     * @return {number}
+     */
+    this.caret = function(){
+        return caret === null ? _keyboard.getInput().length : caret
+    }
+
+    /**
+     * Поставить курсор
+     * @param {number} position
+     */
+    this.moveCaret = function(position){
+        let length = _keyboard.getInput().length
+
+        caret = position >= length ? null : Math.max(0, position)
+
+        this.listener.send('caret', {position: this.caret()})
+    }
+
+    /**
+     * Сдвинуть курсор на символ
+     * @param {number} direction - -1 влево, 1 вправо
+     * @return {boolean} false, если курсор уже на краю
+     */
+    this.stepCaret = function(direction){
+        let from = this.caret()
+        let to   = Caret.step(_keyboard.getInput(), from, direction)
+
+        if(to === from) return false
+
+        this.moveCaret(to)
+
+        return true
+    }
+
+    /**
+     * Правка на месте курсора
+     * @param {{value:string, position:number}} result
+     */
+    this._edit = function(result){
+        _keyboard.setInput(result.value)
+
+        last_value = result.value
+
+        caret = result.position >= result.value.length ? null : result.position
+
+        this.listener.send('change', {value: result.value})
+    }
+
+    /**
+     * Задать весь текст. Курсор встаёт в конец
+     * @param {string} value
+     */
     this.value = function(value){
+        caret = null
+
         if(simple){
             input.val(value)
 

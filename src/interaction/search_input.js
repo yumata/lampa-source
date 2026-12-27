@@ -39,7 +39,7 @@ function SearchInput(params = {}){
     function change(text){
         input = text
 
-        Bar.text(search, input)
+        Bar.text(search, input, keyboard)
     }
 
     $('body').append(search)
