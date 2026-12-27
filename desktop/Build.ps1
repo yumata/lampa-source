@@ -1,6 +1,7 @@
-param([switch]$Test,[switch]$TestPlayer,[switch]$SkipWeb,[switch]$TestConnection)
+param([switch]$Test,[switch]$TestPlayer,[switch]$SkipWeb,[switch]$TestConnection,[switch]$TestDevices)
 $ErrorActionPreference='Stop'
-Set-Location $PSScriptRoot
+Push-Location $PSScriptRoot
+try {
 $root=(Resolve-Path ..).Path
 if(!$SkipWeb) {
     Push-Location $root
@@ -45,7 +46,7 @@ try {
     } finally { $web.Dispose() }
 } finally { $stream.Dispose() }
 New-Item -ItemType Directory -Force bin/Playback | Out-Null
-$out=if($TestConnection){'bin/ConnectionTest.exe'}elseif($TestPlayer){'bin/Playback/IskraPlayerTest.exe'}elseif($Test){'bin/LampaTest.exe'}else{'bin/ISKRA.exe'}
+$out=if($TestDevices){'bin/DeviceTest.exe'}elseif($TestConnection){'bin/ConnectionTest.exe'}elseif($TestPlayer){'bin/Playback/IskraPlayerTest.exe'}elseif($Test){'bin/LampaTest.exe'}else{'bin/ISKRA.exe'}
 $flags=@('/nologo','/target:winexe','/platform:x64','/optimize+','/langversion:latest','/nostdlib+','/win32icon:Resources/web/icons/iskra.ico',"/out:$out","/resource:$zip,web.zip",'/resource:../LICENSE,Lampa.LICENSE.txt',"/resource:$wv/runtimes/win-x64/native/WebView2Loader.dll,WebView2Loader.dll")
 foreach ($lib in 'mscorlib','System','System.Core','System.Drawing','System.Windows.Forms','System.IO.Compression','System.Net.Http'){$flags+="/reference:$fx/$lib.dll"}
 foreach ($lib in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll'){
@@ -54,11 +55,11 @@ foreach ($lib in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinFo
 }
 foreach ($file in 'WebView2.LICENSE.txt','WebView2.NOTICE.txt','SOURCES.txt'){$flags+="/resource:Resources/$file,$file"}
 $flags+='/resource:bin/LampaRoom.exe,LampaRoom.exe','/resource:Room/Go.LICENSE.txt,Go.LICENSE.txt'
-if($TestPlayer){$flags+='/define:QA';$flags+='PlayerTest.cs'}elseif($Test){$flags+='/define:QA';$flags+='Test.cs'}
+if($TestDevices){$flags+='/define:QA,DEVICE_TEST';$flags+='DeviceTest.cs'}elseif($TestPlayer){$flags+='/define:QA';$flags+='PlayerTest.cs'}elseif($Test){$flags+='/define:QA';$flags+='Test.cs'}
 $flags+="/reference:$fx/System.Web.Extensions.dll"
 $flags+='/resource:Resources/start.html,start.html','/resource:Resources/web/palette.js,palette.js','/resource:Resources/web/icons/iskra.svg,iskra.svg'
 if($TestConnection){$flags+='/target:exe','/main:ConnectionTest','ConnectionTest.cs'}
-dotnet $compiler @flags App.cs Window.cs RoomWindow.cs Library.cs ServerWindow.cs LocalServer.cs
+dotnet $compiler @flags App.cs Window.cs RoomWindow.cs Library.cs ServerWindow.cs LocalServer.cs Devices.cs
 if ($LASTEXITCODE) {throw 'Compilation failed'}
 $assembly=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Resolve-Path $out).Path))
 $resources=$assembly.GetManifestResourceNames()
@@ -70,3 +71,4 @@ if($TestConnection) {
     & (Resolve-Path $out).Path
     if($LASTEXITCODE){throw 'Connection tests failed'}
 }
+} finally { Pop-Location }

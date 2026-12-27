@@ -388,6 +388,7 @@ func serve(l net.Listener, h http.Handler) {
 	log.Fatal(srv.Serve(l))
 }
 func main() {
+	devices := flag.String("devices", "", "Local profile sharing on one private IPv4")
 	dedicated := flag.Bool("club", false, "Independent friends and sync server")
 	lib := flag.Bool("library", false, "Desktop download queue")
 	testPort := flag.Bool("test-port", false, "Isolated fixture")
@@ -397,6 +398,12 @@ func main() {
 	lan := flag.String("lan", "", "Private IPv4 for an ephemeral desktop room")
 	bind := flag.String("bind", "127.0.0.1:8787", "Loopback listener for HTTPS proxy")
 	flag.Parse()
+	if *devices != "" {
+		if err := devicesMain(*devices, *testPort); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *dedicated {
 		dedicatedClub(*bind)
 		return

@@ -67,7 +67,7 @@ async function open(mode,width=1280,height=720,options={}){
  await btn(phone,'Подключить')
  await tv.waitForSelector('.pairPin',{timeout:5000}).catch(async e=>{console.log(await phone.locator('.pairStatus').textContent());throw e})
  const code=await tv.locator('.pairPin').textContent()
- assert((await phone.locator('.pairStatus').textContent()).includes(code))
+ assert.equal(await phone.locator('.pairPin').textContent(),code)
 
  await tv.keyboard.press('ArrowRight');await tv.keyboard.press('Enter')
  await phone.waitForSelector('.pairStatus:text("Обновлено")')

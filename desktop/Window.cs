@@ -32,6 +32,9 @@ internal sealed partial class PlayerWindow : Form {
         Text=App.Title;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         layout.Apply(this);
+#if DEVICE_TEST
+        Opacity=0;ShowInTaskbar=false;
+#endif
         BackColor=Appearance.ColorAt(2);
         browser.Dock=DockStyle.Fill;
         browser.DefaultBackgroundColor=BackColor;
@@ -59,7 +62,7 @@ internal sealed partial class PlayerWindow : Form {
         runServer.Click+=(s,e)=>ServerPrompt();
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("О приложении",null,(s,e)=>MessageBox.Show(this,
-            "ISKRA 5.1.2   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
+            "ISKRA 5.1.3   ·   Windows x64\nLampa 3.5.5   ·   Внешний Server\n\nF10    Меню приложения\nF11    Полный экран\nCtrl+R    Обновить\n\nПрофиль и данные\n"+App.Root,App.Title,MessageBoxButtons.OK,MessageBoxIcon.Information));
         menu.Items.Add("Лицензии и исходные проекты",null,(s,e)=>Folder(Path.Combine(App.Root,"Licenses")));
         menu.Items.Add("Выйти\tAlt+F4",null,(s,e)=>Close());
         menu.Items.Add(new ToolStripSeparator());
@@ -205,7 +208,7 @@ internal sealed partial class PlayerWindow : Form {
 #if QA && !CHECKSTART
             endpoint="http://127.0.0.1:18090";
 #endif
-            var script="window.iskraLook='"+Appearance.Value+"';window.iskraEndpoint="+json.Serialize(endpoint)+";";
+            var script="window.iskraDeviceHost=true;window.iskraLook='"+Appearance.Value+"';window.iskraEndpoint="+json.Serialize(endpoint)+";";
             e.Response=web.Environment.CreateWebResourceResponse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(script)),200,"OK","Content-Type: application/javascript\r\nCache-Control: no-store");
             return;
         }
@@ -253,6 +256,8 @@ internal sealed partial class PlayerWindow : Form {
             };
             web.WebMessageReceived+=(s,args)=>{
                 if(closing||!args.Source.StartsWith(Origin+"/",StringComparison.Ordinal))return;
+                if(args.WebMessageAsJson=="\"devices:networks\""){DeviceOptions();return;}
+                if(args.WebMessageAsJson=="\"devices:stop\""){StopDevices();SendDevices("stopped");return;}
                 if(args.WebMessageAsJson.StartsWith("\"theme:",StringComparison.Ordinal)){
                     try{
                         Appearance.Save(args.TryGetWebMessageAsString().Substring(6));
@@ -269,7 +274,9 @@ internal sealed partial class PlayerWindow : Form {
                 }
                 if(args.WebMessageAsJson=="\"dismiss-menu\"" && menu.Visible)BeginInvoke((Action)MenuClose);
             };
+            web.ProcessFailed+=(s,args)=>{if(args.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited||args.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited)StopDevices();};
             web.NavigationStarting+=(s,args)=>{
+                if(args.Uri.StartsWith(Origin+"/",StringComparison.Ordinal))StopDevices();
                 if(!args.Uri.StartsWith(Origin+"/",StringComparison.Ordinal)){
                     args.Cancel=true;
                     var link=args.Uri;
@@ -280,6 +287,14 @@ internal sealed partial class PlayerWindow : Form {
                 args.Handled=true;
                 if(args.Uri==Origin+"/server"){
                     if(args.IsUserInitiated&&!closing)BeginInvoke((Action)ServerPrompt);
+                    return;
+                }
+                const string devicesUrl=Origin+"/devices/open/";
+                if(args.Uri.StartsWith(devicesUrl,StringComparison.Ordinal)){
+                    if(args.IsUserInitiated&&!closing && args.OriginalSourceFrameInfo?.Source?.StartsWith(Origin+"/",StringComparison.Ordinal)==true){
+                        string address=args.Uri.Substring(devicesUrl.Length);
+                        BeginInvoke((Action)(async()=>await StartDevices(address)));
+                    }else SendDevices("unavailable");
                     return;
                 }
                 const string queueUrl=Origin+"/queue/";
@@ -337,6 +352,6 @@ internal sealed partial class PlayerWindow : Form {
         base.OnFormClosing(e);
         if(e.Cancel||closing)return;
         closing=server.Closing=true;
-        monitor.Dispose();room?.Close();Hide();LibraryStop();browser.Dispose();bundle?.Dispose();menu.Dispose();server.Stop();
+        monitor.Dispose();StopDevices();room?.Close();Hide();LibraryStop();browser.Dispose();bundle?.Dispose();menu.Dispose();server.Stop();
     }
 }

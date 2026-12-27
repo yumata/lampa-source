@@ -82,3 +82,23 @@
 #cinemaDialog .pairRow b{font-size:1.06em;margin:.3em 0 1em}
 #cinemaDialog .pairRow small{opacity:.72}
 #cinemaDialog .devicePanel button{padding:.85em 1.25em;border-radius:.77em}
+#cinema .tools button.sharing::after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:#88d3b1;box-shadow:0 0 0 2px var(--canvas)}
+#cinemaDialog:has(.devicePanel){width:min(490px,92vw)}
+#cinemaDialog:has(.pairRow){width:min(665px,92vw)}
+#cinemaDialog .devicePanel :is(.pairNote,details){font-size:.9em;color:var(--muted);line-height:1.5;width:100%}
+#cinemaDialog .devicePanel summary{cursor:pointer;color:var(--paper)}
+#cinemaDialog .devicePanel details[open] p{margin-top:.65em}
+#cinemaDialog .devicePanel .pairAddress{user-select:text;-webkit-user-select:text;cursor:text;font-variant-numeric:tabular-nums}
+#cinemaDialog .devicePanel .pairStatus:empty{display:none}
+#cinemaDialog .devicePanel .pairStatus:not(:empty){font-size:1em}
+#cinemaDialog .devicePanel .pairRow p+small{margin-top:1.4em}
+#cinemaDialog .devicePanel .pairRow img{min-width:180px}
+#cinemaDialog .devicePanel .pairPeer{border-top:1px solid var(--raised);padding-top:.8em}
+#cinemaDialog .devicePanel .pairPeer button{padding:.62em .9em;font-size:.95em}
+#cinemaDialog .devicePanel select{color:var(--paper);background:var(--surface);border-radius:10px;border:1px solid var(--raised);padding:.8em;width:100%;font:inherit}
+#cinemaDialog .devicePanel .clubField{margin:0}
+@media(max-width:600px){
+ #cinemaDialog .devicePanel .pairRow{flex-direction:column;align-items:start}
+ #cinemaDialog .devicePanel .pairRow img{min-width:154px}
+ #cinemaDialog .devicePanel button{min-height:44px}
+}

@@ -114,9 +114,9 @@ root.addEventListener('error',e=>{
 const dialog=document.createElement('dialog');dialog.id='cinemaDialog';document.body.append(dialog);
 dialog.addEventListener('cancel',()=>{joinAfter=''});
 const toast=document.createElement('div');toast.id='cinemaToast';toast.setAttribute('role','status');document.body.append(toast);
-let toastTimer;
+let toastTimer,devices;
 function tell(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2200)}
-function save(){try{$$('.linkedLists').forEach(el=>el.refreshLists?.());localStorage.setItem(key,JSON.stringify(state))}catch{tell('Недостаточно места для сохранения изменений')}}
+function save(){try{$$('.linkedLists').forEach(el=>el.refreshLists?.());localStorage.setItem(key,JSON.stringify(state));devices?.edited()}catch{tell('Недостаточно места для сохранения изменений')}}
 const id=c=>(c.media_type==='tv'||c.original_name||c.first_air_date?'tv':'movie')+'_'+Number(c.id);
 const title=c=>c.title||c.name||c.original_title||c.original_name||'Без названия';
 const year=c=>(c.release_date||c.first_air_date||'').slice(0,4);
@@ -2645,22 +2645,7 @@ function createNetwork(){
   return JSON.parse(JSON.stringify(fields))
  }
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- // Merge per title against the last acknowledged snapshot, including deletions.
- function merge(base,mine,theirs){
-  const out={};
-  for(const section of Object.keys(mine)){
-   const a=base[section]||{},b=mine[section],c=theirs[section]||{},o=Object.create(null);
-   for(const k of new Set([...Object.keys(c),...Object.keys(b)])){
-    if(['__proto__','prototype','constructor'].includes(k))continue;
-    const l=Object.hasOwn(b,k)?b[k]:undefined,r=Object.hasOwn(c,k)?c[k]:undefined;
-    let v=same(l,a[k])?r:l;
-    if(section==='positions'&&l&&r&&l.updated<r.updated)v=r;
-    if(v!==undefined)o[k]=v
-   }
-   out[section]=o
-  }
-  return out
- }
+ const merge=(base,mine,theirs)=>window.IskraDevices.merge(base,mine,theirs,id);
  function apply(data){
   for(const k of ['seen','skip','later','lists','shows','following','actors'])state[k]=data[k]||{};
   state.boards=validBoards(data.boards);
@@ -2869,7 +2854,7 @@ function createNetwork(){
  return {snapshot,apply,merge,hostInfo,markup,act,uid:()=>conn.ID||me.uid}
 }
 const network=createNetwork();
-const devices=window.IskraDevices.init({key,snapshot:network.snapshot,merge:network.merge,
+devices=window.IskraDevices.init({key,snapshot:network.snapshot,merge:network.merge,
  open:html=>showDownloadDialog('Мои устройства',html),
  apply(data){
   network.apply(data)
@@ -3375,7 +3360,7 @@ function sectionAction(k){
  const to={main:'home',subscribes:'news',favorite:'media',tiers:'tiers',downloads:'downloads',history:'history',playlists:'playlists'};
  if(Object.hasOwn(to,k))return showSection(to[k]);
  if(k==='settings')return showSettings();
- if(k==='about')return showDownloadDialog('ISKRA · 5.1.2','<p>Кинотеатр для Windows на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
+ if(k==='about')return showDownloadDialog('ISKRA · 5.1.3','<p>Кинотеатр для Windows на основе Lampa 3.5.5. Каталог и публичные плейлисты предоставляет TMDB. Проекты и лицензии доступны через F10.</p>');
  legacyAction(k)
 }
 const sortNames={popular:'Популярные',taste:'Для тебя',rating:'Высшие оценки',votes:'По числу оценок',newest:'Сначала новые',oldest:'Сначала старые'}
