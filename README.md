@@ -1,4 +1,10 @@
-# ISKRA для Windows
+# ISKRA для TV, телефона, браузера и Windows
+
+Экспериментальная ветка `iskra-tv`. [Настройка, QR, управление с пульта и сборка](devices/README.md).
+
+Для общего профиля откройте значок телефона справа сверху на Android TV. На другом устройстве можно открыть ссылку с экрана ТВ или подключиться из приложения этой ветки. В стабильном выпуске Windows 5.1.1 этой функции ещё нет.
+
+## Стабильная версия для Windows
 
 **[Скачать ISKRA 5.1.1 · Windows x64 · EXE](https://github.com/CyberRat-blip/ISKRA/releases/download/v5.1.1/ISKRA-5.1.1-win-x64.exe)**  ·  [Последний выпуск](https://github.com/CyberRat-blip/ISKRA/releases/latest)  ·  [Руководство](https://github.com/CyberRat-blip/ISKRA/blob/iskra-desktop/desktop/README.md)
 

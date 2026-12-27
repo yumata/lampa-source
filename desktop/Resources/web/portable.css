@@ -72,3 +72,13 @@
  .portable:not(.tv) #cinemaDialog :is(.sourceRow,.sourceFilters,.sourcePlayer,.dlBtns){flex-wrap:wrap}
  .portable:not(.tv) :is(#cinema,#cinemaDialog) :is(input,select){min-width:0;font-size:16px;max-width:100%}
 }
+#cinemaDialog .devicePanel{display:flex;align-items:center;flex-wrap:wrap;gap:.9em;overflow-wrap:anywhere;margin-top:1.2em}
+#cinemaDialog .devicePanel :is(p,b,small,strong){display:block;width:100%;line-height:1.45;margin:0}
+#cinemaDialog .devicePanel .pairStatus{color:var(--accent);font-weight:600}
+#cinemaDialog .devicePanel input{width:100%;font-size:1em}
+#cinemaDialog .devicePanel .pairPin{font-size:2.55em;font-variant-numeric:tabular-nums;letter-spacing:.18em}
+#cinemaDialog .pairRow,#cinemaDialog .pairPeer{display:flex;width:100%;gap:1.3em;align-items:center;justify-content:space-between}
+#cinemaDialog .pairRow img{display:block;width:min(21vw,13em);height:auto;border-radius:.65em;image-rendering:pixelated}
+#cinemaDialog .pairRow b{font-size:1.06em;margin:.3em 0 1em}
+#cinemaDialog .pairRow small{opacity:.72}
+#cinemaDialog .devicePanel button{padding:.85em 1.25em;border-radius:.77em}

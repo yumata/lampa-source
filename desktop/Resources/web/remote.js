@@ -119,7 +119,7 @@
  }
  if(!tv){
   const narrow=matchMedia('(max-width:900px)')
-  const shorten=()=>{for(const [name,short] of Object.entries({browse:'Для вас',media:'Моё',playlists:'Списки',tiers:'Тиры'})){
+  const shorten=()=>{for(const [name,short] of Object.entries({browse:'Для вас',media:'Моё',playlists:'Списки',tiers:'Тир-лист'})){
    const button=$('#cinema nav [data-go='+name+']')
    if(!button)continue
    button.title ||= button.textContent

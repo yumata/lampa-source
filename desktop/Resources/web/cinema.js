@@ -17,6 +17,7 @@ window.addEventListener('pointerdown',e=>{if(!e.target.closest('.lampa-desktop-m
 window.addEventListener('wheel',dismiss,{passive:true,capture:true});
 window.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()},true);
 const icons={
+ phone:'<rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M11 18.5h2"/>',
  bell:'<path d="M5 10a7 7 0 0 1 14 0c0 6 2 6 2 7H3c0-1 2-1 2-7M9 20a4 4 0 0 0 6 0"/>',
  download:'<path d="M12 2v13m-5-5 5 5 5-5M3 16v5h18v-5"/>',
  profile:'<circle cx="12" cy="8" r="4"/><path d="M3 21c0-9 18-9 18 0"/>',
@@ -85,7 +86,7 @@ root.innerHTML=`<header><button class="brand" data-go="home" aria-label="ISKRA �
  <button data-go="catalog">Каталог</button>
  <button data-go="browse">Рекомендации</button><button data-go="media">Медиатека</button>
  <button data-go="playlists">Плейлисты</button><button data-go="tiers">Тир-листы</button></nav>
-<div class="tools">${btn('downloads','download','Загрузки и очередь','class="jobsIcon"')}${btn('search','search','Поиск')}<button class="avatar32" data-go="profile" aria-label="Профиль и друзья" title="Профиль и друзья">${avatar(me)}</button>${btn('options','menu','Меню','aria-expanded="false"')}</div></header><main></main>`;
+<div class="tools">${btn('devices','phone','Мои устройства')}${btn('downloads','download','Загрузки и очередь','class="jobsIcon"')}${btn('search','search','Поиск')}<button class="avatar32" data-go="profile" aria-label="Профиль и друзья" title="Профиль и друзья">${avatar(me)}</button>${btn('options','menu','Меню','aria-expanded="false"')}</div></header><main></main>`;
 document.body.append(root);
 document.dispatchEvent(new Event('iskra-ready'));
 const desk=document.createElement('div');
@@ -754,7 +755,7 @@ function deleteProfile(){
   if(load(key+'-network').Host)lib('clubStop')
   await IskraPortrait.clear(me.uid)
   delete profiles[current]
-  for(const suffix of ['','-initial','-network','-network-base','-tracks'])localStorage.removeItem(key+suffix)
+  for(const suffix of ['','-initial','-network','-network-base','-tracks','-devices','-devices-base'])localStorage.removeItem(key+suffix)
   if(!Object.keys(profiles).length)profiles[crypto.randomUUID()]={name:'Зритель',avatar:'🍿',uid:crypto.randomUUID().slice(0,8)}
   saveProfiles();localStorage.setItem(prefix+'-current',Object.keys(profiles)[0]);location.reload()
  }
@@ -1392,6 +1393,7 @@ function streamFallback(c){
 function applicationAction(e){
  const el=e.target.closest('[data-go]');if(!el||el.disabled)return;
  const {go:a,i,val}=el.dataset;
+ if(a==='devices'){hideOptions();devices.show();return}
  if(a==='options'){
   desk.hidden=!desk.hidden;el.setAttribute('aria-expanded',String(!desk.hidden));return
  }
@@ -1794,6 +1796,7 @@ function openServer(){
  window.open(location.origin+'/server','_blank')
 }
 function requireServer(){
+ if(window.iskraPlatform)return portableServer()
  showDownloadDialog('Server не подключён','<p>Чтобы смотреть раздачи и загружать фильмы, подключите сервер. Вы можете указать адрес работающего Server.</p><div class="formFoot"><button class="secondary" data-go="cancel">Отмена</button><button class="primary" data-go="openServer">Подключить сервер</button></div>')
 }
 function showDownloadDialog(top,html){
@@ -2022,7 +2025,7 @@ function downloadPage(){
 let sourceRows=[],sourceCard=null,togetherMode=false,replacing=null;
 async function tsAPI(path,body){
  const base=window.iskraEndpoint
- if(!base)throw Error('Подключите Server через F10')
+ if(!base)throw Error('Подключите Server в настройках')
  const res=await fetch(base+path,{credentials:'omit',redirect:'error',method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(14000)});
  if(!res.ok)throw Error('Проверьте соединение с Server');
  return res.json();
@@ -2863,9 +2866,17 @@ function createNetwork(){
  if(window.chrome?.webview)lib('clubInfo');
  if(active()&&!conn.Host)setTimeout(()=>run(poll),200);
  setInterval(()=>{if(active())run(poll)},12000);
- return {hostInfo,markup,act,uid:()=>conn.ID||me.uid}
+ return {snapshot,apply,merge,hostInfo,markup,act,uid:()=>conn.ID||me.uid}
 }
 const network=createNetwork();
+const devices=window.IskraDevices.init({key,snapshot:network.snapshot,merge:network.merge,
+ open:html=>showDownloadDialog('Мои устройства',html),
+ apply(data){
+  network.apply(data)
+  $('.tools .avatar32',root).innerHTML=avatar(me)
+  if(!root.hidden&&!views.length&&!activeList&&['home','tiers','playlists','media','history','later','seen'].includes(page)&&!$('input:focus,textarea:focus',main)&&(!dialog.open||$('.devicePanel',dialog)))go(page,true)
+ }
+})
 function copyField(label,value){
  return `<label class="copyField"><small>${label}</small><input readonly aria-label="${label}" value="${esc(value)}"><button data-go="copyField" type="button" title="Скопировать" aria-label="Скопировать ${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1"/></svg></button></label>`
 }
@@ -2881,7 +2892,7 @@ function profilePage(){
  main.innerHTML=body(heading('Профиль',act('newProfile','Новый профиль'))+
  `<div class="profileCover">${coverImage(me.cover)}<button class="secondary" data-go="editProfile">Фото и обложка</button></div><div class="namePlate"><button class="avatar32" data-go="editProfile" aria-label="Изменить фото профиля">${avatar(me)}</button>${copyField('Имя',me.name)}<div class="identityId">${copyField('ID',network.uid())}</div></div>
  ${Object.keys(profiles).length>1?`<div class="profiles">${Object.entries(profiles).map(([p,u])=>`<button class="${p===current?'primary':'secondary'}" data-val="${p}" data-go="switch">${esc(u.name)}</button>`).join('')}</div>`:''}
- ${playerSetting()}${previewSettings()}${network.markup()}
+ ${window.iskraPlatform?act('devices','Мои устройства'):playerSetting()+previewSettings()+network.markup()}
  <section class="clubPanel">
  <div class="statRow">${stats.map(([n,t])=>`<div><b>${n}</b><small>${t}</small></div>`).join('')}</div>
  <p>Любимые жанры · ${esc(most(cards.flatMap(c=>genres(c).map(g=>genre[g]))))}<br>Чаще всего в кадре · ${esc(most(cards.flatMap(c=>state.actors[id(c)]||[])))}</p>

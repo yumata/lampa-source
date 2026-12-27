@@ -17,6 +17,11 @@ function Invoke-AndroidTool($tool,[string[]]$params){
  if($LASTEXITCODE){throw "$tool failed, exit $LASTEXITCODE"}
 }
 $out=(New-Item -Type Directory -Force -Path "$env:TEMP\iskra-tv-$([Guid]::NewGuid().ToString('N'))").FullName
+$jar="$out\nanohttpd.jar"
+$cache='build/nanohttpd-2.3.1.jar'
+if(!(Test-Path $cache)){Invoke-WebRequest -Uri 'https://repo.maven.apache.org/maven2/org/nanohttpd/nanohttpd/2.3.1/nanohttpd-2.3.1.jar' -OutFile $cache}
+if((Get-FileHash $cache).Hash -ne 'DE864C47818157141A24C9ACB36DF0C47D7BF15B7FF48C90610F3EB4E5DF0E58'){throw 'Unexpected NanoHTTPD checksum'}
+Copy-Item -LiteralPath $cache -Destination $jar
 $assets=(New-Item -Type Directory -Path "$out\assets\app").FullName
 New-Item -Type Directory -Path "$out\class" | Out-Null
 foreach($item in Get-Content 'build/iskra-assets.txt'){
@@ -26,6 +31,7 @@ foreach($item in Get-Content 'build/iskra-assets.txt'){
 }
 $mode=if($Phone){'phone'}else{'tv'}
 "window.iskraPlatform='$mode';" | Set-Content "$assets\session.js" -Encoding utf8
+Copy-Item -LiteralPath 'android/NanoHTTPD-LICENSE.txt' -Destination $assets
 Copy-Item -LiteralPath 'LICENSE' -Destination "$assets\LICENSE.txt"
 Copy-Item -Recurse -LiteralPath 'android/app/res' -Destination "$out\res"
 $manifest=Get-Content -Raw 'android/app/AndroidManifest.xml'
@@ -34,15 +40,24 @@ if($Phone){
 }
 $manifest | Set-Content "$out\AndroidManifest.xml" -Encoding utf8
 Invoke-AndroidTool "$tools\aapt2.exe" @('compile','--dir',"$out\res",'-o',"$out\res.zip")
-Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code','50102','--version-name','5.1.2','-A',"$out\assets",'-o',"$out\app.apk","$out\res.zip")
+Invoke-AndroidTool "$tools\aapt2.exe" @('link','-I',$lib,'--manifest',"$out\AndroidManifest.xml",'--version-code','50102','--version-name','5.1.2','-o',"$out\app.apk","$out\res.zip")
 Copy-Item -Recurse -LiteralPath 'android/app/src' -Destination "$out\src"
 Push-Location $out
 try {
 $src=@(Get-ChildItem 'src/*.java'|Select-Object -ExpandProperty FullName)
-Invoke-AndroidTool 'javac.exe' (@('-parameters','-encoding','UTF-8','-source','8','-target','8','-Xlint:-options','-classpath',$lib,'-d',"$out\class")+$src)
+Invoke-AndroidTool 'javac.exe' (@('-parameters','-encoding','UTF-8','-source','8','-target','8','-Xlint:-options','-classpath',"$lib;$jar",'-d',"$out\class")+$src)
 Invoke-AndroidTool 'jar.exe' @('cf',"$out\code.jar",'-C',"$out\class",'.')
-Invoke-AndroidTool "$tools\d8.bat" @('--release','--lib',$lib,'--min-api','26','--output',$out,"$out\code.jar")
-Invoke-AndroidTool 'jar.exe' @('uf',"$out\app.apk",'-C',$out,'classes.dex')
+Invoke-AndroidTool "$tools\d8.bat" @('--release','--lib',$lib,'--min-api','26','--output',$out,"$out\code.jar",$jar)
+# Use jar for the asset subtree. Windows aapt2 can write backslashes into nested asset names.
+Invoke-AndroidTool 'jar.exe' @('uf',"$out\app.apk",'-C',$out,'classes.dex','-C',$out,'assets')
+$packed=[IO.Compression.ZipFile]::OpenRead("$out\app.apk")
+try {
+ foreach($file in Get-ChildItem $assets -Recurse -File){
+  $name=[IO.Path]::GetRelativePath($out,$file.FullName).Replace([char]92,[char]47)
+  $entry=$packed.GetEntry($name)
+  if(!$entry -or $entry.Length -ne $file.Length){throw "Invalid APK path or size: $name"}
+ }
+} finally { $packed.Dispose() }
 Invoke-AndroidTool "$tools\zipalign.exe" @('-f','4',"$out\app.apk","$out\aligned.apk")
 $ks="$env:USERPROFILE\.android\debug.keystore"
 if(!(Test-Path -LiteralPath $ks)){throw 'Create the standard debug keystore in Android Studio first'}

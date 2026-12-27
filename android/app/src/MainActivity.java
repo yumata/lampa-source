@@ -15,6 +15,56 @@ public final class MainActivity extends Activity {
     private WebView browser;
     private ValueCallback<Uri[]> picker;
     private boolean tv;
+    private volatile DeviceServer server;
+    private void stopHome(){
+        DeviceServer old=server;
+        server=null;
+        if(old!=null)new Thread(old::stop).start();
+    }
+    private String exchange(String data) throws Exception{
+        DeviceServer owner=server;
+        if(owner==null)throw new IOException();
+        java.util.concurrent.CountDownLatch ready=new java.util.concurrent.CountDownLatch(1);
+        String[] reply={null};
+        runOnUiThread(()->{
+            if(browser==null||server!=owner)return;
+            String script="JSON.stringify(window.iskraHandle("+org.json.JSONObject.quote(data)+"))";
+            browser.evaluateJavascript(script,raw->{
+                try{reply[0]=(String)new org.json.JSONTokener(raw).nextValue();}
+                catch(Exception ignored){}
+                ready.countDown();
+            });
+        });
+        if(!ready.await(5,java.util.concurrent.TimeUnit.SECONDS)||reply[0]==null||server!=owner)throw new IOException();
+        return reply[0];
+    }
+    private void startHome(JsPromptResult result){
+        new Thread(()->{
+            try{
+                android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+                android.net.Network network=cm.getActiveNetwork();
+                android.net.NetworkCapabilities caps=cm.getNetworkCapabilities(network);
+                if(caps==null||!(caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                    ||caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)))throw new IOException();
+                for(android.net.LinkAddress local:cm.getLinkProperties(network).getLinkAddresses()){
+                    java.net.InetAddress ip=local.getAddress();
+                    if(!(ip instanceof java.net.Inet4Address)||!ip.isSiteLocalAddress())continue;
+                    String address=ip.getHostAddress();
+                    DeviceServer host=new DeviceServer(address,name->getAssets().open("app/"+name),this::exchange);
+                    host.start(5000,true);
+                    runOnUiThread(()->{
+                        if(browser==null||isFinishing()||server!=null){new Thread(host::stop).start();result.cancel();return;}
+                        server=host;
+                        result.confirm("http://"+address+":"+DeviceServer.PORT);
+                    });
+                    return;
+                }
+            }catch(Exception ignored){}
+            runOnUiThread(()->result.confirm(""));
+        }).start();
+    }
+
+
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -42,6 +92,7 @@ public final class MainActivity extends Activity {
             });
         }
         browser.setWebViewClient(new WebViewClient(){
+            @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){stopHome();}
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){
                 String url=req.getUrl().toString();
                 if(!url.startsWith(HOME))return null;
@@ -74,6 +125,16 @@ public final class MainActivity extends Activity {
             }
         });
         browser.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onJsPrompt(WebView view,String url,String message,String value,JsPromptResult result){
+                if(!tv||!url.startsWith(HOME)||!message.startsWith("ISKRA:"))return false;
+                if(message.equals("ISKRA:stop")){stopHome();result.confirm("");return true;}
+                if(!message.equals("ISKRA:start")||server!=null){result.cancel();return true;}
+                new AlertDialog.Builder(MainActivity.this).setTitle("Подключить устройства?")
+                    .setMessage("В домашней сети откроется веб-версия ISKRA. Доступ к профилю нужно подтвердить на телевизоре.")
+                    .setOnCancelListener(d->result.cancel()).setNegativeButton("Отмена",(d,w)->result.cancel())
+                    .setPositiveButton("Включить",(d,w)->startHome(result)).show();
+                return true;
+            }
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams request){
                 if(picker!=null)picker.onReceiveValue(null);
                 picker=cb;
@@ -128,6 +189,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();browser.onResume();}
     @Override protected void onDestroy(){
+        stopHome();
         if(picker!=null)picker.onReceiveValue(null);
         ((ViewGroup)browser.getParent()).removeView(browser);
         browser.destroy();browser=null;super.onDestroy();
