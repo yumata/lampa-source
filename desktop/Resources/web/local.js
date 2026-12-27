@@ -1,5 +1,16 @@
 // The desktop session is supplied by the native launcher, not by plugin storage.
 (function () {
+    if(window.iskraCross && window.iskraShell){
+        window.chrome ||= {};
+        // contextBridge freezes transferred values. The queue updates its own
+        // copy in place when progress events arrive.
+        window.chrome.webview = {
+            postMessage: window.iskraShell.postMessage,
+            addEventListener(type, listener) {
+                window.iskraShell.addEventListener(type, message => listener(structuredClone(message)));
+            }
+        };
+    }
     window.iskraDesktop = true;
     window.iskraEndpoint = window.iskraEndpoint || '';
     window.iskraServer = !!window.iskraEndpoint;

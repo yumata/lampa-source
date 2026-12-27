@@ -75,7 +75,7 @@ input,.file{width:100%;background:var(--panel);border:1px solid #ffffff21;paddin
 <script>
 'use strict'
 const $=id=>document.getElementById(id)
-const bridge=window.chrome.webview
+const bridge=window.iskraShell||window.chrome.webview
 let state={},fileMode=false
 const send=action=>bridge.postMessage(action)
 function busy(value){
