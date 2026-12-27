@@ -16,7 +16,7 @@ internal sealed partial class PlayerWindow : Form {
     readonly LocalServer server;
     readonly WebView2 browser=new WebView2();
     readonly Label splash=new Label {Dock=DockStyle.Fill,Text="",TextAlign=ContentAlignment.MiddleCenter,Font=new Font("Segoe UI",32,FontStyle.Bold),ForeColor=Color.White};
-    readonly Dictionary<string,byte[]> files=new Dictionary<string,byte[]>(StringComparer.Ordinal);
+    readonly Dictionary<string,ZipArchiveEntry> files=new Dictionary<string,ZipArchiveEntry>(StringComparer.Ordinal);
     readonly ContextMenuStrip menu=new ContextMenuStrip();
     readonly ToolStripMenuItem runServer=new ToolStripMenuItem("Управление Server…");
     readonly ToolStripMenuItem status=new ToolStripMenuItem("Запуск…"){Enabled=false};
@@ -157,14 +157,25 @@ internal sealed partial class PlayerWindow : Form {
             FormBorderStyle=FormBorderStyle.Sizable;Bounds=restored;WindowState=previous;
         }
     }
+    // WebView2 requests are handled on the UI thread. Keep only the ZIP index between requests.
+    ZipArchive bundle;
     void LoadFiles(){
-        using(var stream=App.Resource("web.zip"))using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
-            foreach(var entry in zip.Entries) {
-                using(var data=entry.Open())using(var buffer=new MemoryStream()){
-                    data.CopyTo(buffer);files["/"+entry.FullName.Replace('\\','/')]=buffer.ToArray();
-                }
+        bundle=new ZipArchive(App.Resource("web.zip"),ZipArchiveMode.Read);
+        foreach(var entry in bundle.Entries)files["/"+entry.FullName.Replace('\\','/')]=entry;
+    }
+    bool ReadEntry(string name,out byte[] bytes){
+        bytes=null;
+        if(!files.TryGetValue(name,out var entry))return false;
+        bytes=new byte[checked((int)entry.Length)];
+        using(var data=entry.Open()){
+            int count=0;
+            while(count<bytes.Length){
+                int n=data.Read(bytes,count,bytes.Length-count);
+                if(n<=0)throw new InvalidDataException("Incomplete web resource");
+                count+=n;
             }
         }
+        return true;
     }
     static string Mime(string name){
         switch(Path.GetExtension(name).ToLowerInvariant()){
@@ -201,7 +212,7 @@ internal sealed partial class PlayerWindow : Form {
         if(name=="/")name="/index.html";
         byte[] bytes=null;
         if(e.Request.Method=="GET"||e.Request.Method=="HEAD"){
-            if(!files.TryGetValue(name,out bytes) && System.Text.RegularExpressions.Regex.IsMatch(name,@"^/plugins/[A-Za-z0-9_-][A-Za-z0-9._-]*\.js$")){
+            if(!ReadEntry(name,out bytes) && System.Text.RegularExpressions.Regex.IsMatch(name,@"^/plugins/[A-Za-z0-9_-][A-Za-z0-9._-]*\.js$")){
                 try {
                     var path=Path.Combine(App.Plugins,Path.GetFileName(name));
                     if(File.Exists(path) && (File.GetAttributes(path)&FileAttributes.ReparsePoint)==0)bytes=File.ReadAllBytes(path);
@@ -220,11 +231,10 @@ internal sealed partial class PlayerWindow : Form {
     protected override async void OnShown(EventArgs e){
         base.OnShown(e);
         try {
-            var load=Task.Run((Action)LoadFiles);
+            LoadFiles();
             var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(App.Root,"Profile"));
             if(closing)return;
             await browser.EnsureCoreWebView2Async(env);
-            await load;
             if(closing)return;
             web=browser.CoreWebView2;
             web.Settings.AreHostObjectsAllowed=false;
@@ -327,6 +337,6 @@ internal sealed partial class PlayerWindow : Form {
         base.OnFormClosing(e);
         if(e.Cancel||closing)return;
         closing=server.Closing=true;
-        monitor.Dispose();room?.Close();Hide();LibraryStop();browser.Dispose();menu.Dispose();server.Stop();
+        monitor.Dispose();room?.Close();Hide();LibraryStop();browser.Dispose();bundle?.Dispose();menu.Dispose();server.Stop();
     }
 }
