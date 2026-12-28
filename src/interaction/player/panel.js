@@ -189,7 +189,7 @@ function init(){
         let point = e.originalEvent.touches[0] || e.originalEvent.changedTouches[0]
 
         touch = {
-            now: percent({clientX: Html.elem('position').width()}) * 100,
+            now: (Utils.appleStandalonePWA() ? timelineProgressRatio() : percent({clientX: Html.elem('position').width()})) * 100,
             from: percent(point) * 100,
         }
 
@@ -457,7 +457,22 @@ function addController(){
  * @param {object} e 
  * @returns {number}
  */
+function timelineProgressRatio(){
+    let timeline = Html.elem('timeline')[0]
+    let position = Html.elem('position')[0]
+    if(!timeline || !position) return 0
+    let width = timeline.getBoundingClientRect().width
+    return width > 0 ? Math.max(0, Math.min(1, position.getBoundingClientRect().width / width)) : 0
+}
+
 function percent(e){
+    if(Utils.appleStandalonePWA()){
+        let timeline = Html.elem('timeline')[0]
+        if(timeline){
+            let rect = timeline.getBoundingClientRect()
+            if(rect.width > 0) return Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+        }
+    }
     let offset = Html.elem('timeline').offset()
     let width  = Html.elem('timeline').width()
 

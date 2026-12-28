@@ -7,11 +7,18 @@ let timer
 let need_update = false
 let need_visible = false
 
+function updateOpenSelectboxViewport(){
+    if(!Utils.appleStandalonePWA()) return
+
+    let selectBody = document.querySelector('body.selectbox--open .selectbox__body')
+    if(selectBody) selectBody.style.maxHeight = window.innerWidth <= 480 ? (window.innerHeight * 0.6) + 'px' : 'unset'
+}
+
 function init(){
     window.screen_width  = window.innerWidth
     window.screen_height = window.innerHeight
 
-    $(window).on('resize', ()=>{
+    function updateViewport(){
         Lampa.Listener.send('resize_start')
 
         window.screen_width  = window.innerWidth
@@ -25,11 +32,44 @@ function init(){
 
             size()
 
+            updateOpenSelectboxViewport()
+
             update()
 
             Lampa.Listener.send('resize_end')
         },100)
-    })
+    }
+
+    $(window).on('resize', updateViewport)
+
+    if(Utils.appleStandalonePWA()){
+        let rotateTimer
+        let rotatingUntil = 0
+
+        function finishRotation(){
+            rotatingUntil = 0
+            if(!document.hidden) updateViewport()
+        }
+
+        function scheduleRotation(){
+            clearTimeout(rotateTimer)
+            let remaining = Math.max(0, rotatingUntil - Date.now())
+            rotateTimer = setTimeout(finishRotation, Math.min(350, remaining))
+        }
+
+        function onOrientation(){
+            rotatingUntil = Date.now() + 1200
+            scheduleRotation()
+        }
+
+        window.addEventListener('orientationchange', onOrientation)
+        if(window.screen.orientation && window.screen.orientation.addEventListener)
+            window.screen.orientation.addEventListener('change', onOrientation)
+        if(window.visualViewport)
+            window.visualViewport.addEventListener('resize', ()=>{
+                if(rotatingUntil > Date.now()) scheduleRotation()
+            })
+    }
 
     let follow = [
         'animation',

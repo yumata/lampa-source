@@ -777,6 +777,11 @@ function isPWA(){
     return pwa
 }
 
+function appleStandalonePWA(){
+    return /iphone|ipad|ipod/i.test(navigator.userAgent || '') &&
+        (navigator.standalone === true || isPWA())
+}
+
 function bigNumberToShort(number) {
     const suffixes = ['', 'K', 'M', 'M']; // Суффиксы для различных форматов
     const absoluteNumber = Math.abs(number); // Получаем абсолютное значение числа
@@ -1178,6 +1183,7 @@ export default {
     decodePG,
     trigger,
     isPWA,
+    appleStandalonePWA,
     bigNumberToShort,
     rewriteIfHTTPS,
     checkEmptyUrl,
