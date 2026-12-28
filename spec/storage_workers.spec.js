@@ -280,3 +280,14 @@ test('список без аккаунта достаётся первому п�
     select(1)
     expect(view()).toEqual(['a'])
 })
+
+test('пустое значение не роняет отправку и не уходит на сервер', ()=>{
+    start(null, 'object_object')
+    h.answer({})
+
+    Storage.set('view', {a: undefined, b: {id: 1}})
+
+    expect(()=>vi.advanceTimersByTime(2000)).not.toThrow()
+    expect(h.sent.map(a=>a.id)).toEqual(['b'])
+    expect(()=>worker.remove(undefined)).not.toThrow()
+})
