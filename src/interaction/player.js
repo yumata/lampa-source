@@ -422,6 +422,15 @@ function runWebOSPlayer(params){
 
 
 /**
+ * Название для внешнего плеера: имя файла без папок. В title слеш - часть названия ("Fate/Zero").
+ */
+function externalFileName(data){
+    let name = data.path ? String(data.path).split('/').pop() : data.title
+
+    return Utils.clearHtmlTags(name || '').trim()
+}
+
+/**
  * VidHub /play: позиция в секундах. 0 не шлём, чтобы плеер не сбрасывал свой resume.
  * https://vidhub.okaapps.com/3rd-party-app-integration/
  */
@@ -452,7 +461,7 @@ function vidhubPlayUrl(data){
 
     if(position > 0) query += '&position=' + position
 
-    let filename = Utils.clearHtmlTags(data.path || data.title || '').trim()
+    let filename = externalFileName(data)
 
     if(filename) query += '&filename=' + encodeURIComponent(filename)
 
@@ -496,8 +505,7 @@ function senplayerPlayUrl(data){
 
     if(position > 0) query += '&position=' + position
 
-    let raw = Utils.clearHtmlTags(data.path || data.title || '').trim()
-    let name = raw.split('/').pop()
+    let name = externalFileName(data)
 
     if(name) query += '&name=' + encodeURIComponent(name)
 
@@ -540,8 +548,7 @@ function nativePlayerPlayUrl(data){
 
     if(position > 0) query += '&position=' + position
 
-    let raw = Utils.clearHtmlTags(data.path || data.title || '').trim()
-    let filename = raw.split('/').pop()
+    let filename = externalFileName(data)
 
     if(filename) query += '&filename=' + encodeURIComponent(filename)
 
