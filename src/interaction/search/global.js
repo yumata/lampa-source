@@ -126,7 +126,8 @@ function createHistory(){
     history = new History({
         // В той же строке голос и текст, по ним ходят вместе с запросами. У системного поля свой фокус
         bar: keyboard.system() ? false : search.find('.search__bar'),
-        step: (direction)=>Bar.step(keyboard, direction)
+        step: (direction)=>Bar.step(keyboard, direction),
+        erase: ()=>Bar.erase(search, keyboard)
     })
 
     history.create()

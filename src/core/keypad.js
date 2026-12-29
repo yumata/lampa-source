@@ -2,6 +2,7 @@ import Subscribe from '../utils/subscribe'
 import Controller from './controller'
 import Orsay from './orsay'
 import Sound from './sound'
+import Platform from './platform'
 
 let philipse = {
 	play: typeof VK_PLAY !== 'undefined' ? VK_PLAY : typeof KEYCODE_MEDIA_PLAY !== 'undefined' ? KEYCODE_MEDIA_PLAY : -1,
@@ -146,8 +147,9 @@ function keydownHandle(e, keycode){
 	}
 
 	//Samsung stop
-	//70 - Samsung orsay
-	if(keycode == 413 || keycode == philipse.stop|| keycode == 70){
+	//178 - браузер, Android
+	//70 - Samsung orsay, на обычной клавиатуре это буква F
+	if(keycode == 413 || keycode == 178 || keycode == philipse.stop || (keycode == 70 && Platform.is('orsay'))){
 		Controller.trigger('stop');
 	}
 

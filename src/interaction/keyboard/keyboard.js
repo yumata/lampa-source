@@ -319,7 +319,7 @@ function Keyboard(params = {}){
                         this._edit(Caret.insert(_keyboard.getInput(), this.caret(), ' '))
                     }
                     else if(button === '{BKSP}'){
-                        this._edit(Caret.erase(_keyboard.getInput(), this.caret()))
+                        this.erase()
                     }
                     else if(button === '{ENTER}' || button === '{SEARCH}'){
                         this.listener.send('enter')
@@ -480,6 +480,13 @@ function Keyboard(params = {}){
         this.moveCaret(to)
 
         return true
+    }
+
+    /**
+     * Стереть символ слева от курсора. Только для клавиш lampa, в системном поле стирает система
+     */
+    this.erase = function(){
+        if(!simple && this.caret() > 0) this._edit(Caret.erase(_keyboard.getInput(), this.caret()))
     }
 
     /**
@@ -673,6 +680,10 @@ function Keyboard(params = {}){
             },
             right: ()=>{
                 this._horizontal('right')
+            },
+            // STOP на пульте
+            stop: ()=>{
+                this.erase()
             },
             back: ()=>{
                 this.listener.send('back')

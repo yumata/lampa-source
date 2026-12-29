@@ -153,6 +153,22 @@ function step(keyboard, direction){
 }
 
 /**
+ * Стереть символ, пока фокус в строке. На пустой текст фокус не встаёт, поэтому после последнего символа
+ * возвращаем его на клавиатуру
+ * @param {jQuery} html - окно
+ * @param {Keyboard} keyboard
+ */
+function erase(html, keyboard){
+    let field = html.find('.search__input')
+
+    if(!field.hasClass('filled')) return
+
+    keyboard.erase()
+
+    if(!field.hasClass('filled')) keyboard.toggle()
+}
+
+/**
  * Перевести фокус с клавиатуры в строку: на текст или кнопку голоса, что ближе.
  * На тексте «Влево» и «Вправо» двигают курсор, с края ведут на соседнюю кнопку. «Вниз» и OK возвращают на клавиатуру
  * @param {jQuery} html - окно
@@ -188,6 +204,10 @@ function toggle(html, keyboard){
         down: ()=>{
             keyboard.toggle()
         },
+        // STOP на пульте
+        stop: ()=>{
+            erase(html, keyboard)
+        },
         back: ()=>{
             keyboard.listener.send('back')
         }
@@ -200,5 +220,6 @@ export default {
     create,
     text,
     step,
+    erase,
     toggle
 }

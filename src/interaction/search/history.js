@@ -15,6 +15,7 @@ let IN_LIST = 50
  * @param {object} params
  * @param {jQuery} [params.bar] - вся строка ввода, если её кнопки участвуют в навигации вместе с запросами
  * @param {function} params.step - сдвинуть курсор в тексте, возвращает false, если двигать нечего
+ * @param {function} params.erase - стереть символ в тексте
  */
 function History(params){
     let html = $('<div class="search-history"></div>'),
@@ -152,6 +153,10 @@ function History(params){
 
                 if(Navigator.canmove('left')) Navigator.move('left')
                 else this.listener.send('left')
+            },
+            // STOP на пульте
+            stop: ()=>{
+                params.erase()
             },
             back: ()=>{
                 this.listener.send('back')
