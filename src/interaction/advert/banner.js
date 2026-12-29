@@ -47,7 +47,7 @@ function init(){
         if(Lampa.Player.opened() && Manager.coolingReady() && (can_show || vast_banner)){
             banner = can_show ? Manager.get(play_data, first) : vast_banner
 
-            console.log('Ad', 'show banner', banner)
+            console.log('Ad', 'show banner', banner ? banner.name : 'none')
 
             if(banner){
                 first = false

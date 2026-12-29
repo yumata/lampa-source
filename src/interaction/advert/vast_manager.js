@@ -5,6 +5,7 @@ import Platform from '../../core/platform'
 import Timer from '../../core/timer'
 import Arrays from '../../utils/arrays'
 import VPN from '../../core/vpn'
+import NativeRequest from '../../utils/native_request'
 
 class VastManager {
     constructor(params){
@@ -23,6 +24,9 @@ class VastManager {
         })
 
         this.params = params
+
+        // Lampa.Utils доступен плагинам, поэтому функцию запоминаем до их загрузки
+        this.protocol = Utils.protocol
     }
 
     init(){
@@ -40,64 +44,34 @@ class VastManager {
 
             if(!domain) return
 
-            let url = Utils.protocol() + domain + '/api/ad/get/' + self.params.api
-            let xhr = new XMLHttpRequest()
-
-            xhr.open('GET', url, true)
-            xhr.timeout = 10000
-
-            xhr.onload = function(){
-                if(xhr.status >= 200 && xhr.status < 300){
-                    try{
-                        let data = JSON.parse(xhr.responseText)
-
-                        if(data.ad && Arrays.isArray(data.ad)){
-                            self.data_loaded.ad = data.ad
-
-                            console.log('Ad', 'manager ' + self.params.api, 'loaded', self.data_loaded.ad.length)
-                        }
-                        else{
-                            console.log('Ad', 'manager ' + self.params.api, 'wrong format from', domain)
-
-                            pos++
-
-                            request()
-                        }
-                    }
-                    catch(e){
-                        console.log('Ad', 'manager ' + self.params.api, 'parse error from', domain)
-
-                        pos++
-
-                        request()
-                    }
-                }
-                else{
-                    console.log('Ad', 'manager ' + self.params.api, 'no load from', domain)
-
-                    pos++
-
-                    request()
-                }
-            }
-
-            xhr.onerror = function(){
-                console.log('Ad', 'manager ' + self.params.api, 'no load from', domain)
+            let url  = self.protocol() + domain + '/api/ad/get/' + self.params.api
+            let next = function(reason){
+                console.log('Ad', 'manager ' + self.params.api, reason, domain)
 
                 pos++
 
                 request()
             }
 
-            xhr.ontimeout = function(){
-                console.log('Ad', 'manager ' + self.params.api, 'timeout from', domain)
+            // Через сохранённые методы: обычный XMLHttpRequest плагины подменяют, чтобы вернуть пустой список
+            NativeRequest.get(url, 10000, function(text){
+                let data
 
-                pos++
+                try{
+                    data = NativeRequest.parse(text)
+                }
+                catch(e){
+                    return next('parse error from')
+                }
 
-                request()
-            }
+                if(!data || !NativeRequest.isArray(data.ad)) return next('wrong format from')
 
-            xhr.send()
+                self.data_loaded.ad = data.ad
+
+                console.log('Ad', 'manager ' + self.params.api, 'loaded', self.data_loaded.ad.length)
+            }, function(reason){
+                next(reason == 'timeout' ? 'timeout from' : 'no load from')
+            })
         }
 
         request()
@@ -140,7 +114,8 @@ class VastManager {
             view = view.filter(v => v.region.split(',').indexOf(VPN.code()) !== -1 || v.region.indexOf('all') !== -1 || !v.region.length)
         }
 
-        console.log('Ad', 'manager ' + this.params.api, 'filter view', view)
+        // Только имена: сам список через подменённый console.log можно очистить
+        console.log('Ad', 'manager ' + this.params.api, 'filter view', view.map(v => v.name).join(', '))
 
         if(view.length){
             let preroll = this.orderTag(view)
