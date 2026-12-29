@@ -42,7 +42,8 @@ function init(){
         'advanced_animation',
         'light_version',
         'keyboard_type',
-        'menu_always'
+        'menu_always',
+        'background_type'
     ]
 
 
@@ -259,6 +260,8 @@ function toggleClasses(){
     $('body').toggleClass('light--version',Storage.field('light_version'))
     $('body').toggleClass('system--keyboard',Storage.field('keyboard_type') == 'lampa' ? false : true)
     $('body').toggleClass('menu--always', Platform.screen('tv') && Storage.field('menu_always'))
+
+    $('body').toggleClass('background--image', Storage.field('background_type') == 'poster')
 
     $('body').removeClass('glass--style-opacity--easy glass--style-opacity--medium glass--style-opacity--blacked')
     

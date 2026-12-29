@@ -81,6 +81,11 @@ function init(){
         }
     })
 
+    // Раздел и главный список: главный может быть отсоединён, пока открыт раздел
+    Lampa.Listener.follow('resize_end', ()=>{
+        main.render().add(body.children()).css('max-height', window.innerWidth <= 480 ? window.innerHeight * 0.6 : 'unset')
+    })
+
     ParentalControl.add('settings',{
         title: 'title_settings'
     })

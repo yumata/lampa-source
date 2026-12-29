@@ -38,6 +38,10 @@ function init(){
         },200)
     })
 
+    Lampa.Listener.follow('resize_end', ()=>{
+        if(opened()) maxHeight()
+    })
+
     $('body').append(html)
 }
 
@@ -192,10 +196,20 @@ function show(object){
     toggle()
 }
 
+/**
+ * Ограничивает высоту списка, на узком экране селект открывается снизу
+ * @returns {void}
+ */
+function maxHeight(){
+    html.find('.selectbox__body').css('max-height', window.innerWidth <= 480 ? window.innerHeight * 0.6 : 'unset')
+}
+
 function open(){
     $('body').toggleClass('selectbox--open',true)
 
-    html.find('.selectbox__body').addClass('layer--wheight').css('max-height', window.innerWidth <= 480 ? window.innerHeight * 0.6 : 'unset').data('mheight', html.find('.selectbox__head'))
+    html.find('.selectbox__body').addClass('layer--wheight').data('mheight', html.find('.selectbox__head'))
+
+    maxHeight()
 
     html.addClass('animate')
 

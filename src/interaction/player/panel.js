@@ -189,7 +189,7 @@ function init(){
         let point = e.originalEvent.touches[0] || e.originalEvent.changedTouches[0]
 
         touch = {
-            now: percent({clientX: Html.elem('position').width()}) * 100,
+            now: progress() * 100,
             from: percent(point) * 100,
         }
 
@@ -450,6 +450,14 @@ function addController(){
         },
         back: toPlayer
     })
+}
+
+/**
+ * Доля просмотренного по ширине полосы прогресса
+ * @returns {number} от 0 до 1
+ */
+function progress(){
+    return Math.min(1, Html.elem('position').width() / Html.elem('timeline').width()) || 0
 }
 
 /**

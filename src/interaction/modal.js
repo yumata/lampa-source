@@ -100,6 +100,9 @@ function open(params){
 
     max()
 
+    // Повторная подписка той же функции игнорируется
+    Lampa.Listener.follow('resize_end', resize)
+
     listener.send('fullshow', {active, html})
 
     let frame_html = html[0]
@@ -135,6 +138,19 @@ function max(){
     }
 
     scroll.render().find('.scroll__content').css('max-height',  Math.round(height) + 'px')
+}
+
+/**
+ * Пересчитывает высоту после смены размера экрана
+ * @returns {void}
+ */
+function resize(){
+    if(!opened) return
+
+    // Убираем прошлые размеры, чтобы max() считал как при открытии
+    scroll.render().css('height', '').find('.scroll__content').css('max-height', '')
+
+    max()
 }
 
 function buttons(){
@@ -299,6 +315,9 @@ function close(){
         html.removeClass('hide')
 
         opened = true
+
+        // Пока окно было скрыто, экран могли повернуть
+        resize()
 
         register()
     }
