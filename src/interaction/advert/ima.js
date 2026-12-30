@@ -116,17 +116,24 @@ function getUid(){
     return uid
 }
 
+/**
+ * Ссылка ведёт на youtube.com или его поддомен.
+ * Проверяем именно домен: в параметрах или пути чужой ссылки youtube.com может подставить плагин
+ */
+function isYoutubeUrl(url){
+    return /^(https?:)?\/\/([a-z0-9-]+\.)*youtube\.com(:\d+)?([\/?#]|$)/i.test(((url || '') + '').trim())
+}
+
+// continue_play здесь намеренно не учитывается: плагины ставят его при первом запуске, чтобы отключить рекламу
 function getMediaType(player_data){
     let is_torrent  = Boolean(player_data.torrent_hash && Torserver.owns(player_data.url))
-    let is_youtube  = Boolean(player_data.youtube && Activity.active().component == 'full' && player_data.url.indexOf('youtube.com') > -1)
-    let is_continue = Boolean(player_data.continue_play && Lampa.PlayerPlaylist.get().length > 0 && Lampa.PlayerPlaylist.get().indexOf(player_data) > -1)
+    let is_youtube  = Boolean(player_data.youtube && Activity.active().component == 'full' && isYoutubeUrl(player_data.url))
 
     return {
         iptv: player_data.iptv,
         torrent: is_torrent,
         youtube: is_youtube,
-        continue: is_continue,
-        any: is_torrent || is_youtube || is_continue || player_data.iptv
+        any: is_torrent || is_youtube || player_data.iptv
     }
 }
 

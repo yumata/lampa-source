@@ -14,6 +14,7 @@ import Personal from '../../core/personal'
 let running     = 0
 let player_data = {}
 let prerolls_played = []
+let was_shown = false // был ли показан хотя бы один ролик за этот запуск
 
 let Manager = new VastManager({
     api: 'preroll',
@@ -36,10 +37,8 @@ function video(preroll, num, started, ended){
     console.log('Ad', 'preroll launch')
 
     let advert = preroll.vast_api == 3 ? new Vast3(preroll) : new Vast2(preroll)
-    let next   = (mark) => {
+    let next   = () => {
         let any = getAnyPreroll()
-
-        mark && Manager.markCooling()
 
         any ? video(any, num + 1, started, ended) : ended()
     }
@@ -47,6 +46,8 @@ function video(preroll, num, started, ended){
     advert.listener.follow('launch', started)
 
     advert.listener.follow('ended', ()=>{
+        was_shown = true
+
         num < 2 ? next() : ended()
     })
 
@@ -169,14 +170,14 @@ function show(data, call){
     // Пометить регион для таргетинга рекламы
     player_data.ad_region = VPN.code()
 
-    // Не показывать рекламу для iptv/torrent/youtube/continue
+    // Не показывать рекламу для iptv/torrent/youtube
     let type = IMA.getMediaType(data)
     let whoi = Account.hasPremium() ? 'premium' : Personal.confirm() ? 'personal' : 'none'
 
     Metric.counter('ad_preroll_start', VPN.code(), whoi, type.any ? 'skip' : 'show')
 
     if(type.any){
-        console.log('Ad', 'preroll skipped, no vast api or iptv/torrent/youtube/continue', type)
+        console.log('Ad', 'preroll skipped, iptv/torrent/youtube', type)
 
         return call()
     }
@@ -187,9 +188,13 @@ function show(data, call){
     
     // Помечаем время запуска рекламы
     running = Date.now()
+    was_shown = false
 
     let ended = ()=>{
         running = 0
+
+        // Перерыв отсчитываем от конца показа. Если были только ошибки, рекламы зритель не видел — перерыв не нужен
+        if(was_shown) Manager.markCooling()
 
         console.log('Ad', 'preroll ended')
 
