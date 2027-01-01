@@ -22,6 +22,7 @@ import Layer from '../core/layer'
 import WatchedHistory from '../interaction/watched_history'
 import Listener from './torrents/listener'
 import TitleParser from './torrents/parser'
+import TorrentQuality from './torrents/quality'
 
 import voices from './torrents/voices'
 import filter_langs from './torrents/lang'
@@ -618,9 +619,11 @@ function component(object){
 
                     arr.forEach(a=>{
                         if(type == 'quality'){
-                            if(a == '4k' && test('(4k|uhd)[ |\\]|,|$]|2160[pр]|ultrahd')) any = true
-                            if(a == '1080p' && test('fullhd|1080[pр]')) any = true
-                            if(a == '720p' && test('720[pр]')) any = true
+                            let quality = TorrentQuality.torrent(element)
+
+                            if(a == '4k' && (test('(4k|uhd)[ |\\]|,|$]|2160[pр]|ultrahd') || quality == '4K')) any = true
+                            if(a == '1080p' && (test('fullhd|1080[pр]') || quality == 'FHD')) any = true
+                            if(a == '720p' && (test('720[pр]') || quality == 'HD')) any = true
                         }
                         if(type == 'voice'){
                             let p = filter_items.voice.indexOf(a)
@@ -807,7 +810,8 @@ function component(object){
                 let ffprobe_elem = item.find('.torrent-item__ffprobe')
                 let ffprobe_tags = []
                 let general      = element.general || {}
-                let quality      = general.resolution || (element.info && element.info.quality ? Utils.qualityToText(element.info.quality + 'p') : '')
+                let video        = element.ffprobe.find(a=>a.codec_type == 'video')
+                let quality      = TorrentQuality.torrent(element)
 
                 if(object.movie.number_of_seasons && general.season){
                     ffprobe_elem.append('<div class="m-general"><div>S'+general.season+'</div>'+(general.episodes ? '<div>' + general.episodes + '</div>' : '')+'</div>')
@@ -817,10 +821,6 @@ function component(object){
 
                 if(general.hdr) ffprobe_tags.push({media: 'resolution', value: 'HDR'})
     
-                let video = element.ffprobe.find(a=>a.codec_type == 'video')
-
-                if(!quality && video) ffprobe_tags.push({media: 'resolution',value: Utils.qualityToText(Utils.resolutionToQuality(video.width, video.height, 'p'))})
-
                 let audio = element.ffprobe.filter(a=>a.codec_type == 'audio' && a.tags)
                 let subs  = element.ffprobe.filter(a=>a.codec_type == 'subtitle' && a.tags)
                 let voice = Arrays.clone(element.info && element.info.voices ? element.info.voices : [])
