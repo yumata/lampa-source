@@ -22,6 +22,12 @@
 
 ## Запуск в Docker'е
 
+Готовый образ:
+
+`docker run -p 8080:80 -d --restart unless-stopped --name lampa ghcr.io/yumata/lampa:latest`
+
+Или соберите сами:
+
 1. Соберите образ `docker build -t lampa .`
 2. Запустите контейнер `docker run -p 8080:80 -d --restart unless-stopped -e domain={domain} --name lampa lampa`
 
