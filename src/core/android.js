@@ -11,7 +11,7 @@ let timeCallback = {}
 function init(){
     if(Platform.is('android')){
         Lampa.Listener.follow('app', (e)=>{
-            if(e.type == 'ready' && isOldApk() && !Storage.get('apk_update_hidden', 'false')) showUpdateApk()
+            if(e.type == 'ready' && isOldApk() && !Storage.get('apk_update_hidden', 'false')) setTimeout(showUpdateApk, 2000)
         })
 
         Params.listener.follow('button',(e)=>{
