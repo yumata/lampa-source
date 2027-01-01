@@ -235,6 +235,20 @@ function install(what){
             })
         })
 
+        if(update){
+            let hide = $('<div class="simple-button simple-button--inline selector"></div>')
+
+            hide.text(Lang.translate('update_app_apk_hide')).on('hover:enter',()=>{
+                Storage.set('apk_update_hidden', true)
+
+                Modal.close()
+
+                Controller.toggle(back)
+            })
+
+            $(html).find('.account-modal-split__info').append(hide)
+        }
+
         Modal.open({
             title: '',
             html: $(html),

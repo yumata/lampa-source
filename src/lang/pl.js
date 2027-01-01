@@ -1391,6 +1391,7 @@ export default {
     install_app_apk_qr:  'Zeskanuj QR, aby pobrać APK',
     update_app_apk_title: 'Zaktualizuj aplikację Lampa',
     update_app_apk_text: 'Używasz starej wersji APK. Zainstaluj nową, aby aplikacja działała stabilnie i miała wszystkie funkcje.<br><br>Jeśli instalacja się nie powiedzie, odinstaluj starą aplikację i zainstaluj ponownie (ustawienia lokalne zostaną usunięte).',
+    update_app_apk_hide: 'Nie pokazuj ponownie',
 
     ad:  'Reklama',
     ad_disable:  'Subskrypcja CUB Premium usuwa reklamy.',

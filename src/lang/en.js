@@ -1202,6 +1202,7 @@ export default {
     install_app_apk_qr: 'Scan the QR code to download the Lampa APK',
     update_app_apk_title: 'Update the Lampa app',
     update_app_apk_text: 'You are using an old APK version. Install the new one to keep the app stable and get all features.<br><br>If the installation fails, remove the old app and install it again (local settings will be reset).',
+    update_app_apk_hide: 'Don\'t show again',
     copy_link_buffer: 'Copy link',
 
     tv_status_returning_series: 'Returning series',

@@ -1131,6 +1131,7 @@ export default {
     install_app_apk_qr: 'Nuskenuokite QR kodą, kad atsisiųstumėte Lampa APK',
     update_app_apk_title: 'Atnaujinkite „Lampa“ programėlę',
     update_app_apk_text: 'Naudojate seną APK versiją. Įdiekite naują, kad programėlė veiktų stabiliai ir būtų pasiekiamos visos funkcijos.<br><br>Jei įdiegti nepavyksta, pašalinkite seną programėlę ir įdiekite iš naujo (vietiniai nustatymai bus ištrinti).',
+    update_app_apk_hide: 'Daugiau neberodyti',
     copy_link_buffer: 'Kopijuoti nuorodą',
     tv_status_returning_series: 'Tęsiamas serialas',
     tv_status_planned: 'Planuojamas',

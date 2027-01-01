@@ -1280,6 +1280,7 @@ export default {
     install_app_apk_qr: 'Naskenujte QR kód a stáhněte si APK Lampy',
     update_app_apk_title: 'Aktualizujte aplikaci Lampa',
     update_app_apk_text: 'Používáte starou verzi APK. Nainstalujte novou, aby aplikace běžela stabilně a měli jste všechny funkce.<br><br>Pokud instalace selže, odinstalujte starou aplikaci a nainstalujte ji znovu (místní nastavení se vymaže).',
+    update_app_apk_hide: 'Už nezobrazovat',
     copy_link_buffer: 'Kopírovat odkaz',
 
     ad: "Reklama",

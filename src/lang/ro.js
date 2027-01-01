@@ -1200,6 +1200,7 @@ export default {
     install_app_apk_qr: 'Scanează codul QR pentru a descărca APK-ul',
     update_app_apk_title: 'Actualizează aplicația Lampa',
     update_app_apk_text: 'Folosești o versiune veche a APK-ului. Instaleaz-o pe cea nouă pentru ca aplicația să funcționeze stabil și să aibă toate funcțiile.<br><br>Dacă instalarea eșuează, dezinstalează aplicația veche și instaleaz-o din nou (setările locale se vor șterge).',
+    update_app_apk_hide: 'Nu mai afișa',
     copy_link_buffer: 'Copiază linkul',
 
     tv_status_returning_series: 'Serial în curs',

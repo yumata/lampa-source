@@ -1356,6 +1356,7 @@ export default {
     install_app_apk_qr: 'סרוק את קוד ה-QR כדי להוריד את ה-APK של Lampa',
     update_app_apk_title: 'עדכנו את אפליקציית Lampa',
     update_app_apk_text: 'מותקנת אצלכם גרסת APK ישנה. התקינו את החדשה כדי שהאפליקציה תפעל ביציבות עם כל התכונות.<br><br>אם ההתקנה נכשלת, הסירו את האפליקציה הישנה והתקינו מחדש (ההגדרות המקומיות יימחקו).',
+    update_app_apk_hide: 'אל תציגו שוב',
     copy_link_buffer: 'העתק קישור',
 
     dmca_title_lgbt: 'התוכן מוגבל',

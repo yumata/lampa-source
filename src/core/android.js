@@ -1,4 +1,5 @@
 import Platform from '../core/platform.js'
+import Storage from './storage/storage'
 import Favorite from '../core/favorite.js'
 import Params from '../interaction/settings/params.js'
 import Bell from '../interaction/bell.js'
@@ -10,7 +11,7 @@ let timeCallback = {}
 function init(){
     if(Platform.is('android')){
         Lampa.Listener.follow('app', (e)=>{
-            if(e.type == 'ready' && isOldApk()) showUpdateApk()
+            if(e.type == 'ready' && isOldApk() && !Storage.get('apk_update_hidden', 'false')) showUpdateApk()
         })
 
         Params.listener.follow('button',(e)=>{
