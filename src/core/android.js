@@ -1,4 +1,5 @@
 import Platform from '../core/platform.js'
+import Storage from './storage/storage'
 import Favorite from '../core/favorite.js'
 import Params from '../interaction/settings/params.js'
 import Bell from '../interaction/bell.js'
@@ -9,6 +10,10 @@ let timeCallback = {}
 
 function init(){
     if(Platform.is('android')){
+        Lampa.Listener.follow('app', (e)=>{
+            if(e.type == 'ready' && isOldApk() && !Storage.get('apk_update_hidden', 'false')) showUpdateApk()
+        })
+
         Params.listener.follow('button',(e)=>{
             if(e.name === 'reset_player'){
                 resetDefaultPlayer()
@@ -175,6 +180,26 @@ function checkVersion(needVersion, silent=false){
             return false
         }
     } else return false
+}
+
+/**
+ * APK 7.x - старая сборка (versionName вида 7.7.8-100). Актуальные версии - 1.x
+ */
+function isOldApk(){
+    return typeof AndroidJS !== 'undefined' && parseInt(AndroidJS.appVersion(), 10) === 7
+}
+
+function showUpdateApk(){
+    // Конец загрузки страницы закрывает все окна, поэтому ждем его
+    let wait = setInterval(()=>{
+        let page = $('.activity--active')
+
+        if(!page.length || page.hasClass('activity--load')) return
+
+        clearInterval(wait)
+
+        Platform.install('apk_update')
+    }, 1000)
 }
 
 function resolveCard(data) {
