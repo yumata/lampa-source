@@ -62,6 +62,11 @@ function init(){
         Storage.set('platform', 'orsay')
         Orsay.init()
     }
+    // Linux встречается и в браузерах телевизоров. Проверяем X11 и исключаем ТВ и сенсорные устройства.
+    else if(/\(x11;[^)]*\blinux\b/.test(agent) && !Utils.isTouchDevice() && !tvbox() &&
+        !/tizen|web[o0]s|smart-tv|hbbtv|vidaa/.test(agent)){
+        Storage.set('platform', 'browser')
+    }
     else{
         Storage.set('platform','')
     }
