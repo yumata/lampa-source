@@ -4,7 +4,7 @@ let object = {
     css_version: '3.5.8',
     app_version: '3.5.8',
     cub_site: 'cub.best',
-    apk_link_download: 'https://github.com/lampa-app/LAMPA/releases/download/v1.12.3/app-lite-release.apk'
+    apk_link_download: 'https://github.com/lampa-app/LAMPA/releases/latest/download/app-lite-release.apk'
 }
 
 let plugins = []

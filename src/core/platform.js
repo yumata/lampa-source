@@ -201,13 +201,17 @@ function screen(need){
 
 /**
  * Установка приложения
- * @param {String} what - что устанавливать? apk
+ * @param {String} what - что устанавливать? apk, apk_update (старое APK, обновить)
  * @returns void
  */
 function install(what){
-    if($('.modal').length) Modal.close()
+    let update = what == 'apk_update'
+    let back   = update ? Controller.enabled().name : 'content'
 
-    if(what == 'apk'){
+    // Обновление открываем поверх уже открытого окна, не закрывая его
+    if($('.modal').length && !update) Modal.close()
+
+    if(what == 'apk' || update){
         let html = Template.js('account_none')
 
         if(tv()){
@@ -221,8 +225,8 @@ function install(what){
         }
         else html.addClass('account-modal-split--mobile')
 
-        html.find('.account-modal-split__title').text(Lang.translate('install_app_apk_title'))
-        html.find('.account-modal-split__text').html(Lang.translate('install_app_apk_text'))
+        html.find('.account-modal-split__title').text(Lang.translate(update ? 'update_app_apk_title' : 'install_app_apk_title'))
+        html.find('.account-modal-split__text').html(Lang.translate(update ? 'update_app_apk_text' : 'install_app_apk_text'))
         html.find('.account-modal-split__qr-text').text(Lang.translate('install_app_apk_qr'))
         
         html.find('.simple-button').text(Lang.translate('copy_link_buffer')).on('hover:enter',()=>{
@@ -241,7 +245,7 @@ function install(what){
             onBack: ()=>{
                 Modal.close()
 
-                Controller.toggle('content')
+                Controller.toggle(back)
             }
         })
     }
