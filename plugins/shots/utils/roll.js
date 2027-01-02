@@ -26,15 +26,15 @@ function start(call){
             // Перемешиваем новые и популярные
             items = Lampa.Arrays.shuffle(items)
 
-            // Добавляем старые шоты
-            items = items.concat(status.data.old)
+            // Добавляем старые шоты, их перемешиваем отдельно, чтобы новые и популярные оставались в начале
+            items = items.concat(Lampa.Arrays.shuffle(status.data.old))
 
             console.log('Shots', 'relevant roll items', items.length)
 
             roll_next = pager({limit: 50}, items, cursor)
 
             // Если нет шотов, сразу идем дальше, вплоть до уже просмотренных
-            if(!items.length) return roll_next(call)
+            if(!items.length) return next(call)
 
             call(items)
         }
@@ -102,8 +102,9 @@ function pager(query, loaded = [], cursor = minId(loaded)){
     return next
 }
 
+// Порции приходят по порядку id, перемешиваем каждую. На курсор это не влияет, он уже посчитан в pager
 function next(call){
-    roll_next(call)
+    roll_next((items)=>call(Lampa.Arrays.shuffle(items)))
 }
 
 function viewedRegister(shot){
