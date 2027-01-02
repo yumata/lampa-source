@@ -820,7 +820,9 @@ export default {
     fav_label_cleared: 'Marks cleared',
     fav_time_cleared: 'Timecodes cleared',
 
-    timetable_empty: 'This section will display the release dates of new episodes.',
+    timetable_cinema: 'In theaters',
+    timetable_digital: 'Digital release',
+    timetable_empty: 'New episodes and releases of movies saved for later will appear here.',
 
     player_quality: 'Quality',
     player_flow: 'Flow',

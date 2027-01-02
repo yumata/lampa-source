@@ -784,6 +784,8 @@ export default {
     fav_clear_time_descr: '清除所有时间码',
     fav_label_cleared: '清除标记',
     fav_time_cleared: '清除时间码',
+    timetable_cinema: '院线上映',
+    timetable_digital: '数字发行',
     timetable_empty: '此部分将显示新剧集的发布日期。',
     player_quality: '质量',
     player_flow: '流动',

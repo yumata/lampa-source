@@ -783,6 +783,8 @@ export default {
     fav_clear_time_descr: 'Išvalyti visus laiko kodus',
     fav_label_cleared: 'Žymės išvalytos',
     fav_time_cleared: 'Laiko kodai išvalyti',
+    timetable_cinema: 'Kino teatruose',
+    timetable_digital: 'Skaitmeninis leidimas',
     timetable_empty: 'Šiame skyriuje bus rodomi naujų serijų išleidimo datų.',
     player_quality: 'Kokybė',
     player_flow: 'Srautas',

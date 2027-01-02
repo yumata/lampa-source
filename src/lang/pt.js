@@ -819,6 +819,8 @@ export default {
     fav_label_cleared: 'Marcas apagadas',
     fav_time_cleared: 'Tempos visualizados apagados',
 
+    timetable_cinema: 'Nos cinemas',
+    timetable_digital: 'Lançamento digital',
     timetable_empty: 'Esta secção exibirá as datas de lançamento dos novos episódios.',
 
 	player_quality: 'Qualidade',

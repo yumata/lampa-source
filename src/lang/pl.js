@@ -989,6 +989,8 @@ export default {
     fav_label_cleared:  'Oznaczenia wyczyszczone',
     fav_time_cleared:  'Kody czasu wyczyszczone',
 
+    timetable_cinema: 'W kinach',
+    timetable_digital: 'Premiera cyfrowa',
     timetable_empty:  'W tej sekcji będą wyświetlane daty premier nowych odcinków',
 
     player_quality:  'Jakość',

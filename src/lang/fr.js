@@ -820,6 +820,8 @@ export default {
     fav_label_cleared: 'Marques effacées',
     fav_time_cleared: 'Codes temporels effacés',
 
+    timetable_cinema: 'Au cinéma',
+    timetable_digital: 'Sortie numérique',
     timetable_empty: 'Les dates de sortie des nouveaux épisodes apparaîtront ici.',
 
     player_quality: 'Qualité',
