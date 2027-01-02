@@ -1008,7 +1008,9 @@ export default {
     fav_label_cleared: 'Отметки очищены',
     fav_time_cleared: 'Тайм-коды очищены',
 
-    timetable_empty: 'В этом разделе будут отображаться даты выхода новых серий',
+    timetable_cinema: 'В кино',
+    timetable_digital: 'Цифровой релиз',
+    timetable_empty: 'Здесь появятся даты выхода серий и фильмов из «Позже»',
 
     player_quality: 'Качество',
     player_flow: 'Поток',

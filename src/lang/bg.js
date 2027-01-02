@@ -820,6 +820,8 @@ export default {
     fav_label_cleared: 'Маркировките са изчистени',
     fav_time_cleared: 'Времевите кодове са изчистени',
 
+    timetable_cinema: 'В кината',
+    timetable_digital: 'Дигитална премиера',
     timetable_empty: 'Този раздел ще покаже датите на пускане на нови епизоди.',
 
     player_quality: 'Качество',

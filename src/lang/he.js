@@ -779,6 +779,8 @@ export default {
     fav_clear_time_descr: 'נקה את כל קודי הזמן',
     fav_label_cleared: 'מסמנים נמחקו',
     fav_time_cleared: 'לוח זמנים פנוי',
+    timetable_cinema: 'בקולנוע',
+    timetable_digital: 'הפצה דיגיטלית',
     timetable_empty: 'סעיף זה יציג את תאריכי השחרור של פרקים חדשים.',
     player_quality: 'איכות',
     player_flow: 'זְרִימָה',

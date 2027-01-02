@@ -824,6 +824,8 @@ export default {
     fav_label_cleared: 'Пазнакі ачышчаны',
     fav_time_cleared: 'Тайм-коды ачышчаны',
 
+    timetable_cinema: 'У кіно',
+    timetable_digital: 'Лічбавы рэліз',
     timetable_empty: 'У гэтым раздзеле будуць адлюстроўвацца даты выхаду новых серый',
 
     player_quality: 'Якасць',
