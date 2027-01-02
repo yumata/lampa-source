@@ -151,9 +151,7 @@ export default {
     settings_parser_in_search: 'Analyseur dans la recherche',
     settings_parser_in_search_descr: 'Afficher les résultats de recherche ?',
     settings_parser_scrape: 'Seeds en direct',
-    settings_parser_scrape_descr: 'Vérifier le nombre actuel de sources et de clients sur les trackers. Uniquement pour jac.red. Sous chaque torrent : sources et clients sur les trackers en ce moment',
-    torrent_item_live_now: 'Vérifié maintenant',
-    torrent_item_live_dht: 'Vérifié maintenant : des sources existent',
+    settings_parser_scrape_descr: 'Vérifier le nombre actuel de sources et de clients sur les trackers. Uniquement pour jac.red. Les chiffres actuels remplacent les données du parseur',
     settings_parser_timeout_title: 'Délai d\'attente (Timeout)',
     settings_parser_timeout_descr: 'Temps d\'attente en secondes pour la réponse du serveur',
 

@@ -88,22 +88,6 @@
         }
     }
 
-    // строка TorrScrape под раздачей
-    &__live{
-        justify-content: flex-end;
-        flex-wrap: wrap;
-        border-top: 1px solid rgba(255,255,255,0.1);
-        padding-top: 0.6em;
-
-        > div:last-child{
-            margin-right: 0;
-        }
-
-        &-label{
-            margin-right: auto;
-        }
-    }
-
     &__bitrate{
         @media screen and (max-width: $media_xm) {
             width: 100%;

@@ -1,8 +1,8 @@
 let object = {
     author: 'Yumata',
     github: 'https://github.com/yumata/lampa-source',
-    css_version: '3.5.9',
-    app_version: '3.5.9',
+    css_version: '3.6.0',
+    app_version: '3.6.0',
     cub_site: 'cub.best',
     apk_link_download: 'https://github.com/lampa-app/LAMPA/releases/latest/download/app-lite-release.apk'
 }

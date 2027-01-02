@@ -11,7 +11,7 @@ const POLL_LIMIT = 30
 const MAGNET = /^magnet:\?(?:[^#]*&)?xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?=&|#|$)/i
 
 /**
- * Дополнить результаты парсера цифрами с трекеров: LiveSeeds и LivePeers, либо LiveDht
+ * Дополнить результаты парсера цифрами с трекеров: LiveSeeds и LivePeers
  * @param {Array} items результаты парсера, изменяются на месте
  * @param {Function} onupdate вызывается, когда хотя бы одна цифра изменилась
  * @returns {Function} отменить проверку
@@ -39,19 +39,15 @@ function batch(items, onupdate){
         Object.keys(reply.results || {}).forEach(hash=>{
             let stat = reply.results[hash]
 
-            // Цифры парсера не трогаем: трекеры видят не всех, поэтому показываем обе.
-            // dht_seeds приходит, когда трекеры никого не нашли: оценка грубая, цифрой её не показываем
-            if(stat.pending) return
+            // Цифры парсера не трогаем: по ним идёт сортировка, а на экране их заменяют живые.
+            // Когда трекеры никого не нашли, остаётся цифра парсера: dht_seeds — слишком грубая оценка
+            if(stat.pending || !(stat.seeders > 0)) return
 
             ;(rows[hash] || []).forEach(item=>{
-                if(stat.seeders > 0){
-                    if(item.LiveSeeds === stat.seeders && item.LivePeers === stat.leechers) return
+                if(item.LiveSeeds === stat.seeders && item.LivePeers === stat.leechers) return
 
-                    item.LiveSeeds = stat.seeders
-                    item.LivePeers = stat.leechers
-                }
-                else if(stat.dht_seeds > 0 && !item.LiveDht) item.LiveDht = true
-                else return
+                item.LiveSeeds = stat.seeders
+                item.LivePeers = stat.leechers
 
                 changed = true
             })

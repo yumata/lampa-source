@@ -150,9 +150,7 @@ export default {
     settings_parser_in_search: 'Анализатор при търсене',
     settings_parser_in_search_descr: 'Показване на резултатите от търсенето?',
     settings_parser_scrape: 'Актуални сийдове',
-    settings_parser_scrape_descr: 'Проверка на броя сийдъри и лийчъри в тракерите. Само за jac.red. Под раздачата — колко сийдъри и лийчъри има в тракерите сега',
-    torrent_item_live_now: 'Проверено сега',
-    torrent_item_live_dht: 'Проверено сега: има сийдъри',
+    settings_parser_scrape_descr: 'Проверка на броя сийдъри и лийчъри в тракерите. Само за jac.red. Актуалните числа заменят данните от парсера',
     settings_parser_timeout_title: 'Таймаут',
     settings_parser_timeout_descr: 'Време в секудни, през което да се чака отговор от сървъра',
 

@@ -198,24 +198,12 @@ function component(object){
         files.appendHead(filter.render())
     }
 
-    // Отдельная строка под раздачей: что сейчас на трекерах, в разметке самой карточки
+    // Числа парсера заменяем свежими с трекеров
     function showLive(item, element){
-        let live = element.LiveSeeds
+        if(element.LiveSeeds === undefined) return
 
-        item.find('.torrent-item__live').remove()
-
-        if(live === undefined && !element.LiveDht) return
-
-        let label = live === undefined ? 'dht' : 'now'
-        let row   = $('<div class="torrent-item__details torrent-item__live"></div>')
-        let field = (name, value)=>$('<div></div>').addClass('torrent-item__' + name)
-            .text(Lang.translate('torrent_item_' + name) + ': ').append($('<span></span>').text(value))
-
-        row.append($('<div class="torrent-item__live-label"></div>').text(Lang.translate('torrent_item_live_' + label)))
-
-        if(live !== undefined) row.append(field('seeds', live), field('grabs', element.LivePeers))
-
-        item.append(row)
+        item.find('.torrent-item__seeds > span').text(element.LiveSeeds)
+        item.find('.torrent-item__grabs > span').text(element.LivePeers)
     }
 
     // Дописываем на месте, без пересортировки, чтобы не прыгал фокус
@@ -225,9 +213,6 @@ function component(object){
 
             if(element) showLive($(this), element)
         })
-
-        // карточки стали выше, держим выбранную на экране
-        if(last && $(last).hasClass('torrent-item')) scroll.update($(last), true)
     }
 
     this.empty = function(descr, add_button){

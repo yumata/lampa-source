@@ -183,9 +183,7 @@ export default {
     settings_parser_in_search: "Parser ve vyhledávání",
     settings_parser_in_search_descr: "Zobrazit výsledky ve vyhledávání?",
     settings_parser_scrape: 'Aktuální seedy',
-    settings_parser_scrape_descr: 'Ověřovat aktuální počet seedů a leecherů na trackerech. Pouze pro jac.red. Pod torrentem: kolik je nyní na trackerech seedů a leecherů',
-    torrent_item_live_now: 'Ověřeno nyní',
-    torrent_item_live_dht: 'Ověřeno nyní: seedy jsou',
+    settings_parser_scrape_descr: 'Ověřovat aktuální počet seedů a leecherů na trackerech. Pouze pro jac.red. Aktuální čísla nahrazují údaje parseru',
     settings_parser_timeout_title: "Timeout parseru",
     settings_parser_timeout_descr: "Čas (v sekundách) čekání na odpověď serveru",
 

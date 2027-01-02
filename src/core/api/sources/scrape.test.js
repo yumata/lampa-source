@@ -48,7 +48,7 @@ describe('scrape', ()=>{
         calls[1].done(reply)
 
         expect([items[0].Seeders, items[0].Peers, items[0].LiveSeeds, items[0].LivePeers]).toEqual([444, 5, 12, 4])
-        expect([items[2].Seeders, items[2].LiveSeeds, items[2].LiveDht]).toEqual([7, undefined, true])
+        expect([items[2].Seeders, items[2].LiveSeeds]).toEqual([7, undefined])
         expect(updates).toBe(1)
 
         // тот же ответ второй раз ничего не меняет

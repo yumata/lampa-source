@@ -150,9 +150,7 @@ export default {
     settings_parser_in_search: 'Парсер у пошуку',
     settings_parser_in_search_descr: 'Паказваць вынікі ў пошуку?',
     settings_parser_scrape: 'Актуальныя сіды',
-    settings_parser_scrape_descr: 'Правяраць колькасць раздаючых і спампоўваючых на трэкерах. Толькі для jac.red. Пад раздачай — колькі раздаючых і спампоўваючых на трэкерах зараз',
-    torrent_item_live_now: 'Праверана зараз',
-    torrent_item_live_dht: 'Праверана зараз: ёсць раздаючыя',
+    settings_parser_scrape_descr: 'Правяраць колькасць раздаючых і спампоўваючых на трэкерах. Толькі для jac.red. Свежыя лічбы замяняюць даныя парсера',
     settings_parser_timeout_title: 'Таймаўт парсера',
     settings_parser_timeout_descr: 'Час у секундах, які будзе чакацца адказу ад сервера',
     
