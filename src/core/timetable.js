@@ -1,3 +1,4 @@
+import {addSource} from './timetable_sources'
 import Storage from './storage/storage'
 import Favorite from './favorite'
 import TMDB from './api/sources/tmdb'
@@ -497,6 +498,7 @@ function favoriteCards(){
 }
 
 export default {
+    addSource,
     init,
     get,
     add,

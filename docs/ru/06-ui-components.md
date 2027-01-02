@@ -187,6 +187,21 @@ Lampa.Controller.windowClose(win)
 Lampa.Controller.windowTop() // верхнее окно {name, below} или false
 ```
 
+## Серии в расписании
+
+Регистрируйте источник один раз. При открытии расписания функция получает включительный диапазон местных дат YYYY-MM-DD и передаёт массив одним вызовом send. Для одной серии приоритет имеет штатное событие, затем первый ответ. Верните функцию отмены запроса при закрытии экрана. Вызов remove отключает будущие запросы и отбрасывает ожидающий ответ. При повторном открытии экран строится заново.
+
+```js
+if (Lampa.TimeTable && Lampa.TimeTable.addSource) {
+    const remove = Lampa.TimeTable.addSource('example', ({from, to}, send) => {
+        send([{
+            card: {id: 123, source: 'tmdb', name: 'Example', original_name: 'Example'},
+            episode: {air_date: from, season_number: 1, episode_number: 3}
+        }])
+    })
+}
+```
+
 ---
 
 [← Шаблоны и локализация](05-templates-lang.md) · [Содержание](README.md) · **Далее: [Навигация →](07-navigation.md)**

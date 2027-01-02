@@ -1,3 +1,4 @@
+import {hasSources, collectSources, episodeKey} from '../core/timetable_sources'
 import {movieCards, loadMovies} from '../core/timetable_movies'
 import Reguest from '../utils/reguest'
 import Controller from '../core/controller'
@@ -26,7 +27,8 @@ function component(object){
     
     const days = new Map()
     const network = new Reguest()
-    let cancel, profile, destroyed = false
+    const known = new Set()
+    let unsubscribe, cancel, profile, destroyed = false
 
     const current = ()=>!destroyed && profile === Account.Permit.profile.id
 
@@ -45,7 +47,7 @@ function component(object){
         })
 
         const movies = movieCards(Favorite.get({type:'wath'}))
-        if(!table.length && !movies.length) {
+        if(!table.length && !movies.length && !hasSources()) {
             this.empty()
             return this.render()
         }
@@ -65,6 +67,17 @@ function component(object){
                 const add = days.get(release.date)
                 if(add) add({card,release})
             })
+        })
+
+        const dates = Array.from(days.keys())
+        unsubscribe = collectSources({from:dates[0],to:dates[dates.length-1]},event=>{
+            if(!current()) return
+            const key = episodeKey(event)
+            if(!key || known.has(key)) return
+            const add = days.get(event.episode.air_date)
+            if(!add) return
+            known.add(key)
+            add({card:event.card,episode:event.episode})
         })
 
         this.activity.loader(false)
@@ -120,6 +133,7 @@ function component(object){
                 let card = cards_map[elem.id]
                 
                 if(ep.air_date == air_date && card){
+                    known.add(episodeKey({card,episode:ep}))
                     air_epis.push({
                         episode: ep,
                         card
@@ -272,6 +286,7 @@ function component(object){
 
     this.destroy = function(){
         destroyed = true
+        if(unsubscribe) unsubscribe()
         if(cancel) cancel()
         network.clear()
         days.clear()

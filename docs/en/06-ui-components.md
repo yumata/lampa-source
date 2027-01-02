@@ -203,6 +203,21 @@ Lampa.Controller.windowClose(win)
 Lampa.Controller.windowTop() // top window {name, below} or false
 ```
 
+## Episodes in the schedule
+
+Register once. Each visit supplies an inclusive local YYYY-MM-DD range. Call send once with an array. Native episodes take priority, then the first response wins. Return a cleanup function to cancel work on screen teardown. Calling remove prevents future requests and discards pending results. The next visit rebuilds the screen.
+
+```js
+if (Lampa.TimeTable && Lampa.TimeTable.addSource) {
+    const remove = Lampa.TimeTable.addSource('example', ({from, to}, send) => {
+        send([{
+            card: {id: 123, source: 'tmdb', name: 'Example', original_name: 'Example'},
+            episode: {air_date: from, season_number: 1, episode_number: 3}
+        }])
+    })
+}
+```
+
 ---
 
 [← Templates & Localization](05-templates-lang.md) · [Index](README.md) · **Next: [Navigation →](07-navigation.md)**
