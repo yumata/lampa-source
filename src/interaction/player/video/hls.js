@@ -3,6 +3,8 @@ import Storage from '../../../core/storage/storage'
 import Lang from '../../../core/lang'
 import Utils from '../../../utils/utils'
 import Info from '../info'
+import Torserver from '../../torserver'
+import {torrentHeaders} from '../torrent_headers'
 import Cue from '../subtitles/cue'
 
 let _hls = null
@@ -103,7 +105,11 @@ function createProgram(src, videoEl, playdata, callbacks){
         manifestLoadTimeout: timeout,
         manifestLoadMaxRetryTimeout: playdata.hls_retry_timeout || 30000,
         renderTextTracksNatively: false,
-        xhrSetup: function(xhr){
+        xhrSetup: function(xhr,url){
+            if(playdata.choiceSource?.hash){
+                const headers = torrentHeaders(url,Torserver.url())
+                if(headers.Authorization) xhr.setRequestHeader('Authorization',headers.Authorization)
+            }
             xhr.timeout = timeout
             xhr.ontimeout = function(){
                 console.log('Player','hls manifestLoadTimeout')

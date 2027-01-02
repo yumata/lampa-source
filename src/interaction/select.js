@@ -163,9 +163,10 @@ function bind(){
  * @param {function} [object.onFullDraw] - вызывается после полной отрисовки всех элементов
  * @param {function} [object.onBeforeClose] - вызывается перед закрытием селектбокса, если возвращает true, селектбокс закроется
  * @param {boolean} [object.noenter=false] - отключить выбор элемента по кнопке ОК/Enter
+ * @param {object} [focusItem] - пункт для возврата фокуса без изменения выбранного значения
  * @returns {void}
  */
-function show(object){
+function show(object, focusItem){
     // Селект поверх открытого селекта: запоминаем родителя, close() вернёт его обратно
     if(opened()){
         stack.push({
@@ -179,7 +180,7 @@ function show(object){
 
     active = object
 
-    focus_index = -1
+    focus_index = focusItem ? object.items.filter(row=>!row.separator && !row.hide).indexOf(focusItem) : -1
 
     scroll.body().toggleClass('notransition', true)
 
@@ -368,7 +369,24 @@ function render(js){
     return js ? html[0] : html
 }
 
+// Only update the caller's still-visible list. Preserve focus by item identity
+// when another section finishes loading before the current row.
+function refresh(owner, items){
+    if(active !== owner || !opened() || Controller.enabled().name !== 'select') return false
+    const at = scroll.render().find('.selector').index(last_focus)
+    const previous = active.items.filter(row=>!row.separator && !row.hide)[at]
+    active.items = items
+    bind()
+    const next = items.filter(row=>!row.separator && !row.hide)
+    const index = next.indexOf(previous)
+    const selected = scroll.render().find('.selector').eq(index < 0 ? 0 : index)
+    Controller.collectionSet(html)
+    Controller.collectionFocus(selected[0] || false,html)
+    return true
+}
+
 export default {
+    refresh,
     listener,
     init,
     show,

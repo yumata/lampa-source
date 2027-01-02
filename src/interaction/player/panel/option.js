@@ -11,6 +11,21 @@ let subs      = []
 let flows     = false
 let qualities  = false
 let translates = {}
+let alternatives
+
+function setAlternatives(handler, resolution){
+    alternatives = handler
+    if(handler){
+        Html.elem('quality').removeClass('hide')
+        Html.elem('tracks').removeClass('hide')
+        if(resolution) Html.elem('quality').text(Utils.qualityToText(resolution))
+    }
+}
+
+function present(menu, options){
+    if(alternatives && alternatives(menu, options)) return
+    if(options.items.length) Select.show(options)
+}
 
 function normalName(name){
     return name.replace(/^[0-9]+(\.)?([\t ]+)?/,'').replace(/\s#[0-9]+/,'')
@@ -51,7 +66,7 @@ function init(){
      * Выбор качества
      */
     Html.elem('quality').text('auto').on('hover:enter',()=>{
-        if(qualities){
+        if(qualities || alternatives){
             let qs = []
             let nw = Html.elem('quality').text()
 
@@ -75,11 +90,11 @@ function init(){
                 }
             }
 
-            if(!qs.length) return
+            if(!qs.length && !alternatives) return
 
             let enabled = Controller.enabled().name
 
-            Select.show({
+            present('quality',{
                 title: Lang.translate('player_quality'),
                 items: qs,
                 onSelect: (a)=>{
@@ -124,7 +139,7 @@ function init(){
      * Выбор аудиодорожки
      */
     Html.elem('tracks').on('hover:enter',(e)=>{
-        if(tracks.length){
+        if(tracks.length || alternatives){
             tracks.forEach((element, p) => {
                 let name = []
                 let from = !element.ignore_translate && translates.tracks && Arrays.isArray(translates.tracks) && translates.tracks[p] ? translates.tracks[p] : element
@@ -144,7 +159,7 @@ function init(){
 
             let enabled = Controller.enabled().name
 
-            Select.show({
+            present('tracks',{
                 title: Lang.translate('player_tracks'),
                 items: tracks,
                 onSelect: (a)=>{
@@ -355,10 +370,11 @@ function setFlows(data){
  * @returns {Boolean|Object|Array} - false если нет качества, иначе объект или массив качества
  */
 function hasQuality(){
-    return qualities
+    return qualities || alternatives
 }
 
 function destroy(){
+    alternatives = null
     tracks    = []
     subs      = []
     qualities  = false
@@ -373,6 +389,7 @@ function destroy(){
 }
 
 export default {
+    setAlternatives,
     init,
     setSubtitles,
     setTracks,

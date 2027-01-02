@@ -250,6 +250,8 @@ function start(data){
 }
 
 export default {
+    start,
+    stop,
     init,
     isActive
 }

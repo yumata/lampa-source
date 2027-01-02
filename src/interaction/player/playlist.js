@@ -102,6 +102,7 @@ function prev(){
 function next(){
     if(canNext()){
         listener.send('select',{
+            forward: true,
             playlist,
             position: position + 1,
             item: playlist[position+1]
