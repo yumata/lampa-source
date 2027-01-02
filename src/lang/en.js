@@ -151,7 +151,9 @@ export default {
     settings_parser_in_search: 'Parser in search',
     settings_parser_in_search_descr: 'Show search results?',
     settings_parser_scrape: 'Live seeds',
-    settings_parser_scrape_descr: 'Check the current number of seeders and leechers on trackers. jac.red only. Green dot: number confirmed now; grey: seeders found, but fewer',
+    settings_parser_scrape_descr: 'Check the current number of seeders and leechers on trackers. jac.red only. Below each torrent: seeders and leechers on trackers now',
+    torrent_item_live_now: 'Checked now',
+    torrent_item_live_dht: 'Checked now: has seeders',
     settings_parser_timeout_title: 'Parser timeout',
     settings_parser_timeout_descr: 'Time in seconds to wait for a response from the server',
 

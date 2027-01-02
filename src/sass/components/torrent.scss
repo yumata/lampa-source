@@ -88,20 +88,24 @@
         }
     }
 
-    // TorrScrape: зелёная точка - цифра подтверждена, серая - раздача жива, но сидов сейчас меньше
-    &__seeds--confirmed::after,
-    &__seeds--alive::after{
-        content: '';
-        display: inline-block;
-        width: 0.5em;
-        height: 0.5em;
-        margin-left: 0.4em;
-        border-radius: 100%;
-        background: #4ade80;
-    }
+    // строка TorrScrape под раздачей: зелёные сиды, если их не меньше, чем у парсера
+    &__live{
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        border-top: 1px solid rgba(255,255,255,0.1);
+        padding-top: 0.6em;
 
-    &__seeds--alive::after{
-        background: rgba(255,255,255,0.4);
+        > div:last-child{
+            margin-right: 0;
+        }
+
+        &-label{
+            margin-right: 1em;
+        }
+
+        &--higher > .torrent-item__seeds > span{
+            color: #6DCE4B;
+        }
     }
 
     &__bitrate{

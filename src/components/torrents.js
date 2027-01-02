@@ -198,25 +198,37 @@ function component(object){
         files.appendHead(filter.render())
     }
 
-    // Точка у сидов: зелёная или серая, см. Scrape.check
-    function markSeeds(item, element){
-        item.find('.torrent-item__seeds')
-            .toggleClass('torrent-item__seeds--confirmed', element.Scraped === 'confirmed')
-            .toggleClass('torrent-item__seeds--alive', element.Scraped === 'alive')
+    // Отдельная строка под раздачей: что сейчас на трекерах, в разметке самой карточки
+    function showLive(item, element){
+        let live = element.LiveSeeds
+
+        item.find('.torrent-item__live').remove()
+
+        if(live === undefined && !element.LiveDht) return
+
+        let label = live === undefined ? 'dht' : 'now'
+        let row   = $('<div class="torrent-item__details torrent-item__live"></div>')
+        let field = (name, value)=>$('<div></div>').addClass('torrent-item__' + name)
+            .text(Lang.translate('torrent_item_' + name) + ': ').append($('<span></span>').text(value))
+
+        row.toggleClass('torrent-item__live--higher', live >= element.Seeders)
+        row.append($('<div class="torrent-item__live-label"></div>').text(Lang.translate('torrent_item_live_' + label)))
+
+        if(live !== undefined) row.append(field('seeds', live), field('grabs', element.LivePeers))
+
+        item.append(row)
     }
 
-    // Цифры меняем на месте, без пересортировки, чтобы не прыгал фокус
+    // Дописываем на месте, без пересортировки, чтобы не прыгал фокус
     this.refreshSeeds = function(){
         scroll.render().find('.torrent-item').each(function(){
             let element = $(this).data('torrent')
 
-            if(!element) return
-
-            $(this).find('.torrent-item__seeds span').text(element.Seeders)
-            $(this).find('.torrent-item__grabs span').text(element.Peers)
-
-            markSeeds($(this), element)
+            if(element) showLive($(this), element)
         })
+
+        // карточки стали выше, держим выбранную на экране
+        if(last && $(last).hasClass('torrent-item')) scroll.update($(last), true)
     }
 
     this.empty = function(descr, add_button){
@@ -822,14 +834,10 @@ function component(object){
                 grabs: element.Peers
             })
 
-            // extend не перезаписывает ключи, а цифры могли обновиться после прошлой отрисовки
-            element.seeds = element.Seeders
-            element.grabs = element.Peers
-
             let item = Template.get('torrent',element)
 
             item.data('torrent', element)
-            markSeeds(item, element)
+            showLive(item, element)
             let need_remove_ffprobe = false
 
             if(!element.ffprobe){

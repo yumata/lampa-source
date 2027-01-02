@@ -12785,6 +12785,26 @@ body.true--mobile .notice {
     text-align: center;
   }
 }
+.torrent-item__live {
+  -webkit-box-pack: end;
+  -webkit-justify-content: flex-end;
+      -ms-flex-pack: end;
+          justify-content: flex-end;
+  -webkit-flex-wrap: wrap;
+      -ms-flex-wrap: wrap;
+          flex-wrap: wrap;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 0.6em;
+}
+.torrent-item__live > div:last-child {
+  margin-right: 0;
+}
+.torrent-item__live-label {
+  margin-right: 1em;
+}
+.torrent-item__live--higher > .torrent-item__seeds > span {
+  color: #6DCE4B;
+}
 @media screen and (max-width: 480px) {
   .torrent-item__bitrate {
     width: 100%;
@@ -19682,17 +19702,4 @@ body.glass--style.platform--android .player-skip,
 body.glass--style.platform--android .player-chat__body {
   -webkit-backdrop-filter: blur(1em);
           backdrop-filter: blur(1em);
-}
-.torrent-item__seeds--confirmed::after, .torrent-item__seeds--alive::after {
-  content: "";
-  display: inline-block;
-  width: 0.5em;
-  height: 0.5em;
-  margin-left: 0.4em;
-  -webkit-border-radius: 100%;
-          border-radius: 100%;
-  background: #4ade80;
-}
-.torrent-item__seeds--alive::after {
-  background: rgba(255, 255, 255, 0.4);
 }

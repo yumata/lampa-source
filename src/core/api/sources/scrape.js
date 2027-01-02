@@ -11,7 +11,7 @@ const POLL_LIMIT = 30
 const MAGNET = /^magnet:\?(?:[^#]*&)?xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?=&|#|$)/i
 
 /**
- * Обновить Seeders и Peers у результатов парсера
+ * Дополнить результаты парсера цифрами с трекеров: LiveSeeds и LivePeers, либо LiveDht
  * @param {Array} items результаты парсера, изменяются на месте
  * @param {Function} onupdate вызывается, когда хотя бы одна цифра изменилась
  * @returns {Function} отменить проверку
@@ -39,24 +39,21 @@ function batch(items, onupdate){
         Object.keys(reply.results || {}).forEach(hash=>{
             let stat = reply.results[hash]
 
-            // трекеры видят не всех, поэтому цифру меньше, чем у парсера, не считаем доказанной:
-            // берём большую из двух. Scraped: confirmed - цифра подтверждена, alive - сиды есть, но меньше
-            // dht_seeds приходит, когда трекеры никого не нашли: это грубая оценка, годится только на серую точку
-            if(stat.pending || !(stat.seeders > 0 || stat.dht_seeds > 0)) return
+            // Цифры парсера не трогаем: трекеры видят не всех, поэтому показываем обе.
+            // dht_seeds приходит, когда трекеры никого не нашли: оценка грубая, цифрой её не показываем
+            if(stat.pending) return
 
             ;(rows[hash] || []).forEach(item=>{
-                let confirmed = stat.seeders > 0 && stat.seeders >= item.Seeders
-                let mark      = confirmed ? 'confirmed' : item.Scraped || 'alive'
+                if(stat.seeders > 0){
+                    if(item.LiveSeeds === stat.seeders && item.LivePeers === stat.leechers) return
 
-                if(item.Scraped === mark && (!confirmed || item.Seeders === stat.seeders && item.Peers === stat.leechers)) return
-
-                if(confirmed){
-                    item.Seeders = stat.seeders
-                    item.Peers   = stat.leechers
+                    item.LiveSeeds = stat.seeders
+                    item.LivePeers = stat.leechers
                 }
+                else if(stat.dht_seeds > 0 && !item.LiveDht) item.LiveDht = true
+                else return
 
-                item.Scraped = mark
-                changed      = true
+                changed = true
             })
         })
 

@@ -151,7 +151,9 @@ export default {
     settings_parser_in_search: 'Parser în căutare',
     settings_parser_in_search_descr: 'Afișează rezultatele căutării?',
     settings_parser_scrape: 'Surse actuale',
-    settings_parser_scrape_descr: 'Verifică numărul curent de seederi și leecheri pe trackere. Doar pentru jac.red. Punct verde: cifră confirmată acum; gri: există seederi, dar mai puțini',
+    settings_parser_scrape_descr: 'Verifică numărul curent de seederi și leecheri pe trackere. Doar pentru jac.red. Sub fiecare torrent: seederi și leecheri pe trackere acum',
+    torrent_item_live_now: 'Verificat acum',
+    torrent_item_live_dht: 'Verificat acum: există seederi',
     settings_parser_timeout_title: 'Timeout parser',
     settings_parser_timeout_descr: 'Timpul în secunde de așteptare pentru răspuns de la server',
 

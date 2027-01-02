@@ -186,7 +186,9 @@ export default {
     settings_parser_in_search: 'Parser en la búsqueda',
     settings_parser_in_search_descr: '¿Mostrar resultados de búsqueda?',
     settings_parser_scrape: 'Semillas actuales',
-    settings_parser_scrape_descr: 'Comprobar el número actual de semillas y pares en los rastreadores. Solo para jac.red. Punto verde: cifra confirmada ahora; gris: hay semillas, pero menos',
+    settings_parser_scrape_descr: 'Comprobar el número actual de semillas y pares en los rastreadores. Solo para jac.red. Bajo cada torrent: semillas y pares en los trackers ahora',
+    torrent_item_live_now: 'Comprobado ahora',
+    torrent_item_live_dht: 'Comprobado ahora: hay semillas',
     settings_parser_timeout_title: 'Tiempo de espera del parser',
     settings_parser_timeout_descr: 'Segundos de espera para la respuesta del servidor',
 
