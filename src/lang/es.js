@@ -1007,6 +1007,8 @@ export default {
     fav_label_cleared: 'Marcas borradas',
     fav_time_cleared: 'Marcas de tiempo borradas',
 
+    timetable_cinema: 'En cines',
+    timetable_digital: 'Estreno digital',
     timetable_empty: 'En esta sección se mostrarán las fechas de estreno de los nuevos episodios.',
 
     player_quality: 'Calidad',

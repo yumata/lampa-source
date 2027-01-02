@@ -820,6 +820,8 @@ export default {
     fav_label_cleared: 'Etichete șterse',
     fav_time_cleared: 'Progresul de vizionare a fost șters',
 
+    timetable_cinema: 'În cinematografe',
+    timetable_digital: 'Lansare digitală',
     timetable_empty: 'Această secțiune va afișa datele de lansare ale noilor episoade.',
 
     player_quality: 'Calitate',

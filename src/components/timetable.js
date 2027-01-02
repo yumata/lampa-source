@@ -1,3 +1,5 @@
+import {movieCards, loadMovies} from '../core/timetable_movies'
+import Reguest from '../utils/reguest'
 import Controller from '../core/controller'
 import Scroll from '../interaction/scroll'
 import Activity from '../interaction/activity/activity'
@@ -22,50 +24,48 @@ function component(object){
     let cards_map = {}
     
     
-    this.create = function(){
-        if(Account.Permit.sync) cards = Account.Bookmarks.all()
+    const days = new Map()
+    const network = new Reguest()
+    let cancel, profile, destroyed = false
 
+    const current = ()=>!destroyed && profile === Account.Permit.profile.id
+
+    function fetchDates(id, done){
+        if(!current()) return
+        network.timeout(8000)
+        network.silent(TMDB.api('movie/'+id+'/release_dates?api_key='+TMDB.key()),
+            json=>done(json && json.results), ()=>done(null))
+    }
+
+    this.create = function(){
+        profile = Account.Permit.profile.id
+        if(Account.Permit.sync) cards = Account.Bookmarks.all()
         cards.forEach(card=>{
-            cards_map[card.id] = card
+            if(card.original_name) cards_map[card.id] = card
         })
 
-        if(table.length){
-            let date_max = 0
-            let date_now = new Date()
-            let date_end = new Date()
-            let date_one = 24 * 60 * 60 * 1000
-
-            table.forEach(elem=>{
-                let episodes = this.episodes(elem.episodes, elem.next)
-
-                episodes.forEach(ep=>{
-                    let air = Utils.parseToDate(ep.air_date)
-                    let tim = air.getTime()
-
-                    if(date_max < tim){
-                        date_max = tim
-                        date_end = air
-                    }
-                })
-            })
-
-            let date_dif = Math.max(30,Math.min(30,Math.round(Math.abs((date_now - date_end) / date_one))))
-
-            if(date_dif > 0){
-                for(let i = 0; i < date_dif; i++){
-                    this.append(date_now)
-
-                    date_now.setDate(date_now.getDate() + 1)
-                }
-
-                scroll.minus()
-                scroll.append(body)
-
-                html.append(scroll.render())
-            }
-            else this.empty()
+        const movies = movieCards(Favorite.get({type:'wath'}))
+        if(!table.length && !movies.length) {
+            this.empty()
+            return this.render()
         }
-        else this.empty()
+
+        const date = new Date()
+        for(let i=0;i<30;i++){
+            this.append(date)
+            date.setDate(date.getDate()+1)
+        }
+        scroll.minus()
+        scroll.append(body)
+        html.append(scroll.render())
+
+        cancel = loadMovies(movies,fetchDates,(card,releases)=>{
+            if(!current()) return
+            releases.forEach(release=>{
+                const add = days.get(release.date)
+                if(add) add({card,release})
+            })
+        })
 
         this.activity.loader(false)
 
@@ -77,7 +77,7 @@ function component(object){
     this.episodes = (episodes, next)=>{
         let result = [].concat(episodes)
 
-        if(next && !result.find(e=>e.air_date == next.air_date)){
+        if(next && !result.find(e=>e.air_date == next.air_date && e.season_number == next.season_number && e.episode_number == next.episode_number)){
             result.push(next)
         }
 
@@ -128,27 +128,38 @@ function component(object){
             })
         })
 
-        if(air_epis.length){
-            air_epis.slice(0,3).forEach(elem=>{
-                item.find('.timetable__body').append('<div><span style="background-color: '+Utils.stringToHslColor(elem.card.name, 50, 50)+'"></span>'+elem.card.name+'</div>')
-            })
-
-            if(air_epis.length > 3){
-                item.find('.timetable__body').append('<div>+'+(air_epis.length-3)+'</div>')
-            }
-
-            if(air_epis.length == 1){
-                let preview = $('<div class="timetable__preview"><img><div>'+(air_epis[0].episode.name || Lang.translate('noname'))+'</div></div>')
-
-                Utils.imgLoad(preview.find('img'), TMDB.image('t/p/w200/'+air_epis[0].episode.still_path) ,false,()=>{
-                    preview.find('img').remove()
-                })
-
-                item.find('.timetable__body').prepend(preview)
-            }
-
-            item.addClass('timetable__item--any')
+        const title = event=>event.release ? event.card.title || event.card.original_title : event.card.name || event.card.original_name
+        function label(release){
+            return ['cinema','digital'].filter(type=>release[type]).map(type=>
+                Lang.translate('timetable_'+type)+' · '+release[type].join(', ')
+            ).join(' / ')
         }
+
+        function draw(){
+            const content = item.find('.timetable__body').empty()
+            item.toggleClass('timetable__item--any',!!air_epis.length)
+            air_epis.slice(0,3).forEach(event=>{
+                const name = title(event)
+                const row = $('<div></div>').text(name)
+                row.prepend($('<span></span>').css('background-color',Utils.stringToHslColor(name,50,50)))
+                content.append(row)
+            })
+            if(air_epis.length > 3) content.append('<div>+'+(air_epis.length-3)+'</div>')
+            if(air_epis.length === 1){
+                const event = air_epis[0]
+                const preview = $('<div class="timetable__preview"><img><div></div></div>')
+                preview.find('div').text(event.release ? label(event.release) : event.episode.name || Lang.translate('noname'))
+                const path = event.episode && event.episode.still_path || event.card.backdrop_path || event.card.poster_path
+                if(path) Utils.imgLoad(preview.find('img'),TMDB.image('t/p/w200/'+path.replace(/^\//,'')),false,()=>preview.find('img').remove())
+                else preview.find('img').remove()
+                content.prepend(preview)
+            }
+        }
+        days.set(air_date,event=>{
+            air_epis.push(event)
+            draw()
+        })
+        draw()
 
         item.find('.timetable__date').text(day_week.short + ' - ' + weeks[date.getDay()] + '.')
 
@@ -169,16 +180,17 @@ function component(object){
                 let foot = $('<div class="notice__footer"></div>')
                 let noty = Template.get('notice_card',{
                     time: Utils.parseTime(air_date).full,
-                    title: elem.card.name,
-                    descr: Lang.translate('card_new_episode')
+                    title: '',
+                    descr: elem.release ? label(elem.release) : Lang.translate('card_new_episode')
                 })
+                noty.find('.notice__title').text(title(elem))
+                if(elem.episode){
+                    foot.append('<div>S - <b>'+elem.episode.season_number+'</b></div>')
+                    foot.append('<div>E - <b>'+elem.episode.episode_number+'</b></div>')
+                    noty.find('.notice__descr').append(foot)
+                }
 
-                foot.append('<div>S - <b>'+elem.episode.season_number+'</b></div>')
-                foot.append('<div>E - <b>'+elem.episode.episode_number+'</b></div>')
-
-                noty.find('.notice__descr').append(foot)
-
-                Utils.imgLoad(noty.find('img'), TMDB.image('t/p/w200/'+elem.card.poster_path),()=>{
+                if(elem.card.poster_path) Utils.imgLoad(noty.find('img'), TMDB.image('t/p/w200/'+elem.card.poster_path.replace(/^\//,'')),()=>{
                     noty.addClass('image--loaded')
                 })
 
@@ -189,7 +201,7 @@ function component(object){
                         url: '',
                         component: 'full',
                         id: elem.card.id,
-                        method: 'tv',
+                        method: elem.release ? 'movie' : 'tv',
                         card: elem.card,
                         source: elem.card.source
                     })
@@ -199,7 +211,7 @@ function component(object){
             })
 
             Modal.open({
-                title: Lang.translate('menu_tv'),
+                title: Lang.translate('title_timetable'),
                 size: 'medium',
                 html: modal,
                 onBack: ()=>{
@@ -259,6 +271,10 @@ function component(object){
     }
 
     this.destroy = function(){
+        destroyed = true
+        if(cancel) cancel()
+        network.clear()
+        days.clear()
         scroll.destroy()
 
         html.remove()

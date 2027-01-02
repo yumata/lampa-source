@@ -939,6 +939,8 @@ export default {
     fav_label_cleared: "Značky vymazány",
     fav_time_cleared: "Časové kódy vymazány",
 
+    timetable_cinema: 'V kinech',
+    timetable_digital: 'Digitální vydání',
     timetable_empty: "V této sekci budou zobrazeny data vydání nových epizod",
 
     player_quality: "Kvalita",

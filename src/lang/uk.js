@@ -787,6 +787,8 @@ export default {
     fav_clear_time_descr: 'Очистити всі тайм-коди',
     fav_label_cleared: 'Відмітки очищені',
     fav_time_cleared: 'Тайм-коди очищені',
+    timetable_cinema: 'У кіно',
+    timetable_digital: 'Цифровий реліз',
     timetable_empty: 'У цьому розділі відображатимуться дати виходу нових серій',
     player_quality: 'Якість',
     player_flow: 'Потік',
