@@ -14,7 +14,7 @@ import Scrape from './scrape'
 const HASH = 'a'.repeat(40)
 
 describe('scrape', ()=>{
-    it('sends only jac.red BTIH magnets and replaces numbers only when there are some', ()=>{
+    it('sends only jac.red BTIH magnets and replaces numbers only with non-zero ones', ()=>{
         vi.useFakeTimers()
 
         let items = [
@@ -22,7 +22,8 @@ describe('scrape', ()=>{
             {jacred: true, MagnetUri: 'https://example.org/file.torrent', Seeders: 3, Peers: 1},
             {jacred: true, MagnetUri: 'magnet:?xt=urn:btih:' + 'B'.repeat(32), Seeders: 7, Peers: 2},
             {jacred: true, MagnetUri: 'magnet:?xt=urn:btih:short', Seeders: 1, Peers: 1},
-            {jacred: false, MagnetUri: 'magnet:?xt=urn:btih:' + 'c'.repeat(40), Seeders: 1, Peers: 1}
+            {jacred: false, MagnetUri: 'magnet:?xt=urn:btih:' + 'c'.repeat(40), Seeders: 1, Peers: 1},
+            {jacred: true, Tracker: 'kinozal, rutracker', MagnetUri: 'magnet:?xt=urn:btih:' + 'd'.repeat(40), Seeders: 1, Peers: 1}
         ]
         let updates = 0
 
@@ -41,11 +42,11 @@ describe('scrape', ()=>{
         expect(calls[1].url).toMatch(/\/api\/search\/scrape\/x\?since=1$/)
 
         calls[1].done({status: 'completed', version: 2, results: {
-            [HASH]: {pending: false, seeders: 0, leechers: 4},
-            bb: {pending: false, status: 'unavailable'}
+            [HASH]: {pending: false, seeders: 12, leechers: 4},
+            bb: {pending: false, seeders: 0, leechers: 0}
         }})
 
-        expect([items[0].Seeders, items[0].Peers]).toEqual([0, 4])
+        expect([items[0].Seeders, items[0].Peers]).toEqual([12, 4])
         expect(items[2].Seeders).toBe(7)
         expect(updates).toBe(1)
 

@@ -17,8 +17,9 @@ const MAGNET = /^magnet:\?(?:[^#]*&)?xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?
  * @returns {Function} отменить проверку
  */
 function check(items, onupdate){
-    // только выдача jac.red: magnet-ссылки других парсеров никуда не отправляем
-    let found = items.filter(item=>item.jacred && MAGNET.test(item.MagnetUri || ''))
+    // только выдача jac.red: magnet-ссылки других парсеров никуда не отправляем.
+    // rutracker не даёт scrape, чужие трекеры показывают по нему единицы вместо сотен
+    let found = items.filter(item=>item.jacred && !/rutracker/i.test(item.Tracker || '') && MAGNET.test(item.MagnetUri || ''))
     let stops = []
 
     for(let i = 0; i < found.length; i += BATCH) stops.push(batch(found.slice(i, i + BATCH), onupdate))
@@ -39,8 +40,8 @@ function batch(items, onupdate){
         Object.keys(reply.results || {}).forEach(hash=>{
             let stat = reply.results[hash]
 
-            // нет цифр (трекеры не ответили) — оставляем то, что дал парсер
-            if(stat.pending || typeof stat.seeders !== 'number') return
+            // нет цифр или ноль (трекер раздачи мог не отвечать на scrape) — оставляем то, что дал парсер
+            if(stat.pending || !(stat.seeders > 0)) return
 
             ;(rows[hash] || []).forEach(item=>{
                 if(item.Seeders === stat.seeders && item.Peers === stat.leechers) return
