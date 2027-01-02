@@ -167,7 +167,8 @@ function mergeResults(items){
     return Array.from(map.values())
 }
 
-function get(params = {}, oncomplete, onerror){
+// A caller can supply a request scoped to its own lifetime.
+function get(params = {}, oncomplete, onerror, request = network){
     function complete(data){
         oncomplete(data)
     }
@@ -187,7 +188,7 @@ function get(params = {}, oncomplete, onerror){
                     let ignore = false//params.from_search && !base.match(/\d+\.\d+\.\d+/g)
 
                     if(ignore) fail('')
-                    else jackett(params, base, link.key, link.rank, done, fail)
+                    else jackett(params, base, link.key, link.rank, done, fail, request)
                 }
             })
 
@@ -233,7 +234,7 @@ function get(params = {}, oncomplete, onerror){
             let calls = links.map(link=>{
                 return (done, fail)=>{
                     let base = Utils.checkEmptyUrl(link.url)
-                    prowlarr(params, base, link.key, link.rank, done, fail)
+                    prowlarr(params, base, link.key, link.rank, done, fail, request)
                 }
             })
 
@@ -276,7 +277,7 @@ function get(params = {}, oncomplete, onerror){
         let torr_link = Storage.field(Storage.field('torrserver_use_link') == 'two' ? 'torrserver_url_two' : 'torrserver_url')
 
         if(torr_link){
-            torrserver(params, Utils.checkEmptyUrl(torr_link), complete, error)
+            torrserver(params, Utils.checkEmptyUrl(torr_link), complete, error, request)
         } else {
             error(Lang.translate('torrent_parser_set_link') + ': TorrServer')
         }
@@ -289,8 +290,8 @@ function viewed(hash){
     return view.indexOf(hash) > -1
 }
 
-function jackett(params = {}, base_url, api_key, source_rank, oncomplete, onerror){
-    network.timeout(1000 * Storage.field('parse_timeout'))
+function jackett(params = {}, base_url, api_key, source_rank, oncomplete, onerror, request){
+    request.timeout(1000 * Storage.field('parse_timeout'))
 
     let u = base_url + '/api/v2.0/indexers/'+(Storage.field('jackett_interview') == 'healthy' ? 'status:healthy' : 'all')+'/results?apikey='+(api_key || '')+'&Query='+encodeURIComponent(params.search)
 
@@ -310,7 +311,7 @@ function jackett(params = {}, base_url, api_key, source_rank, oncomplete, onerro
         if(!params.global) u = Utils.addUrlComponent(u, 'Category[]=' + (params.movie.number_of_seasons > 0 ? 5000 : 2000) + (isAnimeMovie(params.movie) ? ',5070' : ''))
     }
 
-    network.native(u,(json)=>{
+    request.native(u,(json)=>{
         if(json.Results){
             let checked_at = Date.now()
             let jacred     = /^https?:\/\/jac\.red(?=[:\/]|$)/i.test(base_url)
@@ -319,7 +320,7 @@ function jackett(params = {}, base_url, api_key, source_rank, oncomplete, onerro
                 element.jacred      = jacred
                 element.PublisTime  = Utils.strToTime(element.PublishDate)
                 element.hash        = Utils.hash(element.Title)
-                element.viewed      = viewed(element.hash)
+                element.viewed      = !params.skipViewed && viewed(element.hash)
                 element.size        = Utils.bytesToSize(element.Size)
                 element.checked_at  = checked_at
                 element.source_rank = source_rank
@@ -334,7 +335,7 @@ function jackett(params = {}, base_url, api_key, source_rank, oncomplete, onerro
 }
 
 // доки https://wiki.servarr.com/en/prowlarr/search#search-feed
-function prowlarr(params = {}, base_url, api_key, source_rank, oncomplete, onerror){
+function prowlarr(params = {}, base_url, api_key, source_rank, oncomplete, onerror, request){
     
     let q = []
 
@@ -354,8 +355,8 @@ function prowlarr(params = {}, base_url, api_key, source_rank, oncomplete, onerr
 
     let u = Utils.buildUrl(base_url, '/api/v1/search', q)
 
-    network.timeout(1000 * Storage.field('parse_timeout'));
-    network.native(u,(json)=> {
+    request.timeout(1000 * Storage.field('parse_timeout'));
+    request.native(u,(json)=> {
         if(Array.isArray(json)) {
             let checked_at = Date.now()
             oncomplete({
@@ -374,7 +375,11 @@ function prowlarr(params = {}, base_url, api_key, source_rank, oncomplete, onerr
                             Seeders: parseInt(e.seeders),
                             Peers: parseInt(e.leechers),
                             MagnetUri: e.downloadUrl,
-                            viewed: viewed(hash),
+                            Magnet: e.magnetUrl,
+                            Imdb: e.imdbId,
+                            Tmdb: e.tmdbId,
+                            Categories: e.categories,
+                            viewed: !params.skipViewed && viewed(hash),
                             checked_at,
                             source_rank,
                             hash
@@ -406,8 +411,8 @@ function normalizeTorrServerSize(size){
         .replace(/\s*(?:KCiB|KiB)\b/gi, ' KB')
 }
 
-function torrserver(params = {}, base_url, oncomplete, onerror){
-    network.timeout(1000 * Storage.field('parse_timeout'));
+function torrserver(params = {}, base_url, oncomplete, onerror, request){
+    request.timeout(1000 * Storage.field('parse_timeout'));
 
     let mode = Storage.field('torrserver_search_type') || 'both'
 
@@ -429,8 +434,9 @@ function torrserver(params = {}, base_url, oncomplete, onerror){
             Seeders: parseInt(e.Seed),
             Peers: parseInt(e.Peer),
             MagnetUri: magnet,
+            Imdb: e.IMDBID,
             Link: e.Link,
-            viewed: viewed(hash),
+            viewed: !params.skipViewed && viewed(hash),
             CategoryDesc: e.Categories,
             checked_at: Date.now(),
             source_rank,
@@ -441,7 +447,7 @@ function torrserver(params = {}, base_url, oncomplete, onerror){
     function callSearch(path, done, fail){
         let u = Utils.buildUrl(base_url, path, [{name: 'query', value: params.search}])
 
-        network.native(u,(json)=>{
+        request.native(u,(json)=>{
             if(Array.isArray(json)) done(json)
             else fail(Lang.translate('torrent_parser_request_error') + ' (' + path + ')')
         },()=>{

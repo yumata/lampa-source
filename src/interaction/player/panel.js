@@ -685,6 +685,8 @@ export default {
     rewind,
     mousemove,
     quality: Option.setQualities,
+    setAlternatives: Option.setAlternatives,
+    resetOptions: Option.destroy,
     updateTranslate: Option.updateTranslate,
     visible,
     visibleStatus,

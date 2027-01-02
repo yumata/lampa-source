@@ -36,6 +36,11 @@ import Reaction from './player/reaction'
 import Subtitles from './player/subtitles'
 import Error from './player/error'
 import {tracksFromFfprobe} from './player/track_info'
+import Choices from './player/choice_menu'
+import {listProfiles, supportsProfiles} from './player/profile_choices'
+import {listTorrents, supportsTorrents} from './player/torrent_choices'
+import {replaceStream, selectedSubtitle} from './player/replace_stream'
+import ProfileEvents from '../core/account/listener'
 
 let html
 let listener = Subscribe()
@@ -44,6 +49,7 @@ let callback
 let work = false
 let launch_player
 let wait_for_loading_url = false
+let playlistGeneration = 0
 let wait_loading = false
 let is_opened = false
 
@@ -77,6 +83,23 @@ function init(){
     Disclaimer.init()
     Subtitles.init()
     Error.init()
+    Choices.addChoiceProvider('profiles',listProfiles,supportsProfiles)
+    Choices.addChoiceProvider('torrents',listTorrents,supportsTorrents)
+
+    listener.follow('start',data=>{
+        if(!data.iptv) Panel.setAlternatives(Choices.handler(data,choicePlayer))
+    })
+    listener.follow('close',()=>Choices.stop(true))
+    let userKey = Choices.userKey()
+    function changeUser(){
+        const next = Choices.userKey()
+        if(next === userKey) return
+        userKey = next
+        cancelPlaylistSelection()
+        Choices.stop(true)
+    }
+    ProfileEvents.follow('profile_select,profile_check',changeUser)
+    Storage.listener.follow('change',e=>{if(e.name === 'account') changeUser()})
 
     /** Скринсейвер поверх плеера на паузе: освобождаем видео и возвращаем после */
     Screensaver.listener.follow('start',()=>{
@@ -131,6 +154,7 @@ function init(){
 
     /** Ошибка при попытки возпроизвести */
     Video.listener.follow('error', (e)=>{
+        if(Choices.busy() || !work) return
         // Если есть резервная ссылка, то пробуем её
         if(e.fatal && work.url_reserve){
             Video.destroy(true)
@@ -216,38 +240,51 @@ function init(){
 
     /** Событие на переключение серии */
     Playlist.listener.follow('select',(e)=>{
-        let type = typeof e.item.url
-        let call = ()=>{
-            let params = Video.saveParams()
-            let keepPip = document.pictureInPictureElement === Video.video() && typeof e.item.url == 'string' && !Video.verifyTube(e.item.url)
+        cancelPlaylistSelection()
+        if(e.forward && Choices.advance(e.item,choicePlayer,launchItem)) return
+        launchItem(e.item)
 
-            // Нужно текущий плейлист сохранить, чтобы после destroy в плеере остался правильный плейлист
-            let playlist = Playlist.get()
+        function launchItem(item){
+            const owner = work
+            const generation = playlistGeneration
+            const userKey = Choices.userKey()
+            let call = resolved=>{
+                if(!owner || owner !== work || generation !== playlistGeneration) return
+                cancelPlaylistSelection()
+                if(userKey !== Choices.userKey()) return
+                item = typeof resolved?.url === 'string' ? resolved : item
+                if(typeof item.url !== 'string' || !item.url){
+                    Noty.show(Lang.translate('player_choice_error'))
+                    return
+                }
+                let params = item.choiceSource ? {} : Video.saveParams()
+                let keepPip = document.pictureInPictureElement === Video.video() && !Video.verifyTube(item.url)
 
-            if(keepPip) Video.pause()
+                // Нужно текущий плейлист сохранить, чтобы после destroy в плеере остался правильный плейлист
+                let playlist = Playlist.get()
 
-            destroy(keepPip)
+                if(keepPip) Video.pause()
 
-            // Помечаем как продолжение воспроизведения
-            e.item.continue_play = true
+                destroy(keepPip)
 
-            play(e.item)
+                play({...item,continue_play:true},()=>{
+                    if(userKey === Choices.userKey()) item.callback?.()
+                })
 
-            Video.setParams(params)
+                Video.setParams(params)
 
-            Playlist.set(playlist)
+                Playlist.set(playlist)
+            }
 
-            if(e.item.callback) e.item.callback()
+            if(typeof item.url === 'string') call()
+            else if(typeof item.url === 'function'){
+                Info.loading()
+
+                wait_for_loading_url = true
+
+                item.url(call)
+            }
         }
-
-        if(type == 'string') call()
-        else if(type == 'function' && !wait_for_loading_url){
-            Info.loading()
-
-            wait_for_loading_url = true
-
-            e.item.url(call)
-        } 
     })
 
     TV.listener.follow('play',(data)=>{
@@ -279,6 +316,12 @@ function init(){
         Video.size(Storage.get('player_size','default'))
         Video.speed(Storage.get('player_speed','default'))
     })
+}
+
+function cancelPlaylistSelection(){
+    playlistGeneration++
+    if(wait_for_loading_url) Info.loading(false)
+    wait_for_loading_url = false
 }
 
 /**
@@ -867,7 +910,7 @@ function getUrlQuality(quality, set_better = true){
  * @param {object} data JSON({"url": "http://example/video.mp4", "quality": {"1080p": "http://example/video.mp4"}, "title": "Video title", "translate": [{"name": "Перевод", "language": "ru", "extra": {"channels": 2}}], "subtitles": [{"url": "http://example/subs.srt", "label": "RU Force"}], "card": "{object} - TMDB Card", "timeline": "{object} - Lampa.Timeline.view", "iptv": "{boolean} - запустить IPTV плеер", "tv": "{boolean} - имитация IPTV", "torrent_hash": "{string}", "playlist": [{"title":"{string} - Серия 1", "url":"{string} - http://example/video.mp4"}]})
  */
 
-function play(data){
+function play(data,onStart){
     let run = true
 
     listener.send('create', {data, abort: () => run = false})
@@ -890,7 +933,7 @@ function play(data){
         }
     }
 
-    if(data.quality){
+    if(data.quality && !(data.continue_play && data.choiceSource)){
         // Если качество одно, то удаляем объект качества, чтобы не показывать панель выбора качества
         if(Arrays.getKeys(data.quality).length == 1) delete data.quality
         else{
@@ -907,21 +950,23 @@ function play(data){
 
     let launch = ()=>{
         // Запоминаем текущий объект, чтобы потом можно было получить его в других методах
-        work = data
+        const active = work = {...data}
 
         // Если есть реклама, то показываем её, затем запускаем плеер
-        Preroll.show(data,()=>{
-            listener.send('start', data)
+        Preroll.show(active,()=>{
+            if(work !== active) return
+            listener.send('start', active)
 
-            console.log('Player','play url', data.url)
+            console.log('Player','play url', active.url)
 
-            Video.url(Torserver.toPlayUrl(data.url))
+            Video.url(Torserver.toPlayUrl(active.url))
 
             toggle()
 
             Timeline.needToContinue(toggle)
 
-            listener.send('ready', data)
+            listener.send('ready', active)
+            onStart?.()
         })
     }
 
@@ -1057,10 +1102,23 @@ function loading(status){
     }
 }
 
+const choicePlayer = {
+    data: ()=>work,
+    video: ()=>Video.video(),
+    capture: ()=>({
+        data:Object.assign({},work),
+        subtitle:selectedSubtitle(),
+        position:Video.video()?.currentTime || 0,
+        paused:!!Video.video()?.paused
+    }),
+    load: (data, snapshot, choice, signal)=>replaceStream(work,data,snapshot,choice,signal,choicePlayer)
+}
+
 /**
  * Уничтожить плеер
  */
 function destroy(keepPip){
+    Choices.stop(false)
     Timeline.destroy()
 
     if(work.viewed) work.viewed(
@@ -1069,7 +1127,7 @@ function destroy(keepPip){
 
     work = false
 
-    wait_for_loading_url = false
+    cancelPlaylistSelection()
     wait_loading = false
 
     viewing.time       = 0
@@ -1100,6 +1158,7 @@ function destroy(keepPip){
 }
 
 export default {
+    addChoiceProvider: Choices.addChoiceProvider,
     init,
     listener,
     toggle,

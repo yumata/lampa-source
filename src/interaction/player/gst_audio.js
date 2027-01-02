@@ -98,7 +98,15 @@ function switchAudio(data, index){
 
     seekCancel()
 
-    data.url = withAudio(data.url, index)
+    const before = data.url
+    data.url = withAudio(before, index)
+    delete data.voice_name
+    if(data.choiceSource){
+        data.choiceSource = {...data.choiceSource}
+        if(data.choiceSource.url === before) data.choiceSource.url = data.url
+        delete data.choiceSource.voice
+        delete data.choiceSource.audio
+    }
 
     // видеоэлемент пересоздаётся: субтитры (в том числе ASS) отвязываем от старого и вернём на новый
     Subtitles.suspend()
@@ -251,6 +259,8 @@ function start(data){
 }
 
 export default {
+    start,
+    stop,
     init,
     isActive
 }

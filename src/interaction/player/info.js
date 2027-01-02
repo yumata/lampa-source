@@ -217,8 +217,12 @@ function toggle(status){
     html.toggleClass('info--visible',status)
 }
 
-function loading(){
-    elems.size.text(Lang.translate('loading') + '...')
+function loading(status = true){
+    if(status) elems.size.text(Lang.translate('loading') + '...')
+    else {
+        const video = Video.video()
+        elems.size.text(video?.videoWidth ? video.videoWidth + '×' + video.videoHeight : '')
+    }
 }
 
 /**
