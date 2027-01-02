@@ -118,8 +118,11 @@ async function variants(ctx,signal){
             voice ? normalize(t.Title)===voice : t.Index===ctx.audio)
         const track = matches.length===1 ? matches[0] :
             !voice && tracks.length===1 && selectedAudio==null && ctx.audio==null ? tracks[0] : null
-        if(!track && (info.audio.length || voice || audioTracks.length)) return []
-        choices = ctx.menu==='tracks' ? tracks.filter(t=>t!==track) : [track]
+        if(!track && (info.audio.length || voice || audioTracks.length)){
+            if(voice || selectedAudio!=null || ctx.audio!=null || ctx.menu!=='quality' || !tracks.length) return []
+            choices = tracks
+        }
+        else choices = ctx.menu==='tracks' ? tracks.filter(t=>t!==track) : [track]
     }
     const rows = []
     const current = ctx.quality?.profileId
@@ -135,7 +138,8 @@ async function variants(ctx,signal){
             const named = title && audioTracks.filter(t=>normalize(t.Title)===title).length===1
             const choice = {mediaId:ctx.mediaId,mediaType:ctx.mediaType,catalog:ctx.catalog,
                 season:ctx.season,episode:ctx.episode,sourceKey:ctx.sourceKey,hash:ctx.hash,fileId,
-                kind:'profile',verified:true,quality,id:p.id,voice:named ? a.Title : '',audio:a?.Index ?? 0}
+                kind:'profile',verified:true,quality,id:p.id,voice:named ? a.Title : '',audio:a?.Index ?? 0,
+                sourceName:!named && a ? '#' + (a.Index+1) + (a.Language ? ' · '+a.Language : '') : ''}
             choice.resolve = async()=>profileTarget({...ctx,fileId},choice,base,probe.DurationNS/1e9)
             rows.push(choice)
         }

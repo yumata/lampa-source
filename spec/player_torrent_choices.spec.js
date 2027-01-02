@@ -320,3 +320,33 @@ describe('torrent playback choices', () => {
         expect(requests).toHaveLength(1)
     })
 })
+
+it('offers only the exact original series and season as an unverified manual option, validates the file on selection',async()=>{
+    serverList=[]
+    settings={...settings,parser_use:true,parser_torrent_type:'torrserver',torrserver_search_type:'torznab',torrserver_url:base,torrserver_savedb:true}
+    const row=(title,id,imdb='')=>({Title:title,IMDBID:imdb,Magnet:'magnet:?xt=urn:btih:'+id})
+    const label='Образец (1 сезон: 1-15 серии из 15) / Example / 2025 / 720p'
+    searchResults=[row(label,hashB),row(label.replace('Example','Example Returns'),hashC),
+      row(label.replace('1 сезон','2 сезон'),hashC),row(label,hashC,'tt555555'),
+      row(label.replace('1-15','5-15'),hashC)]
+    const result=await browse()
+    expect(result.map(x=>[x.hash,x.unconfirmed])).toEqual([[hashB,true]])
+    expect(requests.filter(x=>x.body?.action==='add')).toHaveLength(0)
+    const target=await result[0].resolve(controller.signal)
+    expect(target.choice.fileId).toBe(4)
+    expect(target.choice.unconfirmed).toBe(true)
+    expect(requests.find(x=>x.body?.action==='add').body.save_to_db).toBe(false)
+    expect(await browse({...current,menu:'next'})).toEqual([])
+})
+
+it('keeps the configured /ts mount for catalog and search', async()=>{
+    configuredServer=base+'ts'
+    settings={...settings,parser_use:true,parser_torrent_type:'torrserver',torrserver_search_type:'torznab',torrserver_url:configuredServer}
+    const paths=[]
+    vi.stubGlobal('fetch',vi.fn(async url=>{
+        paths.push(new URL(url).pathname)
+        return response([])
+    }))
+    await browse()
+    expect(paths).toEqual(['/proxy/ts/torrents','/proxy/ts/torznab/search/'])
+})

@@ -825,6 +825,10 @@ export default {
     timetable_empty: 'This section will display the release dates of new episodes.',
 
     player_quality: 'Quality',
+    player_choice_no_profiles: 'No transcoding profiles available for this file',
+    player_choice_on_select: 'Exact quality is checked on selection',
+    player_choice_unconfirmed: 'Torrents without ID · check title and season',
+    player_choice_unconfirmed_change: 'Play this episode from an unconfirmed torrent?',
     player_choice_sources: 'Other sources',
     player_choice_tracks: 'Other sources · video will change',
     player_choice_profile: 'Transcoding',

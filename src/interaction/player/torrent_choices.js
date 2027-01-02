@@ -141,6 +141,22 @@ function episodeMatches(title, context){
     return Number(pair[1] || pair[3]) === context.season && Number(pair[2] || pair[4]) === context.episode
 }
 
+// Season packs may label the range in the release name. Resolve a single
+// exact file only after a manual selection, never during discovery.
+function seasonPack(title, context){
+    const season = /(?:^|[ ([])0*(\d{1,2})\s+сезон\s*:\s*(\d{1,3})\s*[-–]\s*(\d{1,3})\s+сери[ияй]/i.exec(title)
+    return !!season && Number(season[1]) === context.season &&
+        Number(season[2]) <= context.episode && Number(season[3]) >= context.episode
+}
+
+function unconfirmedPack(item,context){
+    if(context.mediaType !== 'tv' || context.menu === 'next' || searchType(item)==='movie' ||
+        imdbId(item.Imdb ?? item.ImdbId ?? item.imdbId) ||
+        Number(item.Tmdb ?? item.TmdbId ?? item.tmdbId)>0 || !seasonPack(item.Title,context)) return false
+    const original = normal(context.card.original_name || context.card.original_title)
+    return !!original && item.Title.split('/').some(part=>normal(part) === original)
+}
+
 function pickFile(files, context){
     const videos = files.filter(file => typeof file?.path === 'string' && videoFile.test(file.path))
     const matches = context.mediaType === 'movie' ? videos : videos.filter(file => episodeMatches(fileName(file.path),context))
@@ -194,8 +210,8 @@ async function selectedFiles(base, candidate, context, signal){
     let selected
     if(link){
         selected = await torrentRequest(base,{action:'add', link, title:'[LAMPA] ' + title, category:context.mediaType,
-            save_to_db:Storage.get('torrserver_savedb') === true,
-            data:JSON.stringify({lampa:true,movie:Utils.clearCard(context.card)})},signal)
+            save_to_db:!candidate.unconfirmed && Storage.get('torrserver_savedb') === true,
+            data:candidate.unconfirmed ? undefined : JSON.stringify({lampa:true,movie:Utils.clearCard(context.card)})},signal)
     }
     for(let attempt = 0; attempt < 15; attempt++){
         if(!selected) selected = await torrentRequest(base,{action:'get',hash},signal)
@@ -331,11 +347,13 @@ export async function listTorrents(context, signal){
     if(context.menu !== 'next' && !Array.from(candidates.keys()).some(hash => hash !== infoHash(context.hash))){
         const results = await search(context,base,signal)
         for(const item of results){
-            if(!item || !searchMatches(item,context) || typeof item.Title !== 'string' ||
-                (context.mediaType === 'tv' && !episodeMatches(item.Title,context))) continue
+            if(!item || typeof item.Title !== 'string') continue
+            const unconfirmed = !searchMatches(item,context)
+            if(unconfirmed && !unconfirmedPack(item,context)) continue
+            if(context.mediaType === 'tv' && !episodeMatches(item.Title,context) && !seasonPack(item.Title,context)) continue
             const link = [item.MagnetUri,item.Magnet,item.magnetUrl,item.Link].find(value => typeof value === 'string' && /^magnet:\?/i.test(value))
             const hash = link ? magnetHash(link) : ''
-            if(hash && !knownHashes.has(hash) && !candidates.has(hash)) candidates.set(hash,{hash,link,title:item.Title})
+            if(hash && !knownHashes.has(hash) && !candidates.has(hash)) candidates.set(hash,{hash,link,title:item.Title,unconfirmed})
         }
     }
     checkAbort(signal)
@@ -347,7 +365,7 @@ export async function listTorrents(context, signal){
         const version = edition(title)
         if(!compatibleEdition(context,version)) continue
         const choice = {id:hash, sourceKey:hash, sourceName:title.replace(/^\[LAMPA\]\s*/i,''), kind:'torrent',
-            hash, fileId:file?.id, edition:version || undefined, verified:false, saved:!candidate.link,
+            hash, fileId:file?.id, edition:version || undefined, verified:false, saved:!candidate.link, unconfirmed:!!candidate.unconfirmed,
             mediaId:context.mediaId, catalog:context.catalog, mediaType:context.mediaType,
             season:context.season, episode:context.episode, ...hints(title,context)}
         choice.resolve = signal => resolveTorrent(base,context,candidate,choice,signal)

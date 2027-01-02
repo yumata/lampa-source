@@ -134,3 +134,9 @@ test('authorization remains on the configured secure media path',()=>{
         expect(torrentHeaders(url,base,auth)).toEqual({})
     }
 })
+
+test('direct streams with unknown audio allow explicit track selection, never a guessed default',async()=>{
+    fixture()
+    const options=await listProfiles({...ctx,voice:'',audio:null},signal)
+    expect(options.map(r=>[r.audio,r.voice])).toEqual([[0,'Original'],[1,'Studio A']])
+})

@@ -20,7 +20,7 @@ function sameQuality(a={}, b={}){
 
 export function evaluate(context, choice, menu){
     if(!sameMedia(context, choice)) return 'reject'
-    if(leavesProfile(context,choice)) return 'confirm'
+    if(choice.unconfirmed || leavesProfile(context,choice)) return 'confirm'
     const voice = normalize(context.voice)
     const matches = menu === 'tracks' ? sameQuality(context.quality, choice.quality) :
         voice && voice === normalize(choice.voice)
@@ -61,19 +61,22 @@ export function nextChoice(ctx, rows){
 
 export async function collect(providers, context, signal, update){
     let rows = [], failed = 0
+    function append(found){
+        if(signal.aborted) return
+        const valid = uniqueChoices(found).filter(choice=>sameMedia(context,choice))
+        if(!valid.length) return
+        const merged = uniqueChoices(rows.concat(valid))
+        if(merged.length === rows.length) return
+        rows = merged
+        if(update) update(rows)
+    }
     await Promise.all(providers.map(async list=>{
         if(signal.aborted) return
         try {
-            const found = await list(context,signal)
-            if(signal.aborted) return
-            const valid = uniqueChoices(found).filter(choice=>sameMedia(context,choice))
-            if(!valid.length) return
-            rows = uniqueChoices(rows.concat(valid))
+            append(await list(context,signal,append))
         } catch(e) {
             if(!signal.aborted) failed++
-            return
         }
-        if(update) update(rows)
     }))
     return {rows:signal.aborted ? [] : rows, failed}
 }

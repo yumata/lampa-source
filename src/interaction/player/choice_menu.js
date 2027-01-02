@@ -85,7 +85,7 @@ function confirm(ctx,row,signal){
         const abort = ()=>finish(false)
         signal.addEventListener('abort',abort,{once:true})
         Select.show({
-            title:tr(leavesProfile(ctx,row) ? 'profile_change' : ctx.menu === 'tracks' ? 'video_change' : 'audio_change'),
+            title:tr(row.unconfirmed ? 'unconfirmed_change' : leavesProfile(ctx,row) ? 'profile_change' : ctx.menu === 'tracks' ? 'video_change' : 'audio_change'),
             items:[
                 {title:Lang.translate('cancel'),subtitle:text(describe(ctx)), selected:true},
                 {title:tr('switch'),subtitle:text(join([describe(row),row.sourceName,tr('position')+' '+Utils.secondsToTime(ctx.position)])),accept:true}
@@ -267,11 +267,12 @@ function present(menu, options, data, player){
     function rowFor(choice){
         if(cache.has(choice)) return cache.get(choice)
         const q = choice.quality || {}
-        const title = menu === 'tracks' ? join([choice.voice || Lang.translate('player_unknown'),q.resolution,q.range]) : describe(choice)
+        const deferred = choice.kind === 'online' && !q.resolution && !q.mode && choice.sourceName
+        const title = deferred ? join([choice.sourceName,choice.voice]) : menu === 'tracks' ? join([choice.voice || Lang.translate('player_unknown'),q.resolution,q.range]) : describe(choice)
         const unknownCut = ctx.mediaType === 'movie' && ['online','torrent'].includes(choice.kind) &&
             (!ctx.edition || !choice.edition)
-        const subtitle = join([choice.kind === 'local' ? tr('original') : choice.sourceName, unknownCut ? tr('cut') : '',
-            q.codec, q.bitrate ? q.bitrate+' kbps' : '', !choice.verified ? '?' : ''])
+        const subtitle = join([choice.kind === 'local' ? tr('original') : deferred ? tr('on_select') : choice.sourceName, unknownCut ? tr('cut') : '',
+            q.codec, q.bitrate ? q.bitrate+' kbps' : '', !choice.verified && !deferred ? '?' : ''])
         const row = {title:text(title),subtitle:text(subtitle),onSelect:()=>choose(choice)}
         cache.set(choice,row)
         return row
@@ -280,7 +281,7 @@ function present(menu, options, data, player){
         const result = local.slice()
         const original = rows.filter(r=>r.kind==='local')
         result.push(...original.map(rowFor))
-        const other = rows.filter(r=>r.kind==='online'||r.kind==='torrent')
+        const other = rows.filter(r=>r.kind==='online'||(r.kind==='torrent' && !r.unconfirmed))
         if(other.length){
             result.push({separator:true,title:tr(menu==='tracks'?'tracks':'sources')})
             other.sort((a,b)=>Number(evaluate(ctx,a,menu)!=='allow')-Number(evaluate(ctx,b,menu)!=='allow'))
@@ -288,6 +289,10 @@ function present(menu, options, data, player){
         }
         const profiles = rows.filter(r=>r.kind==='profile')
         if(profiles.length) result.push({separator:true,title:tr('profile')},...profiles.map(rowFor))
+        const packs = rows.filter(r=>r.kind==='torrent' && r.unconfirmed)
+        if(packs.length) result.push({separator:true,title:tr('unconfirmed')},...packs.map(rowFor))
+        if(!pending && menu==='quality' && !profiles.length && !original.length &&
+            lists.includes(providers.get('profiles')?.list)) result.push(status(tr('no_profiles')))
         if(pending || failed || !result.length) result.push(status(pending ? Lang.translate('loading') : tr(failed?'partial':'empty')))
         return result
     }

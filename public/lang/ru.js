@@ -1013,6 +1013,10 @@ export default {
     timetable_empty: 'В этом разделе будут отображаться даты выхода новых серий',
 
     player_quality: 'Качество',
+    player_choice_no_profiles: 'Для этого файла нет доступных профилей транскодирования',
+    player_choice_on_select: 'Точное качество уточнится при выборе',
+    player_choice_unconfirmed: 'Раздачи без ID · проверьте название и сезон',
+    player_choice_unconfirmed_change: 'Открыть серию из неподтверждённой раздачи?',
     player_choice_sources: 'Другие источники',
     player_choice_tracks: 'Другие источники · сменится видео',
     player_choice_profile: 'Транскодирование',

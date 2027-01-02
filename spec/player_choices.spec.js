@@ -57,3 +57,24 @@ test('partial lookup survives a failed provider and ignores stale results',async
     expect((await stale).rows).toEqual([])
     expect(calls).toHaveLength(1)
 })
+
+test('a title-only season pack always requires explicit confirmation',()=>{
+    const candidate={...row,kind:'torrent',unconfirmed:true}
+    expect(evaluate(ctx,candidate,'quality')).toBe('confirm')
+    expect(evaluate(ctx,candidate,'tracks')).toBe('confirm')
+    expect(nextChoice(ctx,[candidate])).toBeUndefined()
+})
+
+test('a provider publishes its first result before a slow neighbour, once only',async()=>{
+    const calls=[]
+    let finish
+    const pending=collect([async(c,s,emit)=>{
+        emit([row])
+        await new Promise(resolve=>{finish=resolve})
+        return [row]
+    }],ctx,new AbortController().signal,rows=>calls.push(rows))
+    expect(calls).toEqual([[row]])
+    finish()
+    expect((await pending).rows).toEqual([row])
+    expect(calls).toHaveLength(1)
+})

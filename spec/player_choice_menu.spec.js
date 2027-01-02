@@ -133,3 +133,18 @@ test('two refusals offer the previous original at its saved position and a retry
         expect(Choices.busy()).toBe(false)
     }finally{session.remove()}
 })
+
+test('reports when a supported file has no transcoding profiles without hiding other sources',async()=>{
+    vi.stubGlobal('$',()=>({text:value=>({html:()=>value})}))
+    const data={card:{id:42,title:'Film'},url:'initial'}
+    const remove=Choices.addChoiceProvider('profiles',async()=>[])
+    const source=Choices.addChoiceProvider('online',ctx=>[{...ctx,sourceKey:'A',sourceName:'Studio',quality:{mode:'',resolution:''},kind:'online',id:'one',resolve:()=>{}}])
+    try{
+        Choices.handler(data,{data:()=>data,video:()=>null})('quality',{items:[{title:'360p'}]})
+        await flush()
+        const titles=ui.menu.items.map(item=>item.title)
+        expect(titles).toContain('360p')
+        expect(titles).toContain('Studio')
+        expect(titles).toContain('player_choice_no_profiles')
+    }finally{remove();source()}
+})

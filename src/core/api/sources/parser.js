@@ -445,7 +445,9 @@ function torrserver(params = {}, base_url, oncomplete, onerror, request){
     }
 
     function callSearch(path, done, fail){
-        let u = Utils.buildUrl(base_url, path, [{name: 'query', value: params.search}])
+        // The isolated player transport must use the same mount as /torrents.
+        let u = params.skipViewed ? base_url.replace(/\/+$/, '') + path + '?query=' + encodeURIComponent(params.search)
+            : Utils.buildUrl(base_url, path, [{name: 'query', value: params.search}])
 
         request.native(u,(json)=>{
             if(Array.isArray(json)) done(json)
