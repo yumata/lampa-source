@@ -52,6 +52,14 @@ function init(){
             Template.js('icon_back')
         ]})
 
+        if(Platform.is('browser') || Platform.desktop()){
+            back.addClass('hide')
+
+            Lampa.Listener.follow('activity',(e)=>{
+                if(e.type == 'start') back.toggleClass('hide', Activity.all().length <= 1)
+            })
+        }
+
         back.on('click', Controller.back.bind(Controller))
 
         html.find('.head__body').prepend(back)
