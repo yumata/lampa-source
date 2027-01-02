@@ -15,6 +15,7 @@ import Select from '../interaction/select'
 import Torserver from '../interaction/torserver'
 import Noty from '../interaction/noty'
 import Parser from '../core/api/sources/parser'
+import Scrape from '../core/api/sources/scrape'
 import Lang from '../core/lang'
 import TMDB from '../core/tmdb/tmdb'
 import Explorer from '../interaction/explorer'
@@ -50,6 +51,7 @@ function component(object){
     let results = []
     let filtered = []
     let listener
+    let scrape_stop
 
     let total_pages = 1
     let count       = 0
@@ -169,6 +171,8 @@ function component(object){
             this.activity.loader(false)
 
             this.activity.toggle()
+
+            if(Storage.field('parser_scrape')) scrape_stop = Scrape.check(results.Results, this.refreshSeeds.bind(this))
         },(text)=>{
             this.empty(Lang.translate('torrent_error_connect') + ': ' + text)
         })
@@ -192,6 +196,38 @@ function component(object){
         filter.addButtonBack()
 
         files.appendHead(filter.render())
+    }
+
+    // Отдельная строка под раздачей: что сейчас на трекерах, в разметке самой карточки
+    function showLive(item, element){
+        let live = element.LiveSeeds
+
+        item.find('.torrent-item__live').remove()
+
+        if(live === undefined && !element.LiveDht) return
+
+        let label = live === undefined ? 'dht' : 'now'
+        let row   = $('<div class="torrent-item__details torrent-item__live"></div>')
+        let field = (name, value)=>$('<div></div>').addClass('torrent-item__' + name)
+            .text(Lang.translate('torrent_item_' + name) + ': ').append($('<span></span>').text(value))
+
+        row.append($('<div class="torrent-item__live-label"></div>').text(Lang.translate('torrent_item_live_' + label)))
+
+        if(live !== undefined) row.append(field('seeds', live), field('grabs', element.LivePeers))
+
+        item.append(row)
+    }
+
+    // Дописываем на месте, без пересортировки, чтобы не прыгал фокус
+    this.refreshSeeds = function(){
+        scroll.render().find('.torrent-item').each(function(){
+            let element = $(this).data('torrent')
+
+            if(element) showLive($(this), element)
+        })
+
+        // карточки стали выше, держим выбранную на экране
+        if(last && $(last).hasClass('torrent-item')) scroll.update($(last), true)
     }
 
     this.empty = function(descr, add_button){
@@ -798,6 +834,9 @@ function component(object){
             })
 
             let item = Template.get('torrent',element)
+
+            item.data('torrent', element)
+            showLive(item, element)
             let need_remove_ffprobe = false
 
             if(!element.ffprobe){
@@ -1027,6 +1066,7 @@ function component(object){
     this.destroy = function(){
         network.clear()
         Parser.clear()
+        scrape_stop && scrape_stop()
 
         files.destroy()
 

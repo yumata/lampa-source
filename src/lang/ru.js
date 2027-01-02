@@ -185,6 +185,10 @@ export default {
     settings_parser_search_descr: 'На каком языке производить поиск?',
     settings_parser_in_search: 'Парсер в поиске',
     settings_parser_in_search_descr: 'Показывать результаты в поиске?',
+    settings_parser_scrape: 'Актуальные сиды',
+    settings_parser_scrape_descr: 'Проверять количество раздающих и качающих на трекерах. Только для jac.red. Под раздачей — сколько раздающих и качающих на трекерах сейчас',
+    torrent_item_live_now: 'Проверено сейчас',
+    torrent_item_live_dht: 'Проверено сейчас: есть раздающие',
     settings_parser_timeout_title: 'Таймаут парсера',
     settings_parser_timeout_descr: 'Время (в секундах) ожидания ответа от сервера',
 
