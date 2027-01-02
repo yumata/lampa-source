@@ -211,7 +211,6 @@ function component(object){
         let field = (name, value)=>$('<div></div>').addClass('torrent-item__' + name)
             .text(Lang.translate('torrent_item_' + name) + ': ').append($('<span></span>').text(value))
 
-        row.toggleClass('torrent-item__live--higher', live >= element.Seeders)
         row.append($('<div class="torrent-item__live-label"></div>').text(Lang.translate('torrent_item_live_' + label)))
 
         if(live !== undefined) row.append(field('seeds', live), field('grabs', element.LivePeers))

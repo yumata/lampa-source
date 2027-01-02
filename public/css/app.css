@@ -12802,9 +12802,6 @@ body.true--mobile .notice {
 .torrent-item__live-label {
   margin-right: 1em;
 }
-.torrent-item__live--higher > .torrent-item__seeds > span {
-  color: #6DCE4B;
-}
 @media screen and (max-width: 480px) {
   .torrent-item__bitrate {
     width: 100%;

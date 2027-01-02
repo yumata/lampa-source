@@ -88,7 +88,7 @@
         }
     }
 
-    // строка TorrScrape под раздачей: зелёные сиды, если их не меньше, чем у парсера
+    // строка TorrScrape под раздачей
     &__live{
         justify-content: flex-end;
         flex-wrap: wrap;
@@ -101,10 +101,6 @@
 
         &-label{
             margin-right: 1em;
-        }
-
-        &--higher > .torrent-item__seeds > span{
-            color: #6DCE4B;
         }
     }
 
