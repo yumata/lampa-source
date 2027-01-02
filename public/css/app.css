@@ -12788,6 +12788,7 @@ body.true--mobile .notice {
 .torrent-item__live {
   -webkit-box-pack: end;
   -webkit-justify-content: flex-end;
+     -moz-box-pack: end;
       -ms-flex-pack: end;
           justify-content: flex-end;
   -webkit-flex-wrap: wrap;
@@ -12800,7 +12801,7 @@ body.true--mobile .notice {
   margin-right: 0;
 }
 .torrent-item__live-label {
-  margin-right: 1em;
+  margin-right: auto;
 }
 @media screen and (max-width: 480px) {
   .torrent-item__bitrate {
