@@ -49,13 +49,17 @@ function keyCode(e){
 	return keycode
 }
 
+function AllowDefault(keycode){
+	return keycode == 116 || keycode == 122 || keycode == 123
+}
+
 function keydownTrigger(e){
 	let keycode = keyCode(e)
 
 	// Автоповтор при удержании: лишние нажатия пропускаем, но действие по умолчанию отменяем,
 	// иначе клавиша уходит в систему (Android WebView ищет фокус сам) и приложение «зависает», пока её не отпустить
 	if(time > Date.now() - 100){
-		if(enabled && !isEnter(keycode) && !(keycode == 122 || keycode == 123)) e.preventDefault()
+		if(enabled && !isEnter(keycode) && !AllowDefault(keycode)) e.preventDefault()
 
 		return
 	}
@@ -208,7 +212,7 @@ function keydownHandle(e, keycode){
 		}
 	}
 
-	if(!(keycode == 122 || keycode == 123)) e.preventDefault()
+	if(!AllowDefault(keycode)) e.preventDefault()
 }
 
 function init(){
