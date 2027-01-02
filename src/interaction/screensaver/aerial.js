@@ -1,17 +1,15 @@
 import Template from '../template'
 import Utils from '../../utils/utils'
-import Storage from '../../core/storage/storage'
-import Network from '../../utils/reguest'
+import Lang from '../../core/lang'
+import AerialEntries from './aerial_entries'
 
 class Aerial{
     constructor(params){
-        this.params  = params
-
-        this.net = new Network()
-        this.visible = false
-
-        this.items = []
-        this.opacity = 0
+        this.params   = params
+        this.base     = Utils.rewriteIfHTTPS('http://a1.mzstatic.com/us/r1000/000/Features/atv/AutumnResources/videos/')
+        this.language = Lang.selected(['ru']) ? 'ru' : 'en'
+        this.visible  = false
+        this.opacity  = 0
 
         this.transition_time = 4000
         this.transition_timeout
@@ -28,8 +26,10 @@ class Aerial{
 
         this.video.addEventListener('timeupdate', ()=>{
             if(this.video.duration){
-                let visible = this.video.currentTime > 0 && this.video.currentTime < this.video.duration - 5
-                let points  = this.object.pointsOfInterest
+                let time = this.video.currentTime
+                let visible = time > 0 && time < this.video.duration - 5
+
+                this.updateTagline(time)
 
                 if(visible !== this.visible){
                     this.visible = visible
@@ -40,24 +40,10 @@ class Aerial{
                     else this.fadeVideoIn(this.transition_time)
                 }
 
-                if(this.video.currentTime == this.video.duration && !this.wait_load){
+                if(time == this.video.duration && !this.wait_load){
                     this.wait_load = true
-
                     this.select()
-
                     this.play()
-                }
-
-                if(points){
-                    for(let time in points){
-                        let text = points[time]
-
-                        if(parseInt(time) <= this.video.currentTime && this.tagline.text_ready !== text){
-                            this.tagline.text_ready = text
-
-                            this.tagline.text(text)
-                        }
-                    }
                 }
             }
         })
@@ -80,18 +66,29 @@ class Aerial{
         this.time = Utils.time(this.html)
         this.time.tik()
 
-        this.cache(()=>{
-            this.select()
-
-            this.play()
-        })
+        this.select()
+        this.play()
     }
 
     select(){
-        this.object = this.items[Math.floor(Math.random()*this.items.length)]
+        this.object = AerialEntries[Math.floor(Math.random() * AerialEntries.length)]
+        this.title.text(this.object.name[this.language])
+        this.updateTagline(0)
+    }
 
-        this.title.text(this.object.name.replace(/\s\d$/,''))
-        this.tagline.text(Utils.capitalizeFirstLetter(this.object.type))
+    updateTagline(time){
+        let points = this.object.pointsOfInterest
+        let start = 0
+        for(let key in points){
+            let second = parseInt(key, 10)
+            if(second <= time && second > start) start = second
+        }
+
+        let text = points[start][this.language]
+        if(this.caption !== text){
+            this.caption = text
+            this.tagline.text(text)
+        }
     }
 
     fadeVideoIn(time) {
@@ -115,8 +112,7 @@ class Aerial{
     }
 
     play(){
-        this.video.src = this.object.src.H2641080p.replace('https:','http:')
-
+        this.video.src = this.base + this.object.file
         this.video.load()
 
         let playPromise
@@ -143,30 +139,12 @@ class Aerial{
         else startPlay()
     }
 
-    cache(call){
-        this.items = Storage.get('screensaver_aerial_items','[]')
-
-        if(this.items.length) call()
-        else{
-            this.net.silent('https://raw.githubusercontent.com/OrangeJedi/Aerial/master/videos.json',(json)=>{
-                this.items = json.filter(a=>a.src.H2641080p)
-
-                Storage.set('screensaver_aerial_items',this.items)
-
-                call()
-            })
-        }
-    }
-
     render(){
         return this.html
     }
 
     destroy(){
         this.html.remove()
-
-        this.net.clear()
-
         clearTimeout(this.transition_timeout)
     }
 }
