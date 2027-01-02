@@ -151,7 +151,7 @@ export default {
     settings_parser_in_search: 'Parser in search',
     settings_parser_in_search_descr: 'Show search results?',
     settings_parser_scrape: 'Live seeds',
-    settings_parser_scrape_descr: 'Check the current number of seeders and leechers on trackers',
+    settings_parser_scrape_descr: 'Check the current number of seeders and leechers on trackers. jac.red only',
     settings_parser_timeout_title: 'Parser timeout',
     settings_parser_timeout_descr: 'Time in seconds to wait for a response from the server',
 

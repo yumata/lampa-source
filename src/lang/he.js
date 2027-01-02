@@ -138,7 +138,7 @@ export default {
     settings_parser_in_search: 'Parser in search',
     settings_parser_in_search_descr: 'הצג תוצאות חיפוש?',
     settings_parser_scrape: 'משתפים בזמן אמת',
-    settings_parser_scrape_descr: 'בדיקת מספר המשתפים והמורידים הנוכחי בטראקרים',
+    settings_parser_scrape_descr: 'בדיקת מספר המשתפים והמורידים הנוכחי בטראקרים. רק עבור jac.red',
     settings_parser_timeout_title: 'פסק-זמן של פארזר.',
     settings_parser_timeout_descr: 'זמן בשניות לחכות לתגובה מהשרת',
     settings_player_type: 'סוג שחקן',

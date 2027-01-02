@@ -186,7 +186,7 @@ export default {
     settings_parser_in_search: 'Парсер в поиске',
     settings_parser_in_search_descr: 'Показывать результаты в поиске?',
     settings_parser_scrape: 'Актуальные сиды',
-    settings_parser_scrape_descr: 'Проверять количество раздающих и качающих на трекерах',
+    settings_parser_scrape_descr: 'Проверять количество раздающих и качающих на трекерах. Только для jac.red',
     settings_parser_timeout_title: 'Таймаут парсера',
     settings_parser_timeout_descr: 'Время (в секундах) ожидания ответа от сервера',
 

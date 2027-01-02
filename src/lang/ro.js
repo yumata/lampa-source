@@ -151,7 +151,7 @@ export default {
     settings_parser_in_search: 'Parser în căutare',
     settings_parser_in_search_descr: 'Afișează rezultatele căutării?',
     settings_parser_scrape: 'Surse actuale',
-    settings_parser_scrape_descr: 'Verifică numărul curent de seederi și leecheri pe trackere',
+    settings_parser_scrape_descr: 'Verifică numărul curent de seederi și leecheri pe trackere. Doar pentru jac.red',
     settings_parser_timeout_title: 'Timeout parser',
     settings_parser_timeout_descr: 'Timpul în secunde de așteptare pentru răspuns de la server',
 

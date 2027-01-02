@@ -17,7 +17,8 @@ const MAGNET = /^magnet:\?(?:[^#]*&)?xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?
  * @returns {Function} отменить проверку
  */
 function check(items, onupdate){
-    let found = items.filter(item=>MAGNET.test(item.MagnetUri || ''))
+    // только выдача jac.red: magnet-ссылки других парсеров никуда не отправляем
+    let found = items.filter(item=>item.jacred && MAGNET.test(item.MagnetUri || ''))
     let stops = []
 
     for(let i = 0; i < found.length; i += BATCH) stops.push(batch(found.slice(i, i + BATCH), onupdate))

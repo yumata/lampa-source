@@ -142,7 +142,7 @@ export default {
     settings_parser_in_search: 'Paršeiklis paieškoje',
     settings_parser_in_search_descr: 'Rodyti paieškos rezultatus?',
     settings_parser_scrape: 'Aktualūs šaltiniai',
-    settings_parser_scrape_descr: 'Tikrinti dabartinį siuntėjų ir gavėjų skaičių trackeriuose',
+    settings_parser_scrape_descr: 'Tikrinti dabartinį siuntėjų ir gavėjų skaičių trackeriuose. Tik jac.red',
     settings_parser_timeout_title: 'Paršeiklio laikas',
     settings_parser_timeout_descr: 'Laikas sekundėmis, kiek laukti atsakymo iš serverio',
     settings_player_type: 'Grotuvo tipas',

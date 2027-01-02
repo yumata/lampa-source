@@ -14,14 +14,15 @@ import Scrape from './scrape'
 const HASH = 'a'.repeat(40)
 
 describe('scrape', ()=>{
-    it('sends only BTIH magnets and replaces numbers only when there are some', ()=>{
+    it('sends only jac.red BTIH magnets and replaces numbers only when there are some', ()=>{
         vi.useFakeTimers()
 
         let items = [
-            {MagnetUri: 'magnet:?xt=urn:btih:' + HASH + '&tr=udp://t:1', Seeders: 444, Peers: 5},
-            {MagnetUri: 'https://example.org/file.torrent', Seeders: 3, Peers: 1},
-            {MagnetUri: 'magnet:?xt=urn:btih:' + 'B'.repeat(32), Seeders: 7, Peers: 2},
-            {MagnetUri: 'magnet:?xt=urn:btih:short', Seeders: 1, Peers: 1}
+            {jacred: true, MagnetUri: 'magnet:?xt=urn:btih:' + HASH + '&tr=udp://t:1', Seeders: 444, Peers: 5},
+            {jacred: true, MagnetUri: 'https://example.org/file.torrent', Seeders: 3, Peers: 1},
+            {jacred: true, MagnetUri: 'magnet:?xt=urn:btih:' + 'B'.repeat(32), Seeders: 7, Peers: 2},
+            {jacred: true, MagnetUri: 'magnet:?xt=urn:btih:short', Seeders: 1, Peers: 1},
+            {jacred: false, MagnetUri: 'magnet:?xt=urn:btih:' + 'c'.repeat(40), Seeders: 1, Peers: 1}
         ]
         let updates = 0
 

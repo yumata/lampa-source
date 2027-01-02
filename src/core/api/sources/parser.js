@@ -313,7 +313,10 @@ function jackett(params = {}, base_url, api_key, source_rank, oncomplete, onerro
     network.native(u,(json)=>{
         if(json.Results){
             let checked_at = Date.now()
+            let jacred     = /^https?:\/\/jac\.red(?=[:\/]|$)/i.test(base_url)
+
             json.Results.forEach(element => {
+                element.jacred      = jacred
                 element.PublisTime  = Utils.strToTime(element.PublishDate)
                 element.hash        = Utils.hash(element.Title)
                 element.viewed      = viewed(element.hash)

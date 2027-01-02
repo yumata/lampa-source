@@ -48,6 +48,12 @@ let html = `<div>
                 <div class="settings-param__name">#{settings_parser_jackett_interview}</div>
                 <div class="settings-param__value"></div>
             </div>
+
+            <div class="settings-param selector" data-type="toggle" data-name="parser_scrape">
+                <div class="settings-param__name">#{settings_parser_scrape}</div>
+                <div class="settings-param__value"></div>
+                <div class="settings-param__descr">#{settings_parser_scrape_descr}</div>
+            </div>
         </div>
         
         <div data-parent="type" data-visible-value="prowlarr" class="hide">
@@ -99,11 +105,6 @@ let html = `<div>
             <div class="settings-param__name">#{settings_parser_timeout_title}</div>
             <div class="settings-param__value"></div>
             <div class="settings-param__descr">#{settings_parser_timeout_descr}</div>
-        </div>
-        <div class="settings-param selector" data-type="toggle" data-name="parser_scrape">
-            <div class="settings-param__name">#{settings_parser_scrape}</div>
-            <div class="settings-param__value"></div>
-            <div class="settings-param__descr">#{settings_parser_scrape_descr}</div>
         </div>
         <div class="settings-param selector" data-type="toggle" data-name="parse_in_search">
             <div class="settings-param__name">#{settings_parser_in_search}</div>
