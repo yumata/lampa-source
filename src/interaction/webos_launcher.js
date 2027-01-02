@@ -1,3 +1,4 @@
+import initVoiceSearch from './webos_search'
 import Settings from './settings/settings'
 import Platform from '../core/platform'
 import Lang from '../core/lang'
@@ -8,6 +9,7 @@ import Noty from './noty'
  */
 function init(){
     if(!Platform.is('webos')) return
+    initVoiceSearch()
 
     let field = $(`<div class="settings-folder selector" data-component="webos_launcher">
         <div class="settings-folder__icon">
