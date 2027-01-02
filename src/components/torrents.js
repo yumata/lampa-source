@@ -15,6 +15,7 @@ import Select from '../interaction/select'
 import Torserver from '../interaction/torserver'
 import Noty from '../interaction/noty'
 import Parser from '../core/api/sources/parser'
+import Scrape from '../core/api/sources/scrape'
 import Lang from '../core/lang'
 import TMDB from '../core/tmdb/tmdb'
 import Explorer from '../interaction/explorer'
@@ -50,6 +51,7 @@ function component(object){
     let results = []
     let filtered = []
     let listener
+    let scrape_stop
 
     let total_pages = 1
     let count       = 0
@@ -169,6 +171,8 @@ function component(object){
             this.activity.loader(false)
 
             this.activity.toggle()
+
+            if(Storage.field('parser_scrape')) scrape_stop = Scrape.check(results.Results, this.refreshSeeds.bind(this))
         },(text)=>{
             this.empty(Lang.translate('torrent_error_connect') + ': ' + text)
         })
@@ -192,6 +196,18 @@ function component(object){
         filter.addButtonBack()
 
         files.appendHead(filter.render())
+    }
+
+    // Цифры меняем на месте, без пересортировки, чтобы не прыгал фокус
+    this.refreshSeeds = function(){
+        scroll.render().find('.torrent-item').each(function(){
+            let element = $(this).data('torrent')
+
+            if(!element) return
+
+            $(this).find('.torrent-item__seeds span').text(element.Seeders)
+            $(this).find('.torrent-item__grabs span').text(element.Peers)
+        })
     }
 
     this.empty = function(descr, add_button){
@@ -797,7 +813,13 @@ function component(object){
                 grabs: element.Peers
             })
 
+            // extend не перезаписывает ключи, а цифры могли обновиться после прошлой отрисовки
+            element.seeds = element.Seeders
+            element.grabs = element.Peers
+
             let item = Template.get('torrent',element)
+
+            item.data('torrent', element)
             let need_remove_ffprobe = false
 
             if(!element.ffprobe){
@@ -1027,6 +1049,7 @@ function component(object){
     this.destroy = function(){
         network.clear()
         Parser.clear()
+        scrape_stop && scrape_stop()
 
         files.destroy()
 

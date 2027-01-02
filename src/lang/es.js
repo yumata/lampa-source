@@ -185,6 +185,8 @@ export default {
     settings_parser_search_descr: '¿En qué idioma buscar?',
     settings_parser_in_search: 'Parser en la búsqueda',
     settings_parser_in_search_descr: '¿Mostrar resultados de búsqueda?',
+    settings_parser_scrape: 'Semillas actuales',
+    settings_parser_scrape_descr: 'Comprobar el número actual de semillas y pares en los rastreadores',
     settings_parser_timeout_title: 'Tiempo de espera del parser',
     settings_parser_timeout_descr: 'Segundos de espera para la respuesta del servidor',
 

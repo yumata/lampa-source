@@ -150,6 +150,8 @@ export default {
     settings_parser_search_descr: 'În ce limbă să se caute?',
     settings_parser_in_search: 'Parser în căutare',
     settings_parser_in_search_descr: 'Afișează rezultatele căutării?',
+    settings_parser_scrape: 'Surse actuale',
+    settings_parser_scrape_descr: 'Verifică numărul curent de seederi și leecheri pe trackere',
     settings_parser_timeout_title: 'Timeout parser',
     settings_parser_timeout_descr: 'Timpul în secunde de așteptare pentru răspuns de la server',
 

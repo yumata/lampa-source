@@ -148,6 +148,8 @@ export default {
     settings_parser_search_descr: 'Pesquisar em que idioma?',
     settings_parser_in_search: 'Analisador na pesquisa',
     settings_parser_in_search_descr: 'Mostrar resultados de pesquisa?',
+    settings_parser_scrape: 'Sementes atuais',
+    settings_parser_scrape_descr: 'Verificar o número atual de semeadores e leechers nos trackers',
     settings_parser_timeout_title: 'Tempo limite do analisador',
     settings_parser_timeout_descr: 'Tempo em segundos para aguardar uma resposta do servidor',
 	

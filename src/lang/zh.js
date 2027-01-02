@@ -139,6 +139,8 @@ export default {
     settings_parser_search_descr: '用什么语言搜索？',
     settings_parser_in_search: '在搜索中显示种子结果',
     settings_parser_in_search_descr: '显示搜索结果？',
+    settings_parser_scrape: '实时做种数',
+    settings_parser_scrape_descr: '向 Tracker 查询当前做种和下载人数',
     settings_parser_timeout_title: '解析器超时',
     settings_parser_timeout_descr: '等待服务器响应的时间（以秒为单位）',
     settings_player_type: '播放器类型',

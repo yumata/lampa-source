@@ -185,6 +185,8 @@ export default {
     settings_parser_search_descr:  'W jakim języku wyszukiwać?',
     settings_parser_in_search:  'Parser w wyszukiwance',
     settings_parser_in_search_descr:  'Pokazywać wyniki w wyszukiwaniu?',
+    settings_parser_scrape: 'Aktualne seedy',
+    settings_parser_scrape_descr: 'Sprawdzaj bieżącą liczbę seedów i peerów na trackerach',
     settings_parser_timeout_title:  'Limit czasu parsera',
     settings_parser_timeout_descr:  'Czas oczekiwania na odpowiedź serwera (w sekundach)',
 

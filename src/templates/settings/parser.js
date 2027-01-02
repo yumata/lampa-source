@@ -100,6 +100,11 @@ let html = `<div>
             <div class="settings-param__value"></div>
             <div class="settings-param__descr">#{settings_parser_timeout_descr}</div>
         </div>
+        <div class="settings-param selector" data-type="toggle" data-name="parser_scrape">
+            <div class="settings-param__name">#{settings_parser_scrape}</div>
+            <div class="settings-param__value"></div>
+            <div class="settings-param__descr">#{settings_parser_scrape_descr}</div>
+        </div>
         <div class="settings-param selector" data-type="toggle" data-name="parse_in_search">
             <div class="settings-param__name">#{settings_parser_in_search}</div>
             <div class="settings-param__value"></div>

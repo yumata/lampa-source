@@ -149,6 +149,8 @@ export default {
     settings_parser_search_descr: 'На какъв език да търся?',
     settings_parser_in_search: 'Анализатор при търсене',
     settings_parser_in_search_descr: 'Показване на резултатите от търсенето?',
+    settings_parser_scrape: 'Актуални сийдове',
+    settings_parser_scrape_descr: 'Проверка на броя сийдъри и лийчъри в тракерите',
     settings_parser_timeout_title: 'Таймаут',
     settings_parser_timeout_descr: 'Време в секудни, през което да се чака отговор от сървъра',
 
