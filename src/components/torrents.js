@@ -198,6 +198,13 @@ function component(object){
         files.appendHead(filter.render())
     }
 
+    // Точка у сидов: зелёная или серая, см. Scrape.check
+    function markSeeds(item, element){
+        item.find('.torrent-item__seeds')
+            .toggleClass('torrent-item__seeds--confirmed', element.Scraped === 'confirmed')
+            .toggleClass('torrent-item__seeds--alive', element.Scraped === 'alive')
+    }
+
     // Цифры меняем на месте, без пересортировки, чтобы не прыгал фокус
     this.refreshSeeds = function(){
         scroll.render().find('.torrent-item').each(function(){
@@ -207,6 +214,8 @@ function component(object){
 
             $(this).find('.torrent-item__seeds span').text(element.Seeders)
             $(this).find('.torrent-item__grabs span').text(element.Peers)
+
+            markSeeds($(this), element)
         })
     }
 
@@ -820,6 +829,7 @@ function component(object){
             let item = Template.get('torrent',element)
 
             item.data('torrent', element)
+            markSeeds(item, element)
             let need_remove_ffprobe = false
 
             if(!element.ffprobe){

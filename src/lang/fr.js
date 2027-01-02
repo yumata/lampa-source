@@ -151,7 +151,7 @@ export default {
     settings_parser_in_search: 'Analyseur dans la recherche',
     settings_parser_in_search_descr: 'Afficher les résultats de recherche ?',
     settings_parser_scrape: 'Seeds en direct',
-    settings_parser_scrape_descr: 'Vérifier le nombre actuel de sources et de clients sur les trackers. Uniquement pour jac.red',
+    settings_parser_scrape_descr: 'Vérifier le nombre actuel de sources et de clients sur les trackers. Uniquement pour jac.red. Point vert : chiffre confirmé à l’instant ; gris : des sources, mais moins',
     settings_parser_timeout_title: 'Délai d\'attente (Timeout)',
     settings_parser_timeout_descr: 'Temps d\'attente en secondes pour la réponse du serveur',
 

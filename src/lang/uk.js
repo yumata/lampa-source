@@ -142,7 +142,7 @@ export default {
     settings_parser_in_search: 'Парсер у пошуку',
     settings_parser_in_search_descr: 'Показувати результати у пошуку?',
     settings_parser_scrape: 'Актуальні сіди',
-    settings_parser_scrape_descr: 'Перевіряти кількість роздаючих і завантажуючих на трекерах. Лише для jac.red',
+    settings_parser_scrape_descr: 'Перевіряти кількість роздаючих і завантажуючих на трекерах. Лише для jac.red. Зелена крапка — цифру підтверджено зараз, сіра — сіди є, але менше',
     settings_parser_timeout_title: 'Таймаут парсера',
     settings_parser_timeout_descr: 'Час у секундах, який очікуватиметься відповіді від сервера',
     settings_player_type: 'Тип плеєра',

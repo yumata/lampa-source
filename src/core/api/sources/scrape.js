@@ -17,9 +17,8 @@ const MAGNET = /^magnet:\?(?:[^#]*&)?xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?
  * @returns {Function} отменить проверку
  */
 function check(items, onupdate){
-    // только выдача jac.red: magnet-ссылки других парсеров никуда не отправляем.
-    // rutracker не даёт scrape, чужие трекеры показывают по нему единицы вместо сотен
-    let found = items.filter(item=>item.jacred && !/rutracker/i.test(item.Tracker || '') && MAGNET.test(item.MagnetUri || ''))
+    // только выдача jac.red: magnet-ссылки других парсеров никуда не отправляем
+    let found = items.filter(item=>item.jacred && MAGNET.test(item.MagnetUri || ''))
     let stops = []
 
     for(let i = 0; i < found.length; i += BATCH) stops.push(batch(found.slice(i, i + BATCH), onupdate))
@@ -40,14 +39,22 @@ function batch(items, onupdate){
         Object.keys(reply.results || {}).forEach(hash=>{
             let stat = reply.results[hash]
 
-            // нет цифр или ноль (трекер раздачи мог не отвечать на scrape) — оставляем то, что дал парсер
+            // трекеры видят не всех, поэтому цифру меньше, чем у парсера, не считаем доказанной:
+            // берём большую из двух. Scraped: confirmed - цифра подтверждена, alive - сиды есть, но меньше
             if(stat.pending || !(stat.seeders > 0)) return
 
             ;(rows[hash] || []).forEach(item=>{
-                if(item.Seeders === stat.seeders && item.Peers === stat.leechers) return
+                let confirmed = stat.seeders >= item.Seeders
+                let mark      = confirmed ? 'confirmed' : item.Scraped || 'alive'
 
-                item.Seeders = stat.seeders
-                item.Peers   = stat.leechers
+                if(item.Scraped === mark && (!confirmed || item.Seeders === stat.seeders && item.Peers === stat.leechers)) return
+
+                if(confirmed){
+                    item.Seeders = stat.seeders
+                    item.Peers   = stat.leechers
+                }
+
+                item.Scraped = mark
                 changed      = true
             })
         })

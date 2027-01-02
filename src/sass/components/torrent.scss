@@ -88,6 +88,22 @@
         }
     }
 
+    // TorrScrape: зелёная точка - цифра подтверждена, серая - раздача жива, но сидов сейчас меньше
+    &__seeds--confirmed::after,
+    &__seeds--alive::after{
+        content: '';
+        display: inline-block;
+        width: 0.5em;
+        height: 0.5em;
+        margin-left: 0.4em;
+        border-radius: 100%;
+        background: #4ade80;
+    }
+
+    &__seeds--alive::after{
+        background: rgba(255,255,255,0.4);
+    }
+
     &__bitrate{
         @media screen and (max-width: $media_xm) {
             width: 100%;
