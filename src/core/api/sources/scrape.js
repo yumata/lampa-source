@@ -5,7 +5,7 @@ import Utils from '../../../utils/utils'
 const SERVER     = 'jac.red'
 const BATCH      = 2000 // лимит сервиса на один POST
 const POLL_DELAY = 1000
-const POLL_LIMIT = 15
+const POLL_LIMIT = 30
 
 // Сервис отклоняет весь POST из-за одной неверной строки, поэтому отправляем только явные BTIH
 const MAGNET = /^magnet:\?(?:[^#]*&)?xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?=&|#|$)/i
@@ -41,10 +41,11 @@ function batch(items, onupdate){
 
             // трекеры видят не всех, поэтому цифру меньше, чем у парсера, не считаем доказанной:
             // берём большую из двух. Scraped: confirmed - цифра подтверждена, alive - сиды есть, но меньше
-            if(stat.pending || !(stat.seeders > 0)) return
+            // dht_seeds приходит, когда трекеры никого не нашли: это грубая оценка, годится только на серую точку
+            if(stat.pending || !(stat.seeders > 0 || stat.dht_seeds > 0)) return
 
             ;(rows[hash] || []).forEach(item=>{
-                let confirmed = stat.seeders >= item.Seeders
+                let confirmed = stat.seeders > 0 && stat.seeders >= item.Seeders
                 let mark      = confirmed ? 'confirmed' : item.Scraped || 'alive'
 
                 if(item.Scraped === mark && (!confirmed || item.Seeders === stat.seeders && item.Peers === stat.leechers)) return

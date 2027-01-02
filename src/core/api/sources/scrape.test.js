@@ -61,6 +61,12 @@ describe('scrape', ()=>{
 
         expect(updates).toBe(1)
 
+        // раздачу без трекеров нашёл только DHT: цифры не трогаем, точка серая
+        calls[1].done({status: 'completed', version: 4, results: {[HASH]: {pending: false, seeders: 0, dht_seeds: 0}, bb: {pending: false, seeders: 0, dht_seeds: 900}}})
+
+        expect([items[2].Seeders, items[2].Scraped]).toEqual([7, 'alive'])
+        expect(updates).toBe(2)
+
         vi.useRealTimers()
     })
 })
